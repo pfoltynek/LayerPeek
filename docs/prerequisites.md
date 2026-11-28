@@ -4,7 +4,7 @@ Aplikace se publikuje jako **Native AOT** – výsledkem je jeden nativní spust
 
 > **Důležité:**
 > - Pro běžný vývoj (`dotnet build`, `dotnet run`, `dotnet test`, ladění F5 ve VS Code) stačí .NET SDK. Nativní toolchain je potřeba **jen pro `dotnet publish`** s AOT. **Výjimka: první `dotnet build` přeloží knihovny FFmpeg ze zdrojů, takže potřebuje toolchain platformy: na Windows MSYS2 s MinGW-w64 (T-202, `winget install MSYS2.MSYS2` a balíčky `make diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm`), na macOS Xcode Command Line Tools (T-026, `xcode-select --install`).** Bez něj build hned na začátku (nic nestahuje) skončí chybou s návodem (`MSYS2 with MinGW-w64 is not installed in C:\msys64 …` / `The Xcode Command Line Tools are not installed (or not selected). …`). Další buildy používají cache a toolchain už nepotřebují. Bez kamery jde vždy `dotnet build -p:LayerPeekFFmpegEnabled=false`.
-> - AOT nejde kompilovat napříč OS: Windows binárky se sestavují na Windows, macOS binárky na macOS. Vydávané RID: `win-x64`, `win-arm64` a `osx-arm64` (rozhodnuto 2026-10-21, `win-arm64` rozhodnutím uživatele 2026-11-12): `win-arm64` se na Windows x64 křížově překládá a balí (T-224, T-225, T-226) a od prvního vydání po 1.0.0 se nahrává s `win-x64` (rozhodnutí uživatele 2026-11-16; ověření na zařízení ARM64 dodatečně v T-227).
+> - AOT nejde kompilovat napříč OS: Windows binárky se sestavují na Windows, macOS binárky na macOS, Linux (připravuje se, viz „Linux“) na Linuxu v kontejneru. Vydávané RID: `win-x64`, `win-arm64` a `osx-arm64` (rozhodnuto 2026-10-21, `win-arm64` rozhodnutím uživatele 2026-11-12): `win-arm64` se na Windows x64 křížově překládá a balí (T-224, T-225, T-226) a od prvního vydání po 1.0.0 se nahrává s `win-x64` (rozhodnutí uživatele 2026-11-16; ověření na zařízení ARM64 dodatečně v T-227).
 > - CI (GitHub Actions, T-218) jen sestaví, otestuje a AOT publikuje na Windows i macOS (viz „CI (GitHub Actions)“). Nic nevydává: binárky pro vydání se dál sestavují lokálně skripty pro vydání (T-055, postup v [release.md](release.md)). Pro nahrání na GitHub je potřeba `gh` CLI (viz „Vydání“).
 
 ## Společné (obě platformy)
@@ -287,6 +287,61 @@ dotnet publish src/LayerPeek.App -c Release -r osx-arm64   # Apple Silicon
 ```
 
 Podporuje se jen Apple Silicon (`osx-arm64`), Intel Macy (`osx-x64`) ani universal binary se nevydávají (rozhodnuto 2026-10-21). Vydání má jen ad-hoc podpis bez Apple Developer ID a notarizace (T-019).
+
+## Linux
+
+Vývoj na Linuxu (T-253, rozhodnutí uživatele 2026-11-28). Port je rozpracovaný v úkolech T-253 až T-271 v integrační větvi
+`feature/linux-support`; Linux zatím **není podporovaná platforma** a nic se pro něj nevydává (první vydání až po celém
+rozpadu, T-265). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a poslední ne-LTS, Debian stable, Arch/CachyOS
+(GNOME i KDE Plasma), jen `linux-x64`, minimální glibc 2.39. Ověřeno 2026-11-28 na CachyOS x64 (KDE Plasma, Wayland).
+
+| Co | Poznámka |
+|---|---|
+| **.NET SDK podle `global.json`** | balíčky distribucí bývají starší než připnutá verze (`11.0.100`), proto instalace jen pro uživatele oficiálním skriptem, bez root práv a bez vlivu na systémové SDK: `curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh && bash dotnet-install.sh --version 11.0.100 --install-dir ~/.dotnet`. Pak do `~/.bashrc` / `~/.zshrc` (fish: `set -gx …`): `export DOTNET_ROOT=$HOME/.dotnet` a `export PATH=$HOME/.dotnet:$PATH`. Ověření: `dotnet --list-sdks` vypíše `11.0.100 [~/.dotnet/sdk]` |
+| knihovny běhu .NET | `libicu`, `zlib`, `libssl` – na desktopové instalaci bývají; jinak viz tabulka balíčků níže |
+| knihovny Avalonie | `fontconfig` (SkiaSharp, i pro UI testy), pro běh aplikace X11 (`libx11`, `libice`, `libsm`) a Wayland (`libwayland-client`, `libxkbcommon`); D-Bus sezení (`libdbus`) pro ikonu v oznamovací oblasti (T-256), klíčenku (T-258) a notifikace (T-259) |
+| **Podman** (doporučeno) nebo Docker | pro sdílený buildovací kontejner Ubuntu 24.04 (`build/linux/Containerfile`, `build/linux/container.sh`), ve kterém se sestavují binárky pro vydání (glibc 2.39), UI snímky (T-255), FFmpeg (T-262) a AOT publish (T-264). Pro běžný `dotnet build` / `dotnet test` na hostiteli není potřeba. Podman běží bez root práv; Docker potřebuje uživatele ve skupině `docker` |
+| *(volitelně)* Native AOT publish | `clang`, `lld` a `zlib` (dev) – řeší T-264, v kontejneru už jsou |
+
+Balíčky (ověřené názvy pro Ubuntu 24.04; Debian a Arch podle stejných knihoven):
+
+| Distribuce | Příkaz |
+|---|---|
+| Ubuntu / Kubuntu 24.04+ | `sudo apt install curl git libicu74 zlib1g libfontconfig1 libx11-6 libice6 libsm6 libwayland-client0 libxkbcommon0 libdbus-1-3 podman` |
+| Debian stable | jako Ubuntu, jen ICU má jinou verzi v názvu (`apt search '^libicu[0-9]+$'`, např. `libicu76`) |
+| Arch / CachyOS | `sudo pacman -S --needed curl git icu zlib fontconfig libx11 libice libsm wayland libxkbcommon dbus podman` |
+
+Na desktopové instalaci s GNOME nebo KDE Plasma je většina z toho už nainstalovaná; doinstalovat bývá potřeba jen
+.NET SDK a Podman.
+
+**Build a testy:**
+
+```bash
+dotnet build                                   # kamera je na Linuxu zatím vypnutá sama (T-262)
+dotnet test
+dotnet run --project src/LayerPeek.App         # proti simulátoru: dotnet run --project tools/PrusaSimulator
+```
+
+`build/FFmpeg.targets` zatím nemá větev pro Linux, takže `LayerPeekFFmpegEnabled` je na Linuxu vždy `false` (kamera
+vypnutá, testy FFmpeg se přeskočí) i bez `-p:LayerPeekFFmpegEnabled=false`. Testy UI snímků selžou, dokud nevznikne
+sada `tests/LayerPeek.App.UiTests/Snapshots/linux/` (T-255).
+
+**Buildovací kontejner** (Ubuntu 24.04, glibc 2.39 = nejstarší podporovaný Linux; glibc je kompatibilní jen dopředu, proto
+se binárky pro vydání sestavují v něm, ne na hostiteli s novější glibc):
+
+```bash
+build/linux/container.sh dotnet build          # první spuštění sestaví obraz (SDK podle global.json)
+build/linux/container.sh dotnet test
+build/linux/container.sh bash                  # shell v kontejneru
+build/linux/container.sh --rebuild …           # obraz znovu (např. po změně Containerfile)
+build/linux/container.sh --reset …             # bez výstupu předchozích buildů a cache NuGet
+LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh …   # Docker místo Podmanu
+```
+
+Pracovní kopie (i necommitnuté změny) se před každým spuštěním zkopíruje do svazku kontejneru (`rsync` bez `bin/`, `obj/`
+a `artifacts/`), takže kontejner a hostitel nikdy nesdílejí výstup buildu (cesty v `project.assets.json` se liší).
+Každá pracovní kopie má vlastní dva svazky (`layerpeek-work-<hash>`, `layerpeek-nuget-<hash>`). Balíčky Ubuntu v obrazu
+jsou jen nástroje buildu a s aplikací se nedistribuují.
 
 ## Vydání (GitHub CLI)
 

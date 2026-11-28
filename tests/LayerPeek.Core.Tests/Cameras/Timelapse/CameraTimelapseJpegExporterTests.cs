@@ -171,7 +171,8 @@ public sealed class CameraTimelapseJpegExporterTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_folder, "2026-11-05_08-00-00_timelapse_jpg")));
         // Afterwards the next one can start.
         Assert.True(_exporter.Start(other, "xl"));
-        await _exporter.Running!.WaitAsync(TestTimeouts.Wait, TestContext.Current.CancellationToken);
+        // Under load the second export may already be over (Running is null again): then there is nothing to wait for.
+        await (_exporter.Running ?? Task.CompletedTask).WaitAsync(TestTimeouts.Wait, TestContext.Current.CancellationToken);
     }
 
     [Fact]

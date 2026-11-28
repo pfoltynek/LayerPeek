@@ -55,7 +55,16 @@ Každý bod: zaškrtávací pole, původní úkol a kritérium, řádky matice (
 postup. Body s automatickou kontrolou (`linux.X` z T-271) se odškrtávají podle pravidla automatických kontrol
 v `tasks/README.md` (obdoba `mac.X`).
 
-- (zatím žádné – přibývají při uzavírání T-253 až T-269 a T-271)
+### Z T-253 (základ vývoje, 2026-11-28)
+- [ ] **T-253** (krit. „`docs/prerequisites.md` má oddíl Linux … postup podle něj na čistém systému vede k úspěšnému
+      `dotnet build`“, část Debian a Arch; Ubuntu 24.04 ověřené kontejnerem, CachyOS hostitelem): na čisté instalaci
+      Debianu stable (M4) a Archu (M5, ne CachyOS) postupovat jen podle oddílu „Linux“ v `docs/prerequisites.md`
+      (balíčky, SDK přes `dotnet-install.sh`) → `dotnet build` bez chyb a varování, `dotnet test` jen se selháními
+      snímků `Snapshots/linux/` (dokud není T-255). Opravit názvy balíčků v dokumentu, pokud se liší (ICU na Debianu).
+- [ ] **T-253** (krit. „Buildovací kontejner … projdou se stejným výsledkem jako na hostiteli (Podman i Docker)“, část
+      Docker; Podman ověřen 2026-11-28 na CachyOS, kde je `docker` jen alias Podmanu): na stroji se skutečným Docker
+      Engine (uživatel ve skupině `docker`) `LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh --reset dotnet test`
+      → stejný výsledek jako na hostiteli (jen selhání snímků do T-255).
 
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol

@@ -12,10 +12,10 @@ public sealed partial class ThirdPartyLicensesTests
     private static readonly string RepositoryRoot = FindRepositoryRoot();
 
     /// <summary>
-    /// Runtime identifiers the app is published for (win-arm64: T-224). The App's project.assets.json holds the runtime
-    /// packs of the RID of the last restore only, so the entries of the others are matched by name.
+    /// Runtime identifiers the app is published for (win-arm64: T-224, linux-x64: T-253). The App's project.assets.json holds
+    /// the runtime packs of the RID of the last restore only, so the entries of the others are matched by name.
     /// </summary>
-    private static readonly string[] PublishedRuntimes = ["win-x64", "win-arm64", "osx-arm64"];
+    private static readonly string[] PublishedRuntimes = ["win-x64", "win-arm64", "osx-arm64", "linux-x64"];
 
     /// <summary>The package id with every published RID in place of the one it names; just the id when it names none.</summary>
     private static IEnumerable<string> RuntimeVariants(string id)
