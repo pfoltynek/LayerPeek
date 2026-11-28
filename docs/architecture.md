@@ -317,8 +317,15 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   jen v paměti do ukončení aplikace, s vysvětlením v Nastavení, nikdy na disku), `org.freedesktop.Notifications` (T-259; bez varování „notifikace vypnuté“)
   a systemd-logind jen pro zamčení a probuzení (T-261; bez logind vypnuto; vypnutí displeje a zakrytí okna se na Linuxu
   nesleduje).
-- **Cesty:** XDG – nastavení `~/.config`, data `~/.local/share`, mezipaměť `~/.cache`, logy `~/.local/state` (T-254);
-  socket jediné instance v `$XDG_RUNTIME_DIR` (T-257).
+- **Cesty (T-254, hotovo):** XDG Base Directory přes `Core/Settings/XdgDirectories` (čisté funkce nad prostředím; prázdná
+  nebo relativní proměnná `XDG_*` se ignoruje a platí výchozí cesta pod `$HOME`). `settings.json` v
+  `$XDG_CONFIG_HOME/LayerPeek` (`AppDataPaths.GetDefaultSettingsDirectory`, `AppEnvironment.SettingsDirectory()`), ostatní
+  data (`windows.json`, `camera-windows.json`, `printer-images/`, stav aktualizací, detekce…) v
+  `$XDG_DATA_HOME/LayerPeek` (`~/.local/share`), mezipaměť `$XDG_CACHE_HOME/LayerPeek` (`~/.cache`), logy
+  `$XDG_STATE_HOME/LayerPeek/logs` (`~/.local/state`). Na Windows a macOS je složka nastavení dál datová složka.
+  Výchozí složka nahrávek je složka videí z `$XDG_CONFIG_HOME/user-dirs.dirs` (`XDG_VIDEOS_DIR`, často lokalizovaná,
+  např. `~/Videa`), jinak `~/Videos`, + `LayerPeek`. Testovací režim (`LAYERPEEK_TEST_DATA_DIR`) má vše v testovací
+  složce. Socket jediné instance v `$XDG_RUNTIME_DIR` (T-257).
 - **Kamera:** vždy vlastní minimální LGPL build FFmpeg ze zdrojů, nikdy knihovny distribuce (vazby `FFmpeg.AutoGen`
   9.0.1.1 jsou vázané na ABI FFmpeg 9); dekódování zatím jen softwarové (T-262, T-263).
 - **Build a vydání:** Native AOT i FFmpeg se sestavují v kontejneru Ubuntu 24.04 (glibc 2.39; Podman/Docker), lokálně
@@ -475,7 +482,7 @@ NV12 dál přes `BgraConverter` / `GrayscaleConverter`) ušetří 45–63 % inst
 
 Aplikace loguje přes `Microsoft.Extensions.Logging` a `[LoggerMessage]`; jediný provider je vlastní souborový `FileLogProvider` (T-024, `App/Logging`, bez NuGet balíčku, kompatibilní s Native AOT).
 
-- **Umístění:** Windows `%LOCALAPPDATA%\LayerPeek\logs`, macOS `~/Library/Logs/LayerPeek` (`AppDataPaths.GetDefaultLogDirectory`, vystavené jedním místem `AppEnvironment.LogDirectory()`). Testovací režim T-044 zapisuje do `logs` v testovací datové složce. Bez složky pro logy (OS ji neposkytne) aplikace běží dál, jen bez logu.
+- **Umístění:** Windows `%LOCALAPPDATA%\LayerPeek\logs`, macOS `~/Library/Logs/LayerPeek`, Linux `~/.local/state/LayerPeek/logs` (`$XDG_STATE_HOME`, T-254) (`AppDataPaths.GetDefaultLogDirectory`, vystavené jedním místem `AppEnvironment.LogDirectory()`). Testovací režim T-044 zapisuje do `logs` v testovací datové složce. Bez složky pro logy (OS ji neposkytne) aplikace běží dál, jen bez logu.
 - **Formát:** `2026-10-21 14:03:12.345 +02:00 INF [pid 12345] Kategorie: zpráva`, úrovně `TRC DBG INF WRN ERR CRT`. Výjimka celá (`ToString()`, se stack trace) a další řádky zprávy pokračují na řádcích odsazených čtyřmi mezerami, takže každý neodsazený řádek je začátek záznamu. UTF-8 bez BOM, konce řádků `\n`.
 - **Úroveň:** výchozí `Information`, v testovacím režimu `Debug`. Rozhoduje jen `LogLevelSwitch` (čtený při každém volání), takže úroveň jde přepnout za běhu bez nové factory. Volbu „Podrobné logování (Debug)“ v nastavení (T-047, `AppSettings.DebugLogging`) uplatňuje `DebugLoggingObserver`: načtené nastavení a každé uložení přepne úroveň na `Debug` / `Information` a změnu zaloguje. Do načtení nastavení a vždy u druhého spuštění platí `Information`, testovací režim zůstává na `Debug`.
 - **Zápis:** volající jen naformátuje záznam a vloží ho do omezené fronty (10 000 záznamů); jedno vlákno na pozadí (ne thread pool) ji zapisuje po dávkách. Plná fronta nové záznamy zahodí. Když zápis dávky selže (plný disk, práva, druhý proces drží zámek souboru déle než 2 s), dávka se ztratí, ale aplikaci to neshodí. Počet ztracených záznamů uvede log v další úspěšné dávce. Smazaná složka se vytvoří znovu. `Flush(timeout)` počká na vše dosud zalogované (ukončení, T-046).

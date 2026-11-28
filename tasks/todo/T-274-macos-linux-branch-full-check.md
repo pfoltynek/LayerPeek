@@ -34,6 +34,10 @@ sloučením do `develop`** ověřit, že port nic nerozbil na macOS (`osx-arm64`
 ## Body převzaté z linuxových úkolů
 - [ ] **T-253** (krit. „`ThirdPartyLicensesTests` projde na Linuxu i na Windows a macOS“, část macOS): `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class
       "*ThirdPartyLicensesTests"` projde (záznamy `linux-x64` se na macOS párují podle názvu jako `win-arm64`).
+- [ ] **T-254** (krit. „Windows a macOS cesty beze změny (stávající testy procházejí)“): na macOS
+      `dotnet test --project tests/LayerPeek.Core.Tests -- --filter-class "*AppDataPathsTests" --filter-class
+      "*CameraRecordingFoldersTests" --filter-class "*FilePrinterImageStoreTests"` a `dotnet test --project
+      tests/LayerPeek.App.Tests -- --filter-class "*AppEnvironmentTests"` projdou; aplikace po aktualizaci najde dosavadní `settings.json` v `~/Library/Application Support/LayerPeek`.
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Macu (commit větve zapsaný v poznámkách)

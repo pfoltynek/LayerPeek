@@ -62,6 +62,8 @@ public sealed class AppEnvironmentTests
     {
         Assert.False(AppEnvironment.Production.IsIsolated);
         Assert.Equal(AppDataPaths.GetDefaultDirectory(), AppEnvironment.Production.DataDirectory());
+        // T-254: settings.json apart from the data on Linux (~/.config), in the data folder elsewhere.
+        Assert.Equal(AppDataPaths.GetDefaultSettingsDirectory(), AppEnvironment.Production.SettingsDirectory());
     }
 
     [Fact]
@@ -94,6 +96,8 @@ public sealed class AppEnvironmentTests
 
         Assert.True(environment.IsIsolated);
         Assert.Equal(Path.GetFullPath(folder), environment.DataDirectory());
+        // T-254: the settings too, never the user's ~/.config on Linux.
+        Assert.Equal(Path.GetFullPath(folder), environment.SettingsDirectory());
         // Test windows never group with the user's instance on the taskbar.
         Assert.Equal(AppEnvironment.TestAppUserModelId, environment.AppUserModelId);
         // Nothing is created up front.

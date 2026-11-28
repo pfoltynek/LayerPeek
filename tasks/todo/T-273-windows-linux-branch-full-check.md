@@ -37,6 +37,10 @@ sloučením do `develop`** ověřit, že port nic nerozbil na Windows (`win-x64`
       „`dotnet build` a `dotnet test` na Windows bez chyb a varování“): `dotnet test --project tests/LayerPeek.App.Tests
       -- --filter-class "*ThirdPartyLicensesTests"` projde (záznamy `Microsoft.AspNetCore.App.Runtime.linux-x64`
       a `runtime.linux-x64.Microsoft.DotNet.ILCompiler` se na Windows párují podle názvu jako `win-arm64`).
+- [ ] **T-254** (krit. „Windows a macOS cesty beze změny (stávající testy procházejí)“): na Windows
+      `dotnet test --project tests/LayerPeek.Core.Tests -- --filter-class "*AppDataPathsTests" --filter-class
+      "*CameraRecordingFoldersTests" --filter-class "*FilePrinterImageStoreTests"` a `dotnet test --project
+      tests/LayerPeek.App.Tests -- --filter-class "*AppEnvironmentTests"` projdou; aplikace po aktualizaci najde dosavadní `settings.json` v `%APPDATA%\\LayerPeek` (nastavení i tiskárny zůstanou).
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Windows x64 (commit větve zapsaný v poznámkách)
