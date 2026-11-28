@@ -117,7 +117,7 @@ internal static partial class AppServices
         services.AddSingleton(env);
         services.AddSingleton<ISecretStore>(_ => CreateSecretStore(env));
         // Created on first use (by the monitoring session on a background thread), so building the provider touches no files.
-        services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(env.DataDirectory(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(env.SettingsDirectory(), sp.GetRequiredService<TimeProvider>()));
 
         services.AddPrusaLink();
         services.AddSingleton<IPrinterClientFactory>(static sp => new PrinterClientFactory(sp.GetRequiredService<PrusaLinkClientFactory>()));
@@ -167,7 +167,8 @@ internal static partial class AppServices
 #endif
         // Settings (T-015) and diagnostics (T-011) windows both exist.
         services.AddSingleton(static _ => TrayMenuOptions.ForCurrentPlatform);
-        // Custom printer images (T-039): files next to settings.json (created on first use, may throw without a data folder) and
+        // Custom printer images (T-039): files in the data folder, next to settings.json on Windows and macOS (created on first
+        // use, may throw without a data folder) and
         // the images in use, in memory for the tray menu and the diagnostics window.
         services.AddSingleton<IPrinterImageStore>(sp => new FilePrinterImageStore(env.DataDirectory(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(static _ => new CustomPrinterImages());

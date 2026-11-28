@@ -21,6 +21,20 @@ public class AppDataPathsTests
             string expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support");
             Assert.Equal(expected, Path.GetDirectoryName(directory));
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            Assert.Equal(Linux(XdgDirectories.DataHome), directory);
+        }
+    }
+
+    [Fact]
+    public void SettingsLiveInTheDataFolderExceptOnLinux()
+    {
+        string directory = AppDataPaths.GetDefaultSettingsDirectory();
+
+        Assert.True(Path.IsPathFullyQualified(directory));
+        // T-254: on Linux settings.json goes to $XDG_CONFIG_HOME/LayerPeek, the other data to $XDG_DATA_HOME/LayerPeek.
+        Assert.Equal(OperatingSystem.IsLinux() ? Linux(XdgDirectories.ConfigHome) : AppDataPaths.GetDefaultDirectory(), directory);
     }
 
     [Fact]
@@ -39,6 +53,10 @@ public class AppDataPathsTests
         {
             string expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", AppDataPaths.AppFolderName);
             Assert.Equal(expected, directory);
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            Assert.Equal(Path.Combine(Linux(XdgDirectories.StateHome), "logs"), directory);
         }
 
         // Never next to settings.json.
@@ -60,7 +78,45 @@ public class AppDataPathsTests
         {
             Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Caches", AppDataPaths.AppFolderName), directory);
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            Assert.Equal(Linux(XdgDirectories.CacheHome), directory);
+        }
 
         Assert.False(directory.StartsWith(AppDataPaths.GetDefaultDirectory(), StringComparison.OrdinalIgnoreCase));
     }
+
+    [Theory]
+    [InlineData(XdgDirectories.ConfigHome, ".config")]
+    [InlineData(XdgDirectories.DataHome, ".local/share")]
+    [InlineData(XdgDirectories.CacheHome, ".cache")]
+    [InlineData(XdgDirectories.StateHome, ".local/state")]
+    public void LinuxFoldersDefaultToTheHomeWithoutTheVariable(string variable, string relative)
+    {
+        string home = Path.Combine(Path.GetTempPath(), "home", "maker");
+
+        // Built with the separator of the running OS, so the test runs on every OS.
+        string expected = Path.Combine([home, .. relative.Split('/'), "LayerPeek"]);
+
+        Assert.Equal(expected, AppDataPaths.LinuxDirectory(variable, static _ => null, home));
+        Assert.Equal(expected, AppDataPaths.LinuxDirectory(variable, static _ => "", home));
+    }
+
+    [Fact]
+    public void LinuxFoldersFollowAnAbsoluteVariableAndIgnoreARelativeOne()
+    {
+        string home = Path.Combine(Path.GetTempPath(), "home", "maker");
+        string custom = Path.Combine(Path.GetTempPath(), "xdg", "config");
+
+        Assert.Equal(Path.Combine(custom, "LayerPeek"), AppDataPaths.LinuxDirectory(XdgDirectories.ConfigHome, v => v == XdgDirectories.ConfigHome ? custom : null, home));
+        // The specification: a relative path is invalid and is ignored.
+        Assert.Equal(Path.Combine(home, ".config", "LayerPeek"), AppDataPaths.LinuxDirectory(XdgDirectories.ConfigHome, static _ => "relative/config", home));
+    }
+
+    [Fact]
+    public void LinuxFoldersNeedAnAbsoluteHome() =>
+        Assert.Throws<InvalidOperationException>(() => AppDataPaths.LinuxDirectory(XdgDirectories.DataHome, static _ => null, ""));
+
+    private static string Linux(string variable) =>
+        AppDataPaths.LinuxDirectory(variable, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 }

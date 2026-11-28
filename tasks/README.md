@@ -375,7 +375,7 @@ ruční ověření T-270 a skript T-271.
 | ID | Název | Platforma | Owner | Priorita | Závisí na |
 |---|---|---|---|---|---|
 | T-253 | Linux – základ vývoje (platforma `linux`, prerekvizity, build a testy na Linuxu) (hotovo) | linux | qa-reviewer | P2 | – |
-| T-254 | Linux – umístění nastavení, dat, logů a mezipaměti (XDG Base Directory) | linux | core-dev | P2 | T-253 |
+| T-254 | Linux – umístění nastavení, dat, logů a mezipaměti (XDG Base Directory) (hotovo) | linux | core-dev | P2 | T-253 |
 | T-255 | Linux – písmo Inter a referenční snímky UI testů (`Snapshots/linux/`) z buildovacího kontejneru | linux | ui-designer + ui-dev | P2 | T-253 |
 | T-256 | Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem) | linux | ui-dev | P2 | T-253 |
 | T-257 | Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky) | linux | core-dev | P2 | T-253, T-254 |

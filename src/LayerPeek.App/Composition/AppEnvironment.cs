@@ -29,11 +29,19 @@ internal sealed class AppEnvironment
     public bool IsIsolated { get; }
 
     /// <summary>
-    /// The folder of <c>settings.json</c>, <c>camera-windows.json</c>, <c>windows.json</c> and <c>printer-images/</c>: the per-user data folder,
-    /// or the test folder.
+    /// The folder of <c>camera-windows.json</c>, <c>windows.json</c>, <c>printer-images/</c> and the other app data (on
+    /// Windows and macOS also of <c>settings.json</c>, see <see cref="SettingsDirectory"/>): the per-user data folder, or the
+    /// test folder.
     /// </summary>
     /// <exception cref="InvalidOperationException">The OS does not provide a per-user data folder.</exception>
     public string DataDirectory() => _dataDirectory ?? AppDataPaths.GetDefaultDirectory();
+
+    /// <summary>
+    /// The folder of <c>settings.json</c>: <see cref="AppDataPaths.GetDefaultSettingsDirectory"/> (on Linux
+    /// <c>~/.config/LayerPeek</c>, apart from the data, T-254; elsewhere the data folder), or the test folder.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The OS does not provide a per-user folder for settings.</exception>
+    public string SettingsDirectory() => _dataDirectory ?? AppDataPaths.GetDefaultSettingsDirectory();
 
     /// <summary>
     /// The AppUserModelID of the process and its windows on Windows: <c>LayerPeek</c> (T-010, T-043), in the test

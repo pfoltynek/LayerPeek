@@ -9,7 +9,7 @@ using LayerPeek.Core.Settings.Storage;
 namespace LayerPeek.Core.Settings;
 
 /// <summary>
-/// Stores <see cref="AppSettings"/> as <c>settings.json</c> in a directory (by default <see cref="AppDataPaths.GetDefaultDirectory"/>).
+/// Stores <see cref="AppSettings"/> as <c>settings.json</c> in a directory (by default <see cref="AppDataPaths.GetDefaultSettingsDirectory"/>).
 /// Thread-safe; saves are atomic (write to a temporary file, then replace).
 /// While another process holds the file open (antivirus, backup, an editor), reading it and replacing it are retried a
 /// few times with short, growing delays (<see cref="RetryDelays"/>); other errors are not retried.
@@ -44,8 +44,8 @@ public sealed class JsonSettingsStore : ISettingsStore, IDisposable
     /// <summary>Full path of the settings file.</summary>
     public string FilePath { get; }
 
-    /// <summary>Creates a store in the default per-user application data directory.</summary>
-    public static JsonSettingsStore CreateDefault() => new(AppDataPaths.GetDefaultDirectory());
+    /// <summary>Creates a store in the default per-user settings directory (<see cref="AppDataPaths.GetDefaultSettingsDirectory"/>).</summary>
+    public static JsonSettingsStore CreateDefault() => new(AppDataPaths.GetDefaultSettingsDirectory());
 
     public async Task<SettingsLoadResult> LoadAsync(CancellationToken cancellationToken)
     {
