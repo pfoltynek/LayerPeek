@@ -1,0 +1,45 @@
+# Shared Linux build container (T-253): Ubuntu 24.04, the oldest supported Linux (glibc 2.39, user decision 2026-11-28),
+# so that binaries built in it run on every supported distribution (glibc is only forward compatible).
+# Used for `dotnet build` / `dotnet test` (T-253), the Linux UI reference snapshots (T-255), the FFmpeg build (T-262),
+# the Native AOT publish (T-264) and CI (T-267). Build and run it with build/linux/container.sh (Podman or Docker).
+# Nothing of this image ships with the app: its Ubuntu packages are build tools only.
+FROM docker.io/library/ubuntu:24.04
+
+ARG DOTNET_SDK_VERSION
+
+# - ca-certificates, curl: dotnet-install.sh and NuGet restore
+# - git, rsync: the build reads the working copy (copied in by container.sh)
+# - libicu74, zlib1g: .NET runtime; clang, lld, zlib1g-dev: Native AOT (T-264)
+# - libfontconfig1: SkiaSharp of the UI tests (the tests draw with the bundled Inter font)
+# - make, nasm, pkg-config, diffutils, xz-utils: the FFmpeg build from source (T-262)
+# - tzdata: time zone tests (the IANA database is not in the base image)
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates curl git rsync \
+        libicu74 zlib1g zlib1g-dev clang lld \
+        libfontconfig1 \
+        make nasm pkg-config diffutils xz-utils \
+        tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+# The .NET SDK of global.json (passed in by container.sh), installed system-wide in /usr/share/dotnet.
+RUN test -n "$DOTNET_SDK_VERSION" \
+    && curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+    && bash /tmp/dotnet-install.sh --version "$DOTNET_SDK_VERSION" --install-dir /usr/share/dotnet \
+    && ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet \
+    && rm /tmp/dotnet-install.sh
+
+ENV DOTNET_ROOT=/usr/share/dotnet \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+
+# The commands run as an ordinary user, like on a developer machine: tests of failed writes and file permissions would
+# pass wrongly as root, and .NET needs an existing ~/.config, ~/.local/share and ~/.cache (Environment.SpecialFolder).
+# /work and ~/.nuget are the mount points of the two volumes of container.sh; a new volume takes over their owner.
+RUN useradd --create-home --uid 10001 --shell /bin/bash build \
+    && install -d -o build -g build /work /home/build/.nuget /home/build/.config /home/build/.local/share /home/build/.cache
+
+USER build
+ENV HOME=/home/build
+WORKDIR /work

@@ -124,6 +124,7 @@ internal static class ThirdPartyLicenses
                 new("Microsoft.AspNetCore.App.Runtime.win-x64", null),
                 new("Microsoft.AspNetCore.App.Runtime.win-arm64", null),
                 new("Microsoft.AspNetCore.App.Runtime.osx-arm64", null),
+                new("Microsoft.AspNetCore.App.Runtime.linux-x64", null),
             ],
             [ResourcePrefix + "aspnetcore-license.txt", ResourcePrefix + "aspnetcore-third-party-notices.txt"],
             nameof(Strings.LicensesComponentAspNetCore)),
@@ -138,6 +139,8 @@ internal static class ThirdPartyLicenses
                 // The compiler of the win-arm64 target; the host compiler of a cross-compile on x64 stays win-x64 (T-224).
                 new("runtime.win-arm64.Microsoft.DotNet.ILCompiler", null),
                 new("runtime.osx-arm64.Microsoft.DotNet.ILCompiler", null),
+                // linux-x64 (T-253): the RID of the Linux release (T-264), also the host compiler of every build on Linux.
+                new("runtime.linux-x64.Microsoft.DotNet.ILCompiler", null),
             ],
             [ResourcePrefix + "mit-microsoft.txt", ResourcePrefix + "dotnet-third-party-notices.txt"],
             nameof(Strings.LicensesComponentDotNet)),
