@@ -305,6 +305,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-234 | Pole hesla – UI Automation hlásí IsPassword = False a délku hesla (Avalonia 12.1.6) (hotovo; koncept upstream issue, macOS v T-127) | windows | ui-dev | P3 | T-054 |
 | T-236 | CI – křížový build win-arm64 (Native AOT publish + kontrola architektury, bez spuštění) (hotovo) | windows | qa-reviewer | P3 | T-225, T-226 |
 | T-252 | Okno kamery ve vzdálené relaci (RDP) zůstane na „Connecting to the camera…“ – stav konzolového displeje se ignoruje (hotovo) | windows | ui-dev | P2 | T-186 |
+| T-273 | Windows – plná kontrola větve `feature/linux-support` před sloučením do develop (až po T-253 až T-272) | windows | qa-reviewer | P2 | – |
 
 ### macOS (`macos`) – jen na Macu, později
 
@@ -361,6 +362,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-240 | macOS – ⌘⇧[ s českým rozložením klávesnice nepřepne na předchozí záložku Nastavení (T-100 otázka 1) (hotovo) | macos | ui-dev | P2 | T-100, T-216 |
 | T-241 | macOS – menu ikony v Docku nevypisuje okna aplikace (Nastavení, okno kamery) (T-102) (hotovo) | macos | ui-dev | P3 | T-102, T-215 |
 | T-243 | macOS – panel „Exportovat timelapse do JPEG…“ dovolí vybrat i jiný soubor než .mp4 (⌘⇧G) (T-165 / T-213) (hotovo) | macos | ui-dev | P3 | T-165, T-213 |
+| T-274 | macOS – plná kontrola větve `feature/linux-support` před sloučením do develop (až po T-253 až T-272) | macos | qa-reviewer | P2 | – |
 
 ### Linux (`linux`) – jen na Linuxu
 
