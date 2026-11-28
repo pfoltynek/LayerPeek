@@ -313,8 +313,8 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   Monitor podle EDID, náhradně název výstupu. Písmo Inter jako na macOS (T-255).
 - **Tray:** StatusNotifierItem/DBusMenu přes Avalonii, barevná ikona jako na Windows; bez hostitele SNI aplikace zobrazí
   zprávu a skončí (T-256).
-- **D-Bus:** jedna knihovna `Tmds.DBus.Protocol` (MIT) pro Secret Service (`ISecretStore`, T-258; bez služby hesla
-  nedostupná s vysvětlením v Nastavení), `org.freedesktop.Notifications` (T-259; bez varování „notifikace vypnuté“)
+- **D-Bus:** jedna knihovna `Tmds.DBus.Protocol` (MIT) pro Secret Service (`ISecretStore`, T-258; bez služby se heslo drží
+  jen v paměti do ukončení aplikace, s vysvětlením v Nastavení, nikdy na disku), `org.freedesktop.Notifications` (T-259; bez varování „notifikace vypnuté“)
   a systemd-logind jen pro zamčení a probuzení (T-261; bez logind vypnuto; vypnutí displeje a zakrytí okna se na Linuxu
   nesleduje).
 - **Cesty:** XDG – nastavení `~/.config`, data `~/.local/share`, mezipaměť `~/.cache`, logy `~/.local/state` (T-254);

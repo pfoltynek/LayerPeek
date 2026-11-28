@@ -12,8 +12,10 @@ depends_on: [T-253]
 > `Tmds.DBus.Protocol` (MIT); AOT/trim kompatibilitu a přímou referenci (centrální správa balíčků) je nutné ověřit. Stejná
 > knihovna D-Bus platí pro T-259 a T-261.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 2):** bez služby Secret Service jsou hesla nedostupná a okno Nastavení
-> to vysvětlí (žádný náhradní soubor ani heslo v paměti).
+> **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 2, upřesněno týž den):** bez služby Secret Service se heslo drží
+> **jen v paměti** po dobu běhu aplikace (po každém spuštění se zadá znovu) a okno Nastavení vysvětlí proč a poradí, jak
+> klíčenku doinstalovat (GNOME Keyring, KWallet, KeePassXC). Nikdy nic na disk: žádný soubor, ani šifrovaný, ani .NET
+> User Secrets nebo Data Protection API (na Linuxu bez klíčenky ukládají klíč nechráněný vedle dat).
 
 > **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 3):** popisek položky v klíčence „LayerPeek – <tiskárna>“ jako na
 > ostatních OS.
@@ -43,9 +45,11 @@ nepodporovaná.
 - Atributy položky: služba = prefix aplikace, účet = klíč; popisek „LayerPeek – <tiskárna>“ jako na ostatních OS
   (zkontrolovat přesný text v `WindowsCredentialSecretStore` / `KeychainSecretStore` a sjednotit).
 - Volání mimo UI vlákno (odemčení klíčenky může zobrazit systémový dialog a čekat).
-- Bez služby Secret Service (minimální WM, sezení bez D-Bus) nebo při zrušeném dialogu odemčení: hesla nedostupná
-  (`PasswordPolicy` nepodporováno), v okně Nastavení vysvětlující text (nový lokalizovaný řetězec ve všech
-  `Strings.*.resx`), aplikace běží dál. Žádný náhradní soubor.
+- Bez služby Secret Service (minimální WM, sezení bez D-Bus): záložní úložiště jen v paměti procesu (hesla platí do
+  ukončení aplikace), v okně Nastavení vysvětlující text a výzva k zadání hesla po spuštění (nové lokalizované řetězce
+  ve všech `Strings.*.resx`), aplikace běží dál. Nic se nezapisuje na disk. Zrušený dialog odemčení klíčenky (služba
+  existuje): heslo pro tento pokus nedostupné, tiskárna hlásí problém, další pokus požádá o odemčení znovu (do paměti se
+  nepřepíná).
 - Testovací režim (T-044): `TestModeSecretStore` v paměti nebo testovací kolekce – nikdy klíčenka uživatele (`AppServices`
   dnes testovací prefix řeší jen pro Windows, řádek 1247).
 - Testy: kontraktové testy `ISecretStore` (sdílené s ostatními implementacemi, pokud existují) proti skutečné službě jen
@@ -58,7 +62,8 @@ nepodporovaná.
       Plasma 6 (Debian stable nebo Arch/CachyOS) bez doinstalace dalších služeb
 - [ ] Na Linuxu s GNOME Keyring i KWallet (Secret Service API) jde heslo tiskárny uložit, přečíst, přepsat a smazat;
       přežije restart aplikace i odhlášení
-- [ ] Bez dostupné služby jsou hesla nedostupná, okno Nastavení to vysvětlí ve všech jazycích a aplikace nespadne
+- [ ] Bez dostupné služby se heslo drží jen v paměti (po restartu aplikace se zadá znovu), nic se nezapíše na disk
+      (test), okno Nastavení to vysvětlí ve všech jazycích a aplikace nespadne
 - [ ] Testy i testovací režim nikdy nezapíšou do klíčenky uživatele
 - [ ] Žádný tajný údaj v logu ani ve výjimce (test)
 - [ ] Licence (MIT) a AOT kompatibilita `Tmds.DBus.Protocol` ověřené a zapsané v poznámkách; publish bez varování
