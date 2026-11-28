@@ -20,6 +20,10 @@ depends_on: [T-256]
 > **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 1):** monitor se identifikuje podle EDID (výrobce, model, sériové
 > číslo), náhradně podle názvu výstupu (např. `DP-1`). Na Waylandu platí omezení pozice výše.
 
+> **Rozhodnutí uživatele 2026-11-28 (KDE Plasma 5):** KDE Plasma 5 na Kubuntu LTS (24.04: Plasma 5.27) je podporovaná
+> s omezením: „vždy navrchu“ malého náhledu tam jde jen přes **ručně vytvořené pravidlo okna KWin** (bez
+> `xdg-toplevel-tag-v1`, který má až KWin 6.7). Oficiální prostředí zůstávají KDE Plasma (5.27+ / 6) a GNOME.
+
 ## Cíl
 Pomocná okna (Nastavení, Diagnostika, O aplikaci, licence) a okno kamery se na Linuxu chovají podle stejného kontraktu
 jako na Windows a macOS; na Waylandu s přijatými a zdokumentovanými odchylkami, na X11/XWayland v plném rozsahu.
@@ -32,7 +36,8 @@ jako na Windows a macOS; na Waylandu s přijatými a zdokumentovanými odchylkam
 - **Malý náhled a „vždy navrchu“ na Waylandu:** stabilní titulek a app-id okna malého náhledu (anglický identifikátor,
   ne lokalizovaný titulek, aby pravidlo KWin fungovalo ve všech jazycích – návrh zapsat do poznámek), ověřit, zda
   Avalonia umí `xdg-toplevel-tag-v1`, a nastavit tag; postup pravidla okna KWin („Keep above“, podle app-id/tagu/titulku)
-  do příručky (T-269). Na GNOME Waylandu „vždy navrchu“ jen ručně z nabídky okna – zapsat. `Topmost` v aplikaci na
+  do příručky (T-269); na KDE Plasma 5 (Kubuntu 24.04) jen ruční pravidlo podle app-id/titulku (bez tagu). Na GNOME
+  Waylandu „vždy navrchu“ jen ručně z nabídky okna – zapsat. `Topmost` v aplikaci na
   Waylandu: co Avalonia udělá (nic / chyba) – volba v Nastavení musí zůstat bez pádu, s vysvětlivkou, pokud nefunguje
   (lokalizovaný text ve všech `Strings.*.resx`).
 - **X11/XWayland:** plné chování – pozice a monitor (T-035), `Topmost` (T-037), celá obrazovka, malý náhled
@@ -58,7 +63,8 @@ jako na Windows a macOS; na Waylandu s přijatými a zdokumentovanými odchylkam
 - [ ] Tabulka chování (operace × Wayland / X11 × kombinace matice z T-270) v poznámkách
 - [ ] Na Waylandu se pozice oken kamery nenastavuje ani neukládá; uložené pozice z X11 zůstanou (testy)
 - [ ] Malý náhled má stabilní titulek a app-id; podpora `xdg-toplevel-tag-v1` v Avalonii ověřená (tag nastavený, nebo
-      zapsáno, že ho Avalonia neumí); pravidlo okna KWin „vždy navrchu“ ověřené na KDE Plasma (Wayland) a popsané pro T-269
+      zapsáno, že ho Avalonia neumí); pravidlo okna KWin „vždy navrchu“ ověřené na KDE Plasma 6 i Plasma 5.27 (Kubuntu
+      24.04, ruční pravidlo bez tagu) na Waylandu a popsané pro T-269
 - [ ] Na X11/XWayland si okno kamery pamatuje monitor (EDID, náhradně název výstupu) a pozici; „vždy navrchu“ a celá
       obrazovka fungují
 - [ ] Okno otevřené z menu se dostane do popředí, nebo alespoň na pracovní plochu s upozorněním prostředí (zdokumentováno)

@@ -17,7 +17,11 @@ depends_on: [T-253]
 > celého rozpadu T-253 až T-271 – kamera je tedy jeho součástí (žádné MVP bez kamery, žádné předběžné vydání).
 
 > **Rozhodnutí uživatele 2026-11-28 (T-264 otázka 1):** build FFmpeg pro vydání běží v buildovacím kontejneru Ubuntu
-> 22.04 (glibc 2.35, T-253), lokálně i na CI.
+> 24.04 (glibc 2.39, T-253), lokálně i na CI.
+
+> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-253 otázky 2):** Ubuntu 22.04 se nepodporuje; sdílený buildovací
+> kontejner je Ubuntu 24.04 (glibc 2.39). Důvod: standardní podpora 22.04 končí v dubnu 2027 a první vydání pro Linux vyjde
+> až po celém rozpadu.
 
 ## Cíl
 Zapnout kameru (RTSP/H.264, `LayerPeek.Camera.FFmpeg`) na Linuxu. Rozhodnutí uživatele 2026-11-28: **kamera zůstává na
@@ -35,7 +39,7 @@ a `macos` (`build/macos/build-ffmpeg.sh`, T-026); na Linuxu je `_LayerPeekFFmpeg
   T-144/T-147, žádné externí knihovny, `--enable-shared`, LGPL bez `--enable-gpl`/`--enable-nonfree`), `rpath` `$ORIGIN`
   pro načtení vedle aplikace; nová větev `linux` v `FFmpeg.targets` (RID `linux-x64`, kontrola úplnosti podle
   `libavformat.so.63` atd., cache v `$XDG_CACHE_HOME/LayerPeek.Build/ffmpeg/` místo `$(LOCALAPPDATA)`).
-- Build v kontejneru: knihovny pro vydání a CI vznikají v buildovacím kontejneru z T-253 (glibc 2.35), aby běžely na všech
+- Build v kontejneru: knihovny pro vydání a CI vznikají v buildovacím kontejneru z T-253 (glibc 2.39), aby běžely na všech
   podporovaných distribucích; běžný `dotnet build` na hostiteli smí skript spustit nativně (pro vývoj) – zapsat, jak se
   liší klíč cache (hostitel vs. kontejner), aby se knihovny z hostitele nedostaly do vydání.
 - Načítání systémových knihoven FFmpeg je vyloučené: `FFmpegRuntime` hledá jen knihovny vedle aplikace (test, že se
@@ -52,7 +56,7 @@ a `macos` (`build/macos/build-ffmpeg.sh`, T-026); na Linuxu je `_LayerPeekFFmpeg
 ## Akceptační kritéria
 - [ ] První `dotnet build` na Linuxu (bez `-p:LayerPeekFFmpegEnabled=false`) sestaví knihovny FFmpeg ze zdrojů a další
       build je bere z cache; v buildovacím kontejneru totéž
-- [ ] Knihovny z kontejneru nevyžadují glibc novější než 2.35 (`objdump -T`), zapsáno v poznámkách
+- [ ] Knihovny z kontejneru nevyžadují glibc novější než 2.39 (`objdump -T`), zapsáno v poznámkách
 - [ ] Okno kamery, náhled v Nastavení, snímek, nahrávání, dashcam a timelapse fungují na Linuxu proti simulátoru
 - [ ] Testy `LayerPeek.Camera.FFmpeg.Tests` na Linuxu běží (nepřeskakují se) a procházejí
 - [ ] `FFmpeg.targets` na Windows a macOS beze změny chování (CI)

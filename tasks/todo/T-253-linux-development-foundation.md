@@ -13,9 +13,14 @@ depends_on: []
 > `all` se smí dělat i na Linuxu, ruční ověření jde do sběrného úkolu T-270. CLAUDE.md upraví hlavní agent.
 
 > **Rozhodnutí uživatele 2026-11-28 (T-253 otázka 2):** podporované distribuce (Fedora podporovaná není):
-> Ubuntu – všechna podporovaná LTS od 22.04 (22.04, 24.04, 26.04) a nejnovější ne-LTS, každé ve variantě GNOME (Ubuntu)
-> i KDE (Kubuntu); Debian – nejnovější stable, GNOME i KDE; Arch / CachyOS – KDE i GNOME (rolling, „edge“). Minimální
-> glibc je tedy 2.35 (Ubuntu 22.04). Úplná ověřovací matice je v T-270.
+> Ubuntu – LTS 24.04 a 26.04 a nejnovější ne-LTS, každé ve variantě GNOME (Ubuntu) i KDE (Kubuntu); Debian – nejnovější
+> stable, GNOME i KDE; Arch / CachyOS – KDE i GNOME (rolling, „edge“). Minimální glibc je 2.39 (Ubuntu 24.04; Ubuntu
+> 22.04 bylo v prvním kole na seznamu a vypadlo, viz další rozhodnutí). Úplná ověřovací matice je v T-270.
+
+> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-253 otázky 2):** **Ubuntu 22.04 se nepodporuje.** Podporované Ubuntu =
+> LTS 24.04 a 26.04 + nejnovější ne-LTS (varianty GNOME i KDE/Kubuntu); minimální glibc **2.39** (Ubuntu 24.04); sdílený
+> buildovací kontejner je **Ubuntu 24.04**. Důvod: standardní podpora 22.04 končí v dubnu 2027 a první vydání pro Linux
+> vyjde až po dokončení celého rozpadu.
 
 > **Rozhodnutí uživatele 2026-11-28 (T-253 otázka 3):** jen `linux-x64`; `linux-arm64` později jako samostatný úkol
 > (zatím se nezakládá).
@@ -38,12 +43,12 @@ Bez FFmpeg na Linuxu je kamera vypnutá (`build/FFmpeg.targets` nemá větev pro
   per-user instalace přes `dotnet-install.sh` do `~/.dotnet` a `PATH`/`DOTNET_ROOT`), build bez FFmpeg
   (`-p:LayerPeekFFmpegEnabled=false`, dokud není T-262), co je potřeba pro běh Avalonie (Wayland/X11 knihovny,
   fontconfig, D-Bus sezení), Podman/Docker pro buildy vydání v kontejneru (T-264) a odkaz na T-264 pro Native AOT.
-  Seznam balíčků pro podporované distribuce: Ubuntu/Kubuntu (22.04+), Debian stable, Arch/CachyOS.
+  Seznam balíčků pro podporované distribuce: Ubuntu/Kubuntu (24.04+), Debian stable, Arch/CachyOS.
 - `ThirdPartyLicensesTests` (2 selhání): test bere sadu RID balíčků podle posledního restore hostitele. Přidat `linux-x64`
   mezi publikované RID v `ThirdPartyLicenses` a testu (záznam licence pro
   `runtime.linux-x64.Microsoft.DotNet.ILCompiler`), protože `linux-x64` bude publikovaný RID (T-264).
 - **Sdílený buildovací kontejner** (rozhodnutí uživatele 2026-11-28, T-264 otázka 1: buildy v kontejneru od začátku):
-  definice obrazu na základě `ubuntu:22.04` (glibc 2.35) v repozitáři (např. `build/linux/Containerfile`; název a
+  definice obrazu na základě `ubuntu:24.04` (glibc 2.39) v repozitáři (např. `build/linux/Containerfile`; název a
   umístění zdůvodnit v poznámkách) s .NET SDK podle `global.json`, nástroji pro Native AOT (`clang`, `zlib1g-dev`), nástroji
   pro build FFmpeg (T-262) a písmy potřebnými pro UI testy; skript, který v něm spustí `dotnet build`/`dotnet test`/
   `dotnet publish` nad pracovní kopií (Podman i Docker, bez root práv, kde to jde). Obraz používají T-255 (snímky), T-262
@@ -60,7 +65,7 @@ Bez FFmpeg na Linuxu je kamera vypnutá (`build/FFmpeg.targets` nemá větev pro
 - [ ] `dotnet build -p:LayerPeekFFmpegEnabled=false` na Linuxu bez chyb a varování
 - [ ] `dotnet test -p:LayerPeekFFmpegEnabled=false` na Linuxu: jediná selhání jsou chybějící referenční snímky
       `Snapshots/linux/` (T-255); `ThirdPartyLicensesTests` projde na Linuxu i na Windows a macOS (CI)
-- [ ] Buildovací kontejner (Ubuntu 22.04) existuje; `dotnet build` a `dotnet test -p:LayerPeekFFmpegEnabled=false` v něm
+- [ ] Buildovací kontejner (Ubuntu 24.04) existuje; `dotnet build` a `dotnet test -p:LayerPeekFFmpegEnabled=false` v něm
       projdou se stejným výsledkem jako na hostiteli (Podman i Docker)
 - [ ] Poznámky obsahují seznam testů/oblastí, které se na Linuxu přeskakují, a pozorování prvního startu aplikace
 - [ ] `dotnet build` a `dotnet test` na Windows bez chyb a varování (CI)

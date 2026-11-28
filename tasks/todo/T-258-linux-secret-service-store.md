@@ -18,6 +18,11 @@ depends_on: [T-253]
 > **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 3):** popisek položky v klíčence „LayerPeek – <tiskárna>“ jako na
 > ostatních OS.
 
+> **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 1 architekta, KWallet):** bez nativního rozhraní KWallet
+> (`org.kde.KWallet`), jen Secret Service. Po vypuštění Ubuntu 22.04 (T-253) je otázka KDE Frameworks ≥ 5.97 převážně
+> bezpředmětná (Kubuntu 24.04 má Frameworks 5.115); ověřit v tomto úkolu, že Secret Service přes KWallet funguje na
+> Kubuntu 24.04 i na Plasma 6.
+
 ## Cíl
 Implementace `ISecretStore` pro Linux, aby se hesla a API klíče tiskáren ukládaly bezpečně jako na Windows (Credential
 Manager, T-002) a macOS (Keychain, T-021). Dnes Linux dostane `UnsupportedSecretStore`
@@ -49,6 +54,8 @@ nepodporovaná.
 ## Akceptační kritéria
 - [ ] Výsledek na každé distribuci a prostředí matice z T-270 (která služba poskytuje Secret Service, zda bez doinstalace)
       v tabulce v poznámkách
+- [ ] Secret Service přes KWallet funguje na Kubuntu 24.04 (Plasma 5.27, ověřená verze KDE Frameworks zapsaná) i na
+      Plasma 6 (Debian stable nebo Arch/CachyOS) bez doinstalace dalších služeb
 - [ ] Na Linuxu s GNOME Keyring i KWallet (Secret Service API) jde heslo tiskárny uložit, přečíst, přepsat a smazat;
       přežije restart aplikace i odhlášení
 - [ ] Bez dostupné služby jsou hesla nedostupná, okno Nastavení to vysvětlí ve všech jazycích a aplikace nespadne
@@ -60,12 +67,7 @@ nepodporovaná.
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
-1. **Kubuntu 22.04 a KWallet** (architekt 2026-11-28, k ověření; neblokuje úkol, jen kritérium pro Kubuntu 22.04).
-   Rozhraní Secret Service v KWallet (`kwalletd`) má podle všeho až KDE Frameworks 5.97; Kubuntu 22.04 má KF 5.92, takže
-   bez doinstalovaného `gnome-keyring` (nebo KeePassXC) by tam Secret Service chybělo a hesla by podle rozhodnutí
-   2026-11-28 byla nedostupná. Nejdřív ověřit. Pokud se to potvrdí, rozhodne uživatel: (a) přijmout (Kubuntu 22.04 =
-   hesla jen po doinstalaci `gnome-keyring`, popsat v příručce); (b) doplnit nativní rozhraní KWallet `org.kde.KWallet`
-   (dříve zamítnutá varianta c). **Doporučení:** (a).
+- (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

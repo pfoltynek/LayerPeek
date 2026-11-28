@@ -15,6 +15,10 @@ depends_on: [T-253]
 > T-267, a lokálně ve stejném obrazu kontejneru (T-253), aby se shodovaly. Na hostitelském systému (CachyOS apod.) se
 > sada negeneruje.
 
+> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-253 otázky 2):** Ubuntu 22.04 se nepodporuje; sdílený buildovací
+> kontejner je Ubuntu 24.04 (glibc 2.39). Důvod: standardní podpora 22.04 končí v dubnu 2027 a první vydání pro Linux vyjde
+> až po celém rozpadu.
+
 ## Cíl
 Zavést Inter jako výchozí písmo na Linuxu, zkontrolovat rozložení pomocných oken s ním a založit linuxovou sadu
 referenčních snímků UI testů, aby `dotnet test` na Linuxu procházel celý.

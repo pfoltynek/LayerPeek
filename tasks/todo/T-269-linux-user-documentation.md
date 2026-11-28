@@ -10,8 +10,9 @@ depends_on: [T-254, T-256, T-258, T-259, T-260, T-262, T-265, T-266]
 
 ## Cíl
 Před prvním vydáním pro Linux (až po celém rozpadu T-253 až T-271, rozhodnutí uživatele 2026-11-28) musí veřejná
-a uživatelská dokumentace Linux popisovat: podporované distribuce a prostředí (Ubuntu/Kubuntu LTS od 22.04 a nejnovější
-ne-LTS, Debian stable GNOME/KDE, Arch/CachyOS KDE/GNOME; KDE Plasma a GNOME s AppIndicator oficiálně), instalaci AppImage,
+a uživatelská dokumentace Linux popisovat: podporované distribuce a prostředí (Ubuntu/Kubuntu LTS 24.04 a 26.04 a nejnovější
+ne-LTS, Debian stable GNOME/KDE, Arch/CachyOS KDE/GNOME; KDE Plasma 5.27+ / 6 a GNOME s AppIndicator oficiálně; Ubuntu
+22.04 a Fedora podporované nejsou), instalaci AppImage,
 aktualizace, odinstalaci, kde jsou data a logy, omezení (Wayland, GNOME bez AppIndicator, bez Secret Service).
 
 ## Rozsah
@@ -21,10 +22,11 @@ aktualizace, odinstalaci, kde jsou data a logy, omezení (Wayland, GNOME bez App
 - `manuals/<lang>/manual.md` – všech 8 jazyků (`manuals/en` je zdroj; cs, de, es, fr, it, pl, sk): oddíly pro Linux
   v jednom souboru vedle Windows a macOS: instalace AppImage do složky s právem zápisu (např. `~/Applications`), FUSE /
   `libfuse2` podle distribuce (T-265), přidání do nabídky a autostart při prvním spuštění (T-265, T-266), ikona v panelu
-  a rozšíření AppIndicator pro GNOME (bez něj aplikace skončí se zprávou, T-256), Wayland jako výchozí a volba X11
-  (T-256), omezení Waylandu – pozice oken kamery se neukládá, „vždy navrchu“ malého náhledu přes pravidlo okna KWin
-  (postup krok za krokem podle app-id/titulku z T-260), klávesové zkratky, složky XDG (T-254), klíčenka a co dělat bez
-  Secret Service (T-258), kamera (T-262), odinstalace (T-265).
+  a rozšíření AppIndicator pro GNOME (bez něj aplikace skončí se zprávou, T-256), Wayland jako výchozí a volba X11 v Nastavení i
+  přepínač `--x11` (T-256), omezení Waylandu – pozice oken kamery se neukládá, „vždy navrchu“ malého náhledu přes pravidlo okna KWin
+  (postup krok za krokem podle app-id/titulku z T-260; na
+  KDE Plasma 5 / Kubuntu 24.04 jediná cesta), klávesové zkratky, složky XDG (T-254), klíčenka a co dělat bez
+  Secret Service (T-258), kamera (T-262), odinstalace tlačítkem „Odinstalovat“ v Nastavení a ručním smazáním AppImage (T-265).
 - `CHANGELOG.md`: položka o podpoře Linuxu.
 - Snímky `docs/images/<lang>/`: pokud se v příručce zobrazují platformně odlišné snímky, doplnit linuxové (vykresluje
   aplikace, viz postup v `docs/`), jinak zapsat, že se použijí stávající.

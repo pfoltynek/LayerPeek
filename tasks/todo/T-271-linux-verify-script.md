@@ -12,6 +12,10 @@ depends_on: [T-270, T-265, T-266]
 > obdoba `tools/windows-verify.ps1` / `tools/macos-verify.ps1`: spouští ho uživatel, kontroly jsou vázané na kritéria
 > T-270 (`-ListChecks`), druhy Auto / Permission / Manual, zpráva v `artifacts/verify/<čas>/`.
 
+> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-253 otázky 2):** Ubuntu 22.04 se nepodporuje; sdílený buildovací
+> kontejner je Ubuntu 24.04 (glibc 2.39). Důvod: standardní podpora 22.04 končí v dubnu 2027 a první vydání pro Linux vyjde
+> až po celém rozpadu.
+
 ## Cíl
 Zrychlit ruční ověřování na Linuxu (T-270) stejným nástrojem jako na Windows (T-105) a macOS (T-208): jeden příkaz
 projde automatické kontroly, požádá o povolení u kontrol se zásahem do systému uživatele a u ručních kontrol se zeptá;
@@ -24,7 +28,7 @@ výsledek je jedna zpráva s důkazy.
 - Identifikátory kontrol `linux.<název>`; každá kontrola uvádí bod T-270 / původní úkol a kritérium, které uzavírá.
 - Minimální sada kontrol (podle bodů, které v T-270 v době implementace jsou; doplnit):
   - Auto: build a testy v buildovacím kontejneru a na hostiteli, AOT smoke (`scripts/aot-smoke.ps1`), kontrola glibc
-    ≤ 2.35 publikované binárky (T-264), informace o prostředí (distribuce, `XDG_CURRENT_DESKTOP`, `XDG_SESSION_TYPE`,
+    ≤ 2.39 publikované binárky (T-264), informace o prostředí (distribuce, `XDG_CURRENT_DESKTOP`, `XDG_SESSION_TYPE`,
     verze Plasma/GNOME) do zprávy, přítomnost hostitele SNI a služby Secret Service a `org.freedesktop.Notifications`
     na session bus (zjištění, ne změna);
   - Permission: spuštění AppImage a aktualizace přes testovací feed ve složce v profilu uživatele, zápis/čtení/smazání
@@ -32,7 +36,7 @@ výsledek je jedna zpráva s důkazy.
     obnovou stavu jako `win.install` (záloha `~/.config|.local/share|.local/state|.cache/LayerPeek`, žurnál);
   - Manual: ikona a menu v panelu, notifikace a klik, pravidlo okna KWin pro malý náhled, autostart po skutečném
     přihlášení, skutečná tiskárna a kamera.
-- Zpráva obsahuje řádek matice T-270 (M1–M6 × GNOME/KDE × Wayland/X11), aby šlo body odškrtávat podle pravidla
+- Zpráva obsahuje řádek matice T-270 (M1–M5 × GNOME/KDE × Wayland/X11), aby šlo body odškrtávat podle pravidla
   automatických kontrol (obdoba `mac.X`, `tasks/README.md`).
 - Pester testy `tools/linux-verify.Tests.ps1` (vzor `tools/windows-verify.Tests.ps1`): seznam kontrol je platný, každá
   kontrola má vazbu na úkol, `-Unattended` nic nemění, `-SelfTest` projde na všech OS (CI Windows/macOS i Linux).
@@ -41,7 +45,7 @@ výsledek je jedna zpráva s důkazy.
 
 ## Akceptační kritéria
 - [ ] `pwsh tools/linux-verify.ps1 -ListChecks` vypíše kontroly s vazbou na body T-270
-- [ ] Běh bez parametrů na vývojářském stroji (M6) vytvoří zprávu v `artifacts/verify/<čas>/` s informací o prostředí
+- [ ] Běh bez parametrů na vývojářském stroji (M5) vytvoří zprávu v `artifacts/verify/<čas>/` s informací o prostředí
       a výsledky; `-Unattended` přeskočí Permission a Manual s důvodem
 - [ ] Kontroly typu Permission po sobě uklidí (klíčenka, autostart, nabídka aplikací, složky XDG) – ověřeno během
       i `-RestoreOnly` po přerušení

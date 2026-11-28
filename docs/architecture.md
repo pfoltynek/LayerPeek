@@ -302,25 +302,30 @@ Composition root dnes na Linuxu volí náhradní implementace (`UnsupportedSecre
 autostartu, „vždy viditelný“ displej, bez událostí probuzení, jediná instance přes Unix socket bez kontrol z T-053).
 Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávajícími rozhraními, pravidla vrstev beze změny):
 
-- **Podpora:** jen `linux-x64`; Ubuntu/Kubuntu LTS od 22.04 a nejnovější ne-LTS, Debian stable, Arch/CachyOS, vždy GNOME
-  (s rozšířením AppIndicator) a KDE Plasma; minimální glibc 2.35. Matice ověření v T-270.
-- **Okna:** výchozí nativní backend Avalonie pro Wayland, X11/XWayland jako volba (T-256). Na Waylandu se pozice oken
+- **Podpora:** jen `linux-x64`; Ubuntu/Kubuntu LTS 24.04 a 26.04 a nejnovější ne-LTS, Debian stable, Arch/CachyOS, vždy
+  GNOME (s rozšířením AppIndicator) a KDE Plasma (5.27+ / 6); minimální glibc 2.39. Ubuntu 22.04 se nepodporuje
+  (standardní podpora končí v dubnu 2027, první vydání přijde až po celém rozpadu). Matice ověření v T-270.
+- **Okna:** výchozí nativní backend Avalonie pro Wayland (`Avalonia.Wayland` 12.1.6, stejná verze jako Avalonia),
+  X11/XWayland jako volba na záložce Obecné v Nastavení a nouzově přepínačem `--x11` (T-256). Na Waylandu se pozice oken
   kamery nenastavuje ani neukládá a „vždy navrchu“ malého náhledu zajišťuje pravidlo okna KWin podle stabilního app-id /
-  titulku (případně tagu `xdg-toplevel-tag-v1`); experimentální protokol `xx-pip-v1` / `xdg-pip` se jen sleduje (T-260).
+  titulku (případně tagu `xdg-toplevel-tag-v1` od KWin 6.7; na Plasma 5 jen ručně vytvořené pravidlo); experimentální
+  protokol `xx-pip-v1` / `xdg-pip` se jen sleduje (T-260).
   Monitor podle EDID, náhradně název výstupu. Písmo Inter jako na macOS (T-255).
 - **Tray:** StatusNotifierItem/DBusMenu přes Avalonii, barevná ikona jako na Windows; bez hostitele SNI aplikace zobrazí
   zprávu a skončí (T-256).
 - **D-Bus:** jedna knihovna `Tmds.DBus.Protocol` (MIT) pro Secret Service (`ISecretStore`, T-258; bez služby hesla
   nedostupná s vysvětlením v Nastavení), `org.freedesktop.Notifications` (T-259; bez varování „notifikace vypnuté“)
-  a systemd-logind pro zamčení a probuzení (T-261; bez logind vypnuto).
+  a systemd-logind jen pro zamčení a probuzení (T-261; bez logind vypnuto; vypnutí displeje a zakrytí okna se na Linuxu
+  nesleduje).
 - **Cesty:** XDG – nastavení `~/.config`, data `~/.local/share`, mezipaměť `~/.cache`, logy `~/.local/state` (T-254);
   socket jediné instance v `$XDG_RUNTIME_DIR` (T-257).
 - **Kamera:** vždy vlastní minimální LGPL build FFmpeg ze zdrojů, nikdy knihovny distribuce (vazby `FFmpeg.AutoGen`
   9.0.1.1 jsou vázané na ABI FFmpeg 9); dekódování zatím jen softwarové (T-262, T-263).
-- **Build a vydání:** Native AOT i FFmpeg se sestavují v kontejneru Ubuntu 22.04 (glibc 2.35; Podman/Docker), lokálně
+- **Build a vydání:** Native AOT i FFmpeg se sestavují v kontejneru Ubuntu 24.04 (glibc 2.39; Podman/Docker), lokálně
   i na CI (T-253, T-264); jediný formát AppImage přes Velopack se stávajícím podepsaným feedem a `SHA256SUMS-linux.txt`,
-  bez GPG/Sigstore (T-265); autostart přes XDG Autostart nabídnutý při prvním spuštění (T-266). CI: úlohy minimum
-  (Ubuntu 22.04) a edge (Arch), nejdřív informativní (T-267).
+  bez GPG/Sigstore; přidání do nabídky aplikací a autostart (XDG Autostart) nabídnuté při prvním spuštění, tlačítko
+  „Odinstalovat“ v Nastavení odebere integraci a soubor AppImage smaže uživatel (T-265, T-266). CI: úlohy minimum
+  (Ubuntu 24.04) a edge (Arch), nejdřív informativní (T-267).
 
 **Místní síť na macOS (T-097):** Core zná jen neutrální „žádná cesta k adrese“: `PrinterProblem.HostUnreachable` (PrusaLink při `SocketException` s `SocketError.HostUnreachable`, `PrusaLinkFailure.HostUnreachable`) a `CameraFeedException.IsHostUnreachable` → `CameraStatus.IsHostUnreachable` (FFmpeg `AVERROR(EHOSTUNREACH)` s číslem errno daného OS). Zda za tím může být oprávnění, rozhoduje App přes `ILocalNetworkPrivacy`: na macOS 15+ `MacLocalNetworkPrivacy` (jen adresy v místní síti podle `LocalNetworkAddress`: soukromé a link-local rozsahy IPv4/IPv6, multicast, broadcast, názvy `.local` a jednoslovné; loopback nikdy), jinde `NoLocalNetworkPrivacy`. Hlášku ukazuje okno diagnostiky (detail stavu), „Otestovat připojení“ a test kamery v nastavení a stavový řádek okna kamery; `LocalNetworkPrivacyObserver` zapíše řádek do logu i bez otevřeného okna (jednou za tiskárnu / kameru a běh, bez adresy). macOS neumí stav oprávnění přečíst, proto text říká „možná“. U hlášky v diagnostice a u výsledku „Otestovat připojení“ a testu kamery je tlačítko „Otevřít Nastavení systému“ (`ILocalNetworkPrivacy.OpenSettings`): `MacLocalNetworkPrivacy` otevře přes `Action<Uri>` (stejný šev jako T-020, v aplikaci `MacSystemSettings.Open`, v testovacím režimu jen zápis do logu, testy používají falešné implementace) `x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork` a když macOS adresu odmítne, panel Soukromí a zabezpečení bez kotvy.
 

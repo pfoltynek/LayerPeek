@@ -8,6 +8,14 @@ platform: linux
 depends_on: [T-253]
 ---
 
+> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-253 otázky 2):** Ubuntu 22.04 se nepodporuje (standardní podpora končí
+> v dubnu 2027, první vydání pro Linux vyjde až po celém rozpadu); minimum je Ubuntu 24.04, glibc 2.39. Řádek 22.04 byl
+> z matice odstraněn a řádky přečíslovány.
+
+> **Rozhodnutí uživatele 2026-11-28 (KDE Plasma 5):** KDE Plasma 5 na Kubuntu LTS (24.04: Plasma 5.27) je podporovaná
+> s omezením: „vždy navrchu“ malého náhledu jen přes ručně vytvořené pravidlo okna KWin (bez `xdg-toplevel-tag-v1`, ten
+> má až KWin 6.7). Oficiální prostředí zůstávají KDE Plasma (5.27+ / 6) a GNOME.
+
 > **Rozhodnutí uživatele 2026-11-28 (T-253 otázka 1):** sběrný ověřovací úkol pro Linux je schválený (pravidla
 > v `tasks/README.md`, oddíl „Sběrný ověřovací úkol Linux“).
 
@@ -27,22 +35,23 @@ volba. Verze prostředí v závorce ověřit při prvním běhu a doplnit.
 
 | # | Distribuce | GNOME | KDE | Poznámka |
 |---|---|---|---|---|
-| M1 | Ubuntu 22.04 LTS / Kubuntu 22.04 | Ubuntu (GNOME 42) | Kubuntu (Plasma 5.24) | minimum: glibc 2.35; bez `libfuse2` ve výchozí instalaci; Kubuntu má výchozí sezení X11 a Plasma 5 (viz poznámka architekta) |
-| M2 | Ubuntu 24.04 LTS / Kubuntu 24.04 | Ubuntu (GNOME 46) | Kubuntu (Plasma 5.27) | `libfuse2t64` |
-| M3 | Ubuntu 26.04 LTS / Kubuntu 26.04 | Ubuntu | Kubuntu (Plasma 6) | |
-| M4 | nejnovější ne-LTS Ubuntu / Kubuntu (k 2026-11-28: 26.10, ověřit) | Ubuntu | Kubuntu | při každém novém vydání Ubuntu se řádek posune |
-| M5 | Debian stable (k 2026-11-28: 13 „trixie“) | GNOME (rozšíření AppIndicator je nutné doinstalovat) | KDE Plasma 6 | |
-| M6 | Arch / CachyOS (rolling, „edge“) | GNOME + rozšíření AppIndicator | KDE Plasma 6 | vývojářský stroj CachyOS |
+| M1 | Ubuntu 24.04 LTS / Kubuntu 24.04 | Ubuntu (GNOME 46) | Kubuntu (Plasma 5.27, KDE Frameworks 5.115 – ověřit) | minimum: glibc 2.39; `libfuse2` není ve výchozí instalaci (balíček `libfuse2t64`); Plasma 5 = omezení „vždy navrchu“ (viz rozhodnutí výše) |
+| M2 | Ubuntu 26.04 LTS / Kubuntu 26.04 | Ubuntu | Kubuntu (Plasma 6) | |
+| M3 | nejnovější ne-LTS Ubuntu / Kubuntu (k 2026-11-28: 26.10, ověřit) | Ubuntu | Kubuntu | při každém novém vydání Ubuntu se řádek posune |
+| M4 | Debian stable (k 2026-11-28: 13 „trixie“) | GNOME (rozšíření AppIndicator je nutné doinstalovat) | KDE Plasma 6 | |
+| M5 | Arch / CachyOS (rolling, „edge“) | GNOME + rozšíření AppIndicator | KDE Plasma 6 | vývojářský stroj CachyOS |
 
-Ubuntu (GNOME) má rozšíření AppIndicator (`ubuntu-appindicators`) ve výchozí instalaci. Fedora podporovaná není.
+Ubuntu (GNOME) má rozšíření AppIndicator (`ubuntu-appindicators`) ve výchozí instalaci. Fedora ani Ubuntu 22.04
+podporované nejsou.
 
-**Poznámka architekta 2026-11-28:** Kubuntu 22.04 a 24.04 mají ještě KDE Plasma 5 (5.24 / 5.27), ne Plasma 6; KWin 6.7
-s `xdg-toplevel-tag-v1` (T-260) je jen na M5/M6 a na nových Kubuntu. Pravidla okna KWin pro „vždy navrchu“ fungují i
-v Plasma 5, KWallet s rozhraním Secret Service ale možná ne (T-258 otázka 1). Body z těchto řádků mohou mít odlišný
-výsledek; zapsat ho, nevynechávat.
+**Poznámka architekta 2026-11-28:** Kubuntu 24.04 (M1) má KDE Plasma 5.27, ne Plasma 6; KWin 6.7 s
+`xdg-toplevel-tag-v1` (T-260) je jen na novějších Kubuntu, M4 a M5 (verzi KWin na M2–M4 ověřit). Na Plasma 5 funguje
+„vždy navrchu“ malého náhledu jen přes ručně vytvořené pravidlo okna KWin (přijaté omezení). Secret Service přes KWallet
+ověřit na M1 (Frameworks 5.115) i na Plasma 6 (T-258). Body z těchto řádků mohou mít odlišný výsledek; zapsat ho,
+nevynechávat.
 
 ## Body k ověření
-Každý bod: zaškrtávací pole, původní úkol a kritérium, řádky matice (M1–M6 × GNOME/KDE × Wayland/X11), krátký konkrétní
+Každý bod: zaškrtávací pole, původní úkol a kritérium, řádky matice (M1–M5 × GNOME/KDE × Wayland/X11), krátký konkrétní
 postup. Body s automatickou kontrolou (`linux.X` z T-271) se odškrtávají podle pravidla automatických kontrol
 v `tasks/README.md` (obdoba `mac.X`).
 
