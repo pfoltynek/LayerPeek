@@ -89,14 +89,14 @@ dotnet publish src/LayerPeek.App -c Release -r osx-arm64   # Native AOT (on macO
 ## Task workflow
 
 Tasks are Markdown files in `tasks/{todo,in-progress,done,blocked}/T-XXX-slug.md` (format in `tasks/README.md`; `blocked/` = parked by a user decision, not to be picked).
-**New task IDs:** several machines (Windows and Mac sessions) create tasks in parallel. Before creating a task, run `git fetch` and take the next ID that is free in **both** your local `develop` and `origin/develop` (check `tasks/**` and `tasks/README.md`); then commit the new task file on a branch, merge it into `develop` and push `develop` right away (this push is pre-approved), so the other machine sees the ID. If a collision still happens, the task pushed later is renumbered.
+**New task IDs:** several machines (Windows, Mac and Linux sessions) create tasks in parallel. Before creating a task, run `git fetch` and take the next ID that is free in **both** your local `develop` and `origin/develop` (check `tasks/**` and `tasks/README.md`); then commit the new task file on a branch, merge it into `develop` and push `develop` right away (this push is pre-approved), so the other machine sees the ID. If a collision still happens, the task pushed later is renumbered.
 
-1. Pick a task from `tasks/todo/` whose dependencies are in `done/` and whose `platform` is `all` or matches the current OS; `macos` tasks are implemented only on macOS.
-2. Create the task's feature branch from an up-to-date `develop`: `git switch develop && git switch -c feature/T-XXX-slug` (slug = task file name).
+1. Pick a task from `tasks/todo/` whose dependencies are in `done/` and whose `platform` is `all` or matches the current OS; `macos` tasks are implemented only on macOS, `linux` tasks only on Linux. No `all`, `windows` or `macos` task depends on a `linux` task.
+2. Create the task's feature branch from an up-to-date `develop`: `git switch develop && git switch -c feature/T-XXX-slug` (slug = task file name); for `linux` tasks from an up-to-date `feature/linux-support` instead, and step 7 merges into it.
 3. `git mv` the task to `tasks/in-progress/`, set `status: in-progress`.
 4. Implement + tests. `dotnet build` and `dotnet test` must pass with zero warnings.
 5. Tick acceptance criteria, add a short `## Poznámky k implementaci`, `git mv` to `tasks/done/`, set `status: done`.
-6. Never mark a task done with failing tests or unticked criteria — leave it in progress and report why. Exception: a criterion that only needs manual verification by the user or a check on the other OS or on Windows ARM64 hardware may be moved into a collector verification task (Windows: T-124 installer, T-125 everything else; Mac: T-115 agent session on the Mac, T-126 installer, T-127 everything else; Windows ARM64: T-227 checks that need an ARM64 device); the origin task is then marked done with the moved item ticked and annotated "→ přesunuto do T-XXX" (format in `tasks/README.md`).
+6. Never mark a task done with failing tests or unticked criteria — leave it in progress and report why. Exception: a criterion that only needs manual verification by the user or a check on the other OS or on Windows ARM64 hardware may be moved into a collector verification task (Windows: T-124 installer, T-125 everything else; Mac: T-115 agent session on the Mac, T-126 installer, T-127 everything else; Windows ARM64: T-227 checks that need an ARM64 device; Linux: T-270); the origin task is then marked done with the moved item ticked and annotated "→ přesunuto do T-XXX" (format in `tasks/README.md`).
 7. When the user asks, commit on the feature branch and merge it into `develop` with `git merge --no-ff`, then delete the feature branch.
 
 ## Git workflow (Gitflow)
@@ -105,8 +105,9 @@ Tasks are Markdown files in `tasks/{todo,in-progress,done,blocked}/T-XXX-slug.md
 |---|---|
 | `main` | released versions only, each merge tagged `vX.Y.Z`; never commit directly |
 | `develop` | integration branch, base for all work; never commit directly |
-| `feature/T-XXX-slug` | exactly one branch per task, from `develop`, merged back with `--no-ff` |
+| `feature/T-XXX-slug` | exactly one branch per task, from `develop`, merged back with `--no-ff`; `linux` tasks branch from and merge back into `feature/linux-support` instead |
 | `feature/slug` | non-task changes (docs, tooling), same rules as task branches |
+| `feature/linux-support` | integration branch of the Linux port (user decision 2026-11-28): from `develop`, `develop` merged into it regularly; merged into `develop` with `--no-ff` once the whole Linux breakdown is done (first Linux release only then) |
 | `release/X.Y.Z` | from `develop`; stabilization only; merged into `main` (tagged) and back into `develop` |
 | `hotfix/X.Y.Z` | from `main`; merged into `main` (tagged) and `develop` |
 

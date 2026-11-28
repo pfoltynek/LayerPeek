@@ -8,6 +8,10 @@ platform: linux
 depends_on: [T-253, T-254]
 ---
 
+> **Rozhodnutí uživatele 2026-11-28 (T-257 otázka 1):** socket jediné instance je v `$XDG_RUNTIME_DIR`
+> (`$XDG_RUNTIME_DIR/LayerPeek/instance.sock`) – jedna instance na přihlášené sezení jako na Windows. Bez
+> `$XDG_RUNTIME_DIR` náhradně dnešní umístění (datová složka, při dlouhé cestě soukromá dočasná složka `LayerPeek-<uid>`).
+
 ## Cíl
 Druhý start aplikace na Linuxu má (stejně jako na Windows a macOS, T-043 / T-053) předat příkaz běžící instanci a skončit,
 a socket nesmí přijmout příkaz od jiného uživatele.
@@ -22,8 +26,8 @@ a `lstat` s rozložením `struct stat` macOS.
   `Socket.GetRawSocketOption` nebo `[LibraryImport]` `getsockopt`) a kontrola vlastníka a práv složky socketu (`lstat`
   s rozložením `struct stat` pro glibc x64 – nebo `statx`, které má stabilní rozložení napříč architekturami; volbu
   zdůvodnit v poznámkách). Jen `[LibraryImport]`, žádné nové balíčky.
-- Umístění socketu: dnes datová složka, při příliš dlouhé cestě dočasná složka (`LayerPeek-<uid>`). Na Linuxu zvážit
-  `$XDG_RUNTIME_DIR` (per-user, `0700`, tmpfs, ruší se při odhlášení) – otázka 1.
+- Umístění socketu a zámku: `$XDG_RUNTIME_DIR/LayerPeek/` (per-user, `0700`, tmpfs, ruší se při odhlášení) s kontrolou
+  vlastníka a práv; bez proměnné (nebo s neplatnou hodnotou podle specifikace XDG) náhradně dnešní umístění.
 - Kód `LinuxWouldBlock` / `MacWouldBlock` (`UnixSocketInstanceTransport.cs:100`) ověřit testem na Linuxu.
 - Testy v `tests/LayerPeek.App.Tests` (obdoba testů T-053): cizí UID odmítnuto, symlink místo složky odmítnut, zastaralý
   socket po pádu převezme nový start.
@@ -33,15 +37,13 @@ a `lstat` s rozložením `struct stat` macOS.
 - [ ] Druhý start na Linuxu aktivuje běžící instanci (příkaz „activate“, otevření okna podle T-043) a skončí s kódem 0
 - [ ] Spojení od jiného UID je odmítnuté a zalogované bez citlivých údajů; složka socketu s chybným vlastníkem/právy se
       nepoužije (stejný kontrakt jako macOS T-053)
+- [ ] Socket a zámek jsou v `$XDG_RUNTIME_DIR/LayerPeek/`, náhrada bez proměnné pokrytá testem
 - [ ] Po pádu (zastaralý socket a zámek) nový start převezme roli první instance
 - [ ] Testy pro linuxovou větev, interop bez reflexe (AOT)
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
-1. **Umístění socketu na Linuxu** – (a) jako dnes (datová složka, náhradně `/tmp/LayerPeek-<uid>`); (b)
-   `$XDG_RUNTIME_DIR/LayerPeek/instance.sock`, náhradně (a), pokud proměnná chybí. Ovlivní, zda jde o jednu instanci na
-   uživatele, nebo na přihlášení (dvě grafická sezení téhož uživatele). **Doporučení:** (b) – jedna instance na sezení
-   jako na Windows (`Local\` mutex je per sezení).
+- (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

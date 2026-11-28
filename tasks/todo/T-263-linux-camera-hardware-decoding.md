@@ -1,12 +1,16 @@
 ---
 id: T-263
-title: Linux – hardwarové dekódování kamery (VA-API) – průzkum a měření
+title: Linux – hardwarové dekódování kamery – měření softwaru a podklad pro rozhodnutí o VA-API
 status: todo
 owner: core-dev
 priority: P3
 platform: linux
 depends_on: [T-262]
 ---
+
+> **Rozhodnutí uživatele 2026-11-28 (T-263 otázka 1):** na Linuxu zatím jen softwarové dekódování („Automaticky“ =
+> software); o VA-API se rozhodne až po měření. Úkol zůstává průzkumem (P3); implementace VA-API by byla nový úkol po
+> rozhodnutí uživatele.
 
 ## Cíl
 Rozhodnout, zda volba „Hardwarové dekódování: Automaticky“ (T-203, T-204) na Linuxu znamená software, nebo VA-API.
@@ -16,22 +20,22 @@ T-125 / D3D11VA T-206) – Linux tedy dekóduje softwarově.
 ## Rozsah
 - Změřit na Linuxu (simulátor + skutečná kamera tiskárny, rozlišení 1080p a více oken) CPU a paměť softwarového dekódování
   stejnou metodikou jako T-205 (macOS) / T-206 (Windows).
-- Pokud uživatel zvolí VA-API (otázka 1): FFmpeg build T-262 s `--enable-vaapi` (dynamicky načítá `libva` LGPL/MIT – ověřit
-  licence a dopad na „bez externích knihoven“ z T-202), `AV_HWDEVICE_TYPE_VAAPI`, kopie snímků
-  (`av_hwframe_transfer_data`), náhrada softwarem při chybě (`HardwareDecodingPolicy`), Debug testovací přepínač jako T-206.
-- `HardwareDecoderSelection` rozšířit o Linux tak, aby se rozhodovalo podle OS výčtem, ne `bool isMacOS` (testy).
+- Podklad pro rozhodnutí o VA-API (bez implementace): co by znamenalo `--enable-vaapi` v buildu T-262 (dynamické
+  načítání `libva` – licence MIT, dopad na zásadu „bez externích knihoven“ z T-202), podpora ovladačů (Intel/AMD, NVIDIA
+  přes `nvidia-vaapi-driver`) na distribucích matice z T-270, odhad práce. Doporučení architekta/agenta do poznámek.
+- `HardwareDecoderSelection`: pokrýt testem, že Linux při „Automaticky“ dekóduje softwarově (dnes větev „jinde“);
+  případné rozlišení OS výčtem místo `bool isMacOS` jen pokud to test vyžaduje.
 
 ## Akceptační kritéria
 - [ ] Měření softwarového dekódování na Linuxu zapsané v poznámkách (CPU %, paměť, počet oken)
-- [ ] Rozhodnutí uživatele (otázka 1) zapsané; podle něj buď jen dokumentace, nebo implementace VA-API s náhradou
-      softwarem a testy
+- [ ] Podklad pro rozhodnutí o VA-API (licence, ovladače, odhad) v poznámkách; nová otázka pro uživatele zapsaná do
+      oddílu otevřených otázek a předaná v závěrečné zprávě
+- [ ] Test: na Linuxu „Automaticky“ = software
 - [ ] `docs/architecture.md` oddíl „Hardwarové dekódování kamery“ doplněn o Linux
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
-1. **Dekódování na Linuxu** (blokuje implementační část). (a) Jen software (jako Windows dnes); (b) VA-API při „Automaticky“
-   (Intel/AMD; NVIDIA jen přes `nvidia-vaapi-driver`); (c) VA-API jen ručně za Debug přepínačem jako D3D11VA (T-206).
-   **Doporučení:** (a) pro první vydání, rozhodnout podle měření.
+- (žádné – rozhodnuto 2026-11-28; po měření vznikne nová otázka „VA-API ano/ne“)
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

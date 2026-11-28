@@ -1,6 +1,6 @@
 ---
 id: T-255
-title: Linux – písmo aplikace a referenční snímky UI testů (`Snapshots/linux/`)
+title: Linux – písmo Inter a referenční snímky UI testů (`Snapshots/linux/`) z buildovacího kontejneru
 status: todo
 owner: ui-designer + ui-dev
 priority: P2
@@ -8,41 +8,47 @@ platform: linux
 depends_on: [T-253]
 ---
 
+> **Rozhodnutí uživatele 2026-11-28 (T-255 otázka 1):** výchozí písmo oken na Linuxu je přibalené Inter (jako na macOS,
+> T-223), ne systémové písmo z fontconfig.
+
+> **Rozhodnutí uživatele 2026-11-28 (T-255 otázka 2):** referenční snímky Linuxu vznikají na obrazu CI, jakmile existuje
+> T-267, a lokálně ve stejném obrazu kontejneru (T-253), aby se shodovaly. Na hostitelském systému (CachyOS apod.) se
+> sada negeneruje.
+
 ## Cíl
-Rozhodnout výchozí písmo oken na Linuxu, zkontrolovat rozložení pomocných oken s ním a založit linuxovou sadu
+Zavést Inter jako výchozí písmo na Linuxu, zkontrolovat rozložení pomocných oken s ním a založit linuxovou sadu
 referenčních snímků UI testů, aby `dotnet test` na Linuxu procházel celý.
 
 Stav: 156 snímkových testů v `tests/LayerPeek.App.UiTests` na Linuxu selže, protože neexistuje sada
 `tests/LayerPeek.App.UiTests/Snapshots/linux/` (`SnapshotAssert.ReferenceSet.Linux`, každý OS má vlastní sadu; vytvoří se
-s `LAYERPEEK_UPDATE_SNAPSHOTS=1`). `Platform/AppFont.UseAppFont` dává přibalené Inter jen na macOS (T-223); jinde platí
-výchozí písmo Avalonie – na Windows Segoe UI, na Linuxu to, co vrátí fontconfig (liší se podle distribuce a nainstalovaných
-písem, takže by se lišily i snímky a rozložení mezi stroji).
+s `LAYERPEEK_UPDATE_SNAPSHOTS=1`). `Platform/AppFont.UseAppFont` dává Inter jen na macOS (T-223).
 
 ## Rozsah
-- ui-designer: podle rozhodnutí (otázka 1) zkontrolovat Nastavení, Diagnostiku, O aplikaci, okno kamery a překryvy ve
-  všech jazycích (nejdelší překlady de/fr) – texty se nesmí ořezávat ani překrývat; výsledek do poznámek, případné úpravy
-  rozložení jako samostatné úkoly.
-- ui-dev: větev pro Linux v `AppFont` (pokud se volí Inter), testy rozložení s písmem Linuxu (obdoba T-214 / T-223).
-- Vygenerovat `Snapshots/linux/*.png` na Linuxu (`LAYERPEEK_UPDATE_SNAPSHOTS=1`), každý snímek prohlédnout okem a
-  porovnat s Windows sadou; seznam souborů do poznámek. Ověřit, že snímky jsou stabilní při opakovaném běhu (vyhlazení
-  písma, hinting) – jinak navrhnout toleranci jako otevřenou otázku.
-- Pokud se má sada generovat i na CI (T-267), zapsat, na jaké distribuci/obrazu vznikla (snímky závisí na verzi Skia a
-  dostupných záložních písmech).
+- ui-dev: `AppFont.UseAppFont` použije Inter i na Linuxu (`Avalonia.Fonts.Inter` už je v řešení, SIL OFL 1.1); záložní
+  písma pro znaky mimo Inter z fontconfig. Testy rozložení s Inter na Linuxu (obdoba T-214 / T-223).
+- ui-designer: zkontrolovat Nastavení, Diagnostiku, O aplikaci, okno kamery a překryvy ve všech jazycích (nejdelší
+  překlady de/fr) – texty se nesmí ořezávat ani překrývat; výsledek do poznámek, případné úpravy rozložení jako
+  samostatné úkoly.
+- Vygenerovat `Snapshots/linux/*.png` v buildovacím kontejneru z T-253 (`LAYERPEEK_UPDATE_SNAPSHOTS=1`), každý snímek
+  prohlédnout okem a porovnat s Windows a macOS sadou; seznam souborů do poznámek. Zdokumentovat příkaz pro přegenerování
+  (v `docs/`, kde je dnes postup pro ostatní OS).
+- Testy snímků mimo kontejner (na hostiteli s jinými záložními písmy / verzí knihoven) se mohou lišit – rozhodnout
+  technicky (bez změny produktu), zda se na Linuxu mimo kontejner porovnávají; doporučený postup zapsat do poznámek
+  a `docs/`.
+- Až bude T-267 hotový, sadu přegenerovat / potvrdit na obrazu CI (pokud se obraz CI liší od lokálního kontejneru,
+  sjednotit je).
 
 ## Akceptační kritéria
-- [ ] Výchozí písmo na Linuxu podle rozhodnutí uživatele (otázka 1), popsané v `docs/architecture.md` (tabulka platforem)
+- [ ] Inter je výchozí písmo na Linuxu, popsané v `docs/architecture.md` (tabulka platforem, řádek „Písmo oken“)
 - [ ] Kontrola rozložení všech pomocných oken ve všech jazycích zapsaná v poznámkách
-- [ ] Sada `Snapshots/linux/` existuje a `dotnet test -p:LayerPeekFFmpegEnabled=false` na Linuxu projde bez selhání
-- [ ] Opakovaný běh snímkových testů na stejném stroji je stabilní (3 běhy po sobě bez rozdílu)
+- [ ] Sada `Snapshots/linux/` vygenerovaná v buildovacím kontejneru; `dotnet test -p:LayerPeekFFmpegEnabled=false`
+      v kontejneru projde bez selhání
+- [ ] Opakovaný běh snímkových testů v kontejneru je stabilní (3 běhy po sobě bez rozdílu)
+- [ ] Postup přegenerování snímků Linuxu zdokumentovaný
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
-1. **Písmo oken na Linuxu** (blokuje úkol). Možnosti: (a) přibalené Inter jako na macOS (stejný vzhled na všech
-   distribucích, snímky nezávislé na nainstalovaných písmech; balíček `Avalonia.Fonts.Inter` už je v řešení, SIL OFL 1.1);
-   (b) systémové písmo z fontconfig (nativnější vzhled, ale rozložení i snímky závislé na distribuci). **Doporučení:** (a).
-2. **Kde vznikají referenční snímky Linuxu** – (a) na vývojářském stroji (CachyOS), (b) jen na CI obrazu Ubuntu (T-267),
-   aby šly snímky reprodukovat. Rozdíly mezi distribucemi mohou snímky rozbít. **Doporučení:** (b), pokud T-267 projde;
-   do té doby (a) a před zavedením CI sadu přegenerovat na CI obrazu.
+- (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

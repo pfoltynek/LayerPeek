@@ -1,49 +1,53 @@
 ---
 id: T-264
-title: Linux – Native AOT publish `linux-x64` (prerekvizity, glibc, AOT smoke test)
+title: Linux – Native AOT publish `linux-x64` v kontejneru Ubuntu 22.04 (glibc 2.35, AOT smoke test)
 status: todo
 owner: qa-reviewer
 priority: P2
 platform: linux
-depends_on: [T-253]
+depends_on: [T-253, T-262]
 ---
+
+> **Rozhodnutí uživatele 2026-11-28 (T-264 otázka 1):** buildy pro Linux běží **v kontejneru od začátku** – lokální
+> buildy vydání a, kde to jde, i CI – v kontejneru Ubuntu 22.04 (glibc 2.35), pro Native AOT i build FFmpeg. Podman nebo
+> Docker se stává prerekvizitou Linuxu (`docs/prerequisites.md`). Důvod: glibc je kompatibilní jen dopředu; AOT i FFmpeg
+> se linkují proti glibc buildovacího hostitele.
+
+> **Rozhodnutí uživatele 2026-11-28 (T-264 otázka 2):** minimální glibc 2.35 (Ubuntu 22.04).
 
 ## Cíl
 `dotnet publish src/LayerPeek.App -c Release -r linux-x64` vytvoří funkční binárku Native AOT bez varování trimu/AOT,
-spustitelnou na podporovaných distribucích (T-253 otázka 2). Dnes jsou publikované RID jen `win-x64`, `win-arm64` a
-`osx-arm64`.
+sestavenou v buildovacím kontejneru Ubuntu 22.04 (T-253) a spustitelnou na všech podporovaných distribucích (matice
+v T-270). Dnes jsou publikované RID jen `win-x64`, `win-arm64` a `osx-arm64`.
 
 ## Rozsah
-- `docs/prerequisites.md` Linux: nástroje pro Native AOT podle dokumentace .NET
+- `docs/prerequisites.md` Linux: Podman nebo Docker (build vydání v kontejneru) a pro nativní publish mimo kontejner
+  nástroje pro Native AOT podle dokumentace .NET
   (https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites: `clang`, `zlib` dev, na Ubuntu
-  `sudo apt install clang zlib1g-dev`, na Fedoře `clang zlib-devel`, na Arch `clang zlib`), příkaz publish.
-- Ověřit publish (s FFmpeg, pokud je T-262 hotový; jinak `-p:LayerPeekFFmpegEnabled=false` a zapsat) a běh
+  `sudo apt install clang zlib1g-dev` (Ubuntu i Debian), na Arch/CachyOS `clang zlib`), příkaz publish.
+- Publish v buildovacím kontejneru (s FFmpeg z T-262) a běh
   publikované binárky: start, tray, Nastavení, Diagnostika, simulátor; `scripts/aot-smoke.ps1` na Linuxu (pwsh 7).
-- **Základ glibc:** AOT binárka se linkuje proti glibc hostitele; build na Arch/CachyOS (nejnovější glibc) nepoběží na
-  starší distribuci. Zjistit minimální verzi (`objdump -T | grep GLIBC_`) a podle otázky 1 zvolit, kde se vydání sestavuje.
-- Nativní závislosti publikované aplikace (`ldd`): Skia, HarfBuzz (z Avalonie), FFmpeg `.so`, `libX11`/`libICE`/`libSM`,
-  fontconfig – zapsat do poznámek jako podklad pro balení (T-265) a příručku (T-269).
+- **Základ glibc:** ověřit, že publikovaná binárka a všechny přibalené `.so` nevyžadují glibc novější než 2.35
+  (`objdump -T | grep GLIBC_`); kontrola jako krok skriptu vydání (selže při novější verzi).
+- Nativní závislosti publikované aplikace (`ldd`): Skia, HarfBuzz (z Avalonie), FFmpeg `.so`, `libwayland-client` (backend
+  Wayland, T-256), `libX11`/`libICE`/`libSM` (volba X11), fontconfig – zapsat do poznámek jako podklad pro balení (T-265) a příručku (T-269).
 - `ThirdPartyLicenses`: licence nativních knihoven přibalených v linuxovém publish (Skia, HarfBuzz – už jsou pro
   Windows/macOS?) ověřit pro Linux.
-- `scripts/release-build.ps1`: RID `linux-x64` jako výchozí RID na Linuxu (vzor macOS: „výchozí RID tohoto OS“) – jen build
-  a archiv; balení a nahrání řeší T-265.
+- `scripts/release-build.ps1`: RID `linux-x64` jako výchozí RID na Linuxu (vzor macOS: „výchozí RID tohoto OS“); publish
+  spouští v buildovacím kontejneru (Podman, náhradně Docker); jen build, balení a nahrání řeší T-265.
 
 ## Akceptační kritéria
-- [ ] Publish `linux-x64` na Linuxu bez chyb a bez varování trimu/AOT
-- [ ] Publikovaná binárka nastartuje na vývojářském stroji i na referenční distribuci (T-253 otázka 2), smoke test projde
-- [ ] Minimální glibc a seznam nativních závislostí zapsané v poznámkách a `docs/prerequisites.md`
+- [ ] Publish `linux-x64` v buildovacím kontejneru Ubuntu 22.04 bez chyb a bez varování trimu/AOT
+- [ ] Binárka ani přibalené knihovny nevyžadují glibc > 2.35 (kontrola ve skriptu)
+- [ ] Publikovaná binárka nastartuje na Ubuntu 22.04 i na Arch/CachyOS, smoke test projde (ostatní kombinace matice →
+      T-270)
+- [ ] Seznam nativních závislostí zapsaný v poznámkách a `docs/prerequisites.md`; Podman/Docker v prerekvizitách
 - [ ] `scripts/release-build.ps1` na Linuxu sestaví `linux-x64` (Pester testy skriptu doplněné, na Windows/macOS beze
       změny)
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
-1. **Kde se sestavuje vydání pro Linux** (blokuje kritérium o referenční distribuci a vydání). (a) Na vývojářském stroji
-   (CachyOS) – nejjednodušší, ale nejnovější glibc vyloučí Ubuntu/Debian LTS; (b) v kontejneru se starší glibc (např.
-   oficiální obraz .NET pro cross-build nebo Ubuntu 22.04, Podman/Docker na stroji vývojáře); (c) na CI runneru
-   `ubuntu-22.04` / `ubuntu-24.04` (T-267, vydání dnes vznikají lokálně skripty T-055). **Doporučení:** (b) – zachová
-   lokální vydání jako na Windows/macOS a podporu LTS distribucí; nástroj kontejneru je nová vývojářská prerekvizita.
-2. **Minimální podporovaná glibc / distribuce** – např. glibc 2.35 (Ubuntu 22.04) nebo 2.39 (Ubuntu 24.04). Souvisí
-   s T-253 otázkou 2. **Doporučení:** glibc 2.35.
+- (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

@@ -1,6 +1,6 @@
 ---
 id: T-265
-title: Linux – balení, instalace, aktualizace a vydání (`linux-x64` v GitHub Releases)
+title: Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases)
 status: todo
 owner: qa-reviewer + ui-dev
 priority: P2
@@ -8,54 +8,77 @@ platform: linux
 depends_on: [T-264]
 ---
 
+> **Rozhodnutí uživatele 2026-11-28 (T-265 otázka 1):** jediný formát pro Linux je **AppImage přes Velopack** – žádný
+> `.tar.gz`, AUR, `.deb`/`.rpm` ani Flatpak. Využije stávající mechanismus aktualizací Velopacku (`VelopackUpdateEngine`,
+> podepsaný feed T-181); Linux potřebuje `ReleaseOs.Linux` + `SHA256SUMS-linux.txt` (`src/LayerPeek.App/Updates/ReleaseOs.cs`)
+> a rozpoznání AppImage ve `VelopackInstallation` (proměnná prostředí `APPIMAGE`).
+
+> **Rozhodnutí uživatele 2026-11-28 (T-265 otázka 2):** první vydání pro Linux vyjde až po dokončení celého rozpadu
+> T-253 až T-271 (ne MVP s kamerou napřed, ne předběžné vydání).
+
+> **Rozhodnutí uživatele 2026-11-28 (T-265 otázka 3):** stačí podepsaný feed (T-181) a `SHA256SUMS`; žádný podpis GPG ani
+> Sigstore.
+
 ## Cíl
-Uživatel Linuxu si LayerPeek stáhne z GitHub Releases, nainstaluje, spustí z nabídky aplikací a dostává aktualizace stejně
-jako na Windows/macOS (T-017, T-019, T-055, T-058, T-181). Dnes nic z toho pro Linux neexistuje: `ReleaseOs`
-(`src/LayerPeek.App/Updates/ReleaseOs.cs`) vrací pro Linux `null`, `VelopackInstallation` zná jen Windows a macOS,
-`scripts/release-*.ps1` neznají Linux.
+Uživatel Linuxu si z GitHub Releases stáhne `.AppImage`, uloží ho do složky s právem zápisu, spustí a dostává aktualizace
+stejně jako na Windows/macOS (T-017, T-019, T-055, T-058, T-181). Dnes `ReleaseOs` vrací pro Linux `null`,
+`VelopackInstallation` zná jen Windows a macOS a `scripts/release-*.ps1` neznají Linux.
+
+Velopack na Linuxu (https://docs.velopack.io/packaging/operating-systems/linux): vytvoří jen `.AppImage` (bez
+instalátoru); aktualizace se stáhne do `/var/tmp` a nahradí `.AppImage`, v chráněné složce přes `pkexec`; integraci do
+nabídky aplikací Velopack nedělá.
 
 ## Rozsah
-- Formát balíčku podle otázky 1; skript v `scripts/` (vzor `release-build.ps1`) vytvoří balíček + `SHA256SUMS-linux.txt`,
-  podepsaný feed aktualizací (`releases.linux-x64.json` + `.sig`, T-181), `build-info.json`, zdrojový archiv FFmpeg
-  (`ffmpeg-source-<verze>-linux.tar.xz`, T-199) pro LGPL.
-- Integrace do prostředí: soubor `.desktop` (název, ikona, `Categories`, `StartupWMClass`, `X-GNOME-UsesNotifications`),
-  ikony v `hicolor` (PNG 16–512 + SVG; ui-designer ověří vykreslení), AppStream metainfo jen pokud otázka 1 = Flatpak.
+- Skript v `scripts/` (vzor `release-build.ps1`, běh v buildovacím kontejneru T-253/T-264): `vpk pack` pro `linux-x64`
+  → `.AppImage`, `SHA256SUMS-linux.txt`, podepsaný feed (`releases.linux-x64.json` + `.sig`, T-181), `build-info.json`,
+  zdrojový archiv FFmpeg (`ffmpeg-source-<verze>-linux.tar.xz`, T-199) pro LGPL. Verze `vpk` shodná s Windows/macOS
+  (`docs/velopack.md`).
+- Obsah AppDir: soubor `.desktop` (název, ikona, `Categories`, `StartupWMClass` = app-id z T-256/T-260,
+  `X-GNOME-UsesNotifications`), ikony (PNG 16–512 + SVG; ui-designer ověří vykreslení).
+- **Integrace do prostředí** (Velopack ji nedělá; forma podle otázky 1): při prvním spuštění z AppImage nabídnout přidání do nabídky aplikací
+  (`~/.local/share/applications/<id>.desktop` a ikony v `~/.local/share/icons/hicolor`), aktualizace `Exec` po přesunu
+  AppImage; spolu s nabídkou autostartu z T-266 (jeden dialog / krok prvního spuštění – návrh ui-designer). Lokalizované
+  texty ve všech `Strings.*.resx`.
+- **Umístění AppImage:** aktualizace vyžadují složku s právem zápisu uživatele (např. `~/Applications`); příručka (T-269)
+  to doporučí. Spuštění z místa bez práva zápisu (např. připojený disk jen pro čtení, `/opt` root) – aplikace to rozpozná
+  a v Nastavení / kontrole aktualizací ukáže vysvětlení místo nefunkční aktualizace (nebo `pkexec`, jak to dělá Velopack –
+  chování zapsat).
+- **FUSE:** zjistit, zda AppImage od Velopacku potřebuje `libfuse2` (Ubuntu 22.04+ ji standardně nemá, 24.04 jako
+  `libfuse2t64`) nebo používá statický runtime typu 2 s `fusermount3`; výsledek na každé distribuci matice z T-270 a postup
+  pro uživatele (instalace balíčku nebo `--appimage-extract-and-run`) do příručky.
 - Aktualizace: `ReleaseOs.Linux` (kontrola nových verzí na GitHubu filtruje podle `SHA256SUMS-<os>.txt`, T-113);
-  Velopack na Linuxu (AppImage, https://docs.velopack.io/packaging/operating-systems/linux: aktualizace se stáhne do
-  `/var/tmp` a nahradí `.AppImage`, v chráněné složce přes `pkexec`; integraci do nabídky Velopack nedělá) – nebo jiný
-  mechanismus podle otázky 1; `VelopackInstallation.IsInstalledLinux`; hooky instalace/odinstalace (`VelopackStartup`).
-- Nahrání do stejného GitHub vydání jako Windows/macOS (`release-upload.ps1`, `release-publish.ps1`), kontrola, že vydání
-  bez Linuxu (sestavené jen na Windows/Macu) zůstává platné.
-- Odinstalace: co se smaže (aplikace, `.desktop`, autostart T-266), co zůstane (nastavení, klíčenka).
-- Testy: Pester pro skripty, unit testy `ReleaseOs`/`VelopackInstallation` pro Linux; E2E aktualizace (obdoba
-  `MacUpdateE2ETests`) jen pokud to otázka 1 dovolí – jinak ruční bod v T-270.
+  `VelopackInstallation.IsInstalledLinux` podle `APPIMAGE` (+ ověření, že soubor existuje); hooky instalace/odinstalace
+  (`VelopackStartup`); mimo AppImage (např. `dotnet run`) jen notifikace o nové verzi jako dnes mimo instalaci.
+- Nahrání do stejného GitHub vydání jako Windows/macOS (`release-upload.ps1`, `release-publish.ps1`); vydání sestavené jen
+  na Windows/Macu zůstává platné.
+- Odinstalace: smazání AppImage + odebrání `.desktop`, ikon a autostartu (T-266); forma podle otázky 2; nastavení a
+  klíčenka zůstávají.
+- Testy: Pester pro skripty, unit testy `ReleaseOs`/`VelopackInstallation`/integrace do nabídky pro Linux; E2E aktualizace
+  (obdoba `MacUpdateE2ETests`) proti testovacímu feedu, pokud jde v kontejneru/na hostiteli bez FUSE omezení – jinak
+  ruční bod v T-270.
 
 ## Akceptační kritéria
-- [ ] Skript vydání na Linuxu vytvoří balíček podle rozhodnutí, kontrolní součty a podepsaný feed; Pester testy projdou
-- [ ] Instalace na referenční distribuci (T-253 otázka 2): aplikace je v nabídce aplikací s ikonou a spustí se
-- [ ] Aktualizace z verze N na N+1 přes testovací feed funguje (automaticky, nebo jako ruční bod v T-270)
+- [ ] Skript vydání na Linuxu v buildovacím kontejneru vytvoří `.AppImage`, `SHA256SUMS-linux.txt` a podepsaný feed;
+      Pester testy projdou
+- [ ] AppImage se spustí na všech distribucích matice z T-270; požadavek FUSE / `libfuse2` zjištěný pro každou a popsaný
+      (souhrn v poznámkách, jednotlivé ruční běhy jako body T-270)
+- [ ] Integrace do nabídky aplikací podle rozhodnutí (otázka 1); poté je LayerPeek v nabídce s ikonou a spustí se
+- [ ] Aktualizace z verze N na N+1 přes testovací feed funguje pro AppImage ve složce s právem zápisu (např.
+      `~/Applications`); umístění bez práva zápisu je rozpoznané a vysvětlené
 - [ ] Kontrola aktualizací na Linuxu hlásí jen vydání, která obsahují `SHA256SUMS-linux.txt`
-- [ ] Odinstalace podle dokumentace odstraní aplikaci a integraci do prostředí
-- [ ] Licence nových nástrojů/závislostí (např. `appimagetool`, Velopack pro Linux) ověřené a zapsané v poznámkách
+- [ ] Odinstalace podle dokumentace odstraní AppImage a integraci do prostředí
+- [ ] Licence nových nástrojů (Velopack pro Linux, AppImage runtime) ověřené a zapsané v poznámkách
 - [ ] `docs/architecture.md` (řádky „Autostart, balení“ a „Vydání“) a `docs/velopack.md` doplněné o Linux
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
-1. **Formát balíčku a kanál** (blokuje úkol). Možnosti:
-   (a) **AppImage přes Velopack** – jeden soubor pro všechny distribuce, stejný mechanismus aktualizací a podepsaného feedu
-       jako Windows/macOS, nutná vlastní integrace do nabídky (nebo AppImageLauncher), potřebuje FUSE 2 nebo
-       `--appimage-extract-and-run`;
-   (b) **`.tar.gz`** s instalačním skriptem do `~/.local` – jednoduché, bez automatické aktualizace (jen notifikace
-       o nové verzi jako mimo instalaci dnes);
-   (c) **Flatpak (Flathub)** – sandbox, nutné portály (notifikace, autostart přes Background portal, soubory; T-259,
-       T-266), aktualizace dělá Flatpak, review Flathubu;
-   (d) **`.deb` / `.rpm` / AUR** – nativní pro vybrané distribuce, víc formátů k udržování, aktualizace přes správce
-       balíčků.
-   **Doporučení:** (a) + (b) jako záloha (stejný archiv bez Velopacku); (c)/(d) případně později komunitou.
-2. **Kdy vydat Linux** – (a) až s kamerou (T-262); (b) MVP bez kamery jako „preview“ (předběžné vydání); (c) až po
-   celém rozpadu T-253 až T-270. **Doporučení:** (a) – kamera je hlavní funkce; pokud se T-262 zdrží, (b).
-3. **Podpis balíčku** – stačí podepsaný feed (T-181) a `SHA256SUMS`, nebo také podpis GPG / Sigstore pro distribuce?
-   **Doporučení:** stačí jako na ostatních OS (podpis kódu je odložený, T-075).
+Nové otázky architekta 2026-11-28 (vyplynuly z rozhodnutí „jen AppImage“; blokují jen integraci do nabídky a
+odinstalaci, ne skript vydání a aktualizace):
+1. **Přidání do nabídky aplikací** (Velopack AppImage do nabídky nepřidá). Možnosti: (a) aplikace to nabídne při prvním
+   spuštění spolu s nabídkou autostartu (T-266) a umí to vrátit v Nastavení; (b) jen ruční postup v příručce; (c)
+   doporučit AppImageLauncher / Gear Lever. **Doporučení:** (a).
+2. **Odinstalace** – (a) tlačítko v Nastavení „Odebrat z nabídky aplikací a autostartu“ + v příručce „pak smažte soubor
+   AppImage“; (b) jen ruční postup v příručce. **Doporučení:** (a).
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)
