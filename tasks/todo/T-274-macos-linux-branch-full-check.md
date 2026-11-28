@@ -1,0 +1,49 @@
+---
+id: T-274
+title: macOS – plná kontrola větve `feature/linux-support` před sloučením do develop
+status: todo
+owner: qa-reviewer
+priority: P2
+platform: macos
+depends_on: []
+---
+
+> **Rozhodnutí uživatele 2026-11-28:** místo přesouvání jednotlivých bodů do uzavřeného sběrného úkolu T-125 vzniknou
+> nové úkoly s plnou kontrolou na Windows (T-273) a na macOS (tento) na konci implementace linuxové větve. Uzavřené
+> úkoly se znovu neotevírají.
+
+> **Kdy:** až budou T-253 až T-272 hotové, těsně před sloučením `feature/linux-support` do `develop` (po posledním
+> sloučení `develop` do větve). `depends_on` je prázdné, protože žádný úkol `macos` nesmí záviset na úkolu `linux`
+> (pravidlo v CLAUDE.md); pořadí hlídá tato poznámka.
+
+## Cíl
+Na konci implementace portu na Linux (T-253 až T-272 v integrační větvi `feature/linux-support`) a **před jejím
+sloučením do `develop`** ověřit, že port nic nerozbil na macOS (`osx-arm64`): celá kontrola jako před vydáním. Port mění sdílený kód
+(např. `ThirdPartyLicenses` a jeho testy v T-253, výběr platformních služeb v `AppServices`, `ReleaseOs`,
+`VelopackInstallation`, `AppDataPaths`, `build/FFmpeg.targets`, skripty vydání), který se na Linuxu otestovat nedá.
+
+## Rozsah
+- Na Macu s Apple Silicon na aktuálním `feature/linux-support`: `dotnet build` (0 varování) a celé `dotnet test`, včetně UI
+  snímků sady macOS, rozvržení San Francisco, FFmpeg, E2E a Pester (podle `docs/prerequisites.md`).
+- Zvlášť body převzaté z linuxových úkolů (doplňují je ty úkoly při uzavírání, „→ přesunuto do T-274“).
+- Native AOT `dotnet publish src/LayerPeek.App -c Release -r osx-arm64`, `pwsh scripts/aot-smoke.ps1 -Runtime osx-arm64`.
+- `caffeinate -d -u -i pwsh tools/macos-verify.ps1 -Preset release` (automatické kontroly) a krátká ruční kontrola aplikace
+  proti simulátoru (menu bar, nastavení, hesla v Keychain, notifikace, kamera).
+- Každá chyba = nový úkol (opraví se v `feature/linux-support` před sloučením).
+
+## Body převzaté z linuxových úkolů
+- [ ] **T-253** (krit. „`ThirdPartyLicensesTests` projde na Linuxu i na Windows a macOS“, část macOS): `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class
+      "*ThirdPartyLicensesTests"` projde (záznamy `linux-x64` se na macOS párují podle názvu jako `win-arm64`).
+
+## Akceptační kritéria
+- [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Macu (commit větve zapsaný v poznámkách)
+- [ ] AOT publish `osx-arm64` a `aot-smoke.ps1 -Runtime osx-arm64` projdou
+- [ ] `tools/macos-verify.ps1 -Preset release` bez `FAIL` (zpráva v `artifacts/verify/<čas>/`)
+- [ ] Všechny body převzaté z linuxových úkolů odškrtnuté
+- [ ] Ruční kontrola aplikace proti simulátoru bez regrese; nalezené chyby mají vlastní úkoly
+
+## Otevřené otázky
+- (žádné)
+
+## Poznámky k implementaci
+(vyplní agent po dokončení)

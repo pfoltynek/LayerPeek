@@ -1,0 +1,52 @@
+---
+id: T-273
+title: Windows – plná kontrola větve `feature/linux-support` před sloučením do develop
+status: todo
+owner: qa-reviewer
+priority: P2
+platform: windows
+depends_on: []
+---
+
+> **Rozhodnutí uživatele 2026-11-28:** místo přesouvání jednotlivých bodů do uzavřeného sběrného úkolu T-125 vzniknou
+> nové úkoly s plnou kontrolou na Windows (tento) a na macOS (T-274) na konci implementace linuxové větve. Uzavřené
+> úkoly se znovu neotevírají.
+
+> **Kdy:** až budou T-253 až T-272 hotové, těsně před sloučením `feature/linux-support` do `develop` (po posledním
+> sloučení `develop` do větve). `depends_on` je prázdné, protože žádný úkol `windows` nesmí záviset na úkolu `linux`
+> (pravidlo v CLAUDE.md); pořadí hlídá tato poznámka.
+
+## Cíl
+Na konci implementace portu na Linux (T-253 až T-272 v integrační větvi `feature/linux-support`) a **před jejím
+sloučením do `develop`** ověřit, že port nic nerozbil na Windows (`win-x64`, `win-arm64` jen build): celá kontrola jako před vydáním. Port mění sdílený kód
+(např. `ThirdPartyLicenses` a jeho testy v T-253, výběr platformních služeb v `AppServices`, `ReleaseOs`,
+`VelopackInstallation`, `AppDataPaths`, `build/FFmpeg.targets`, skripty vydání), který se na Linuxu otestovat nedá.
+
+## Rozsah
+- Na Windows x64 na aktuálním `feature/linux-support`: `dotnet build` (0 varování) a celé `dotnet test`, včetně UI snímků
+  sady Windows, FFmpeg, E2E a Pester (podle `docs/prerequisites.md`).
+- Zvlášť body převzaté z linuxových úkolů (doplňují je ty úkoly při uzavírání, „→ přesunuto do T-273“).
+- Native AOT `dotnet publish src/LayerPeek.App -c Release -r win-x64` a `-r win-arm64`, `pwsh scripts/aot-smoke.ps1
+  -Runtime win-x64`.
+- `tools/windows-verify.ps1 -Preset release` (automatické kontroly) a krátká ruční kontrola aplikace proti simulátoru
+  (tray, nastavení, hesla v Credential Manageru, notifikace, kamera).
+- Každá chyba = nový úkol (opraví se v `feature/linux-support` před sloučením).
+
+## Body převzaté z linuxových úkolů
+- [ ] **T-253** (krit. „`ThirdPartyLicensesTests` projde na Linuxu i na Windows a macOS“, část Windows; krit.
+      „`dotnet build` a `dotnet test` na Windows bez chyb a varování“): `dotnet test --project tests/LayerPeek.App.Tests
+      -- --filter-class "*ThirdPartyLicensesTests"` projde (záznamy `Microsoft.AspNetCore.App.Runtime.linux-x64`
+      a `runtime.linux-x64.Microsoft.DotNet.ILCompiler` se na Windows párují podle názvu jako `win-arm64`).
+
+## Akceptační kritéria
+- [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Windows x64 (commit větve zapsaný v poznámkách)
+- [ ] AOT publish `win-x64` a `win-arm64` a `aot-smoke.ps1 -Runtime win-x64` projdou
+- [ ] `tools/windows-verify.ps1 -Preset release` bez `FAIL` (zpráva v `artifacts/verify/<čas>/`)
+- [ ] Všechny body převzaté z linuxových úkolů odškrtnuté
+- [ ] Ruční kontrola aplikace proti simulátoru bez regrese; nalezené chyby mají vlastní úkoly
+
+## Otevřené otázky
+- (žádné)
+
+## Poznámky k implementaci
+(vyplní agent po dokončení)
