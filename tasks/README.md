@@ -384,7 +384,7 @@ ruční ověření T-270 a skript T-271.
 | T-260 | Linux – pomocná okna a okno kamery na Waylandu a X11 (popředí, monitory, vždy navrchu, celá obrazovka, DPI, odkazy) (hotovo) | linux | ui-dev | P2 | T-256 |
 | T-261 | Linux – zamčení obrazovky a probuzení ze spánku (systemd-logind) (hotovo) | linux | ui-dev | P3 | T-256, T-258 |
 | T-262 | Linux – kamera přes FFmpeg (vlastní minimální LGPL build pro `linux-x64`) (hotovo) | linux | core-dev | P2 | T-253 |
-| T-263 | Linux – hardwarové dekódování kamery – měření softwaru a podklad pro rozhodnutí o VA-API | linux | core-dev | P3 | T-262 |
+| T-263 | Linux – hardwarové dekódování kamery – měření softwaru a podklad pro rozhodnutí o VA-API (hotovo) | linux | core-dev | P3 | T-262 |
 | T-264 | Linux – Native AOT publish `linux-x64` v kontejneru Ubuntu 24.04 (glibc 2.39, AOT smoke test) | linux | qa-reviewer | P2 | T-253, T-262 |
 | T-265 | Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases) | linux | qa-reviewer + ui-dev | P2 | T-264 |
 | T-266 | Linux – spuštění po přihlášení (XDG Autostart) | linux | ui-dev | P2 | T-256, T-265 |

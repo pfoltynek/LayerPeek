@@ -17,7 +17,8 @@ public sealed class HardwareDecodingRuleTests
     [InlineData(CameraHardwareDecoding.Off, true, Software)]
     [InlineData(CameraHardwareDecoding.Off, false, Software)]
     [InlineData(CameraHardwareDecoding.Automatic, true, VideoToolbox)]
-    // Windows: software until T-125 measured D3D11VA and the user decided (T-192, question 4).
+    // Windows: software until T-125 measured D3D11VA and the user decided (T-192, question 4). Linux: software until the
+    // user decides on VA-API after the measurement of T-263.
     [InlineData(CameraHardwareDecoding.Automatic, false, Software)]
     public void TheRuleOfTheOs(CameraHardwareDecoding mode, bool isMacOS, AVHWDeviceType expected) =>
         Assert.Equal(expected, HardwareDecoderSelection.Select(mode, isMacOS));
@@ -51,6 +52,7 @@ public sealed class HardwareDecodingRuleTests
     [InlineData("")]
     [InlineData("cuda")]
     [InlineData("qsv")]
+    [InlineData("vaapi")]
     [InlineData("1")]
     [InlineData(null)]
     public void AnyOtherValueOfTheTestSwitchIsSoftware(string? value)

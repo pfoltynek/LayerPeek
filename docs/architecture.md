@@ -489,7 +489,7 @@ A/B měření (2026-11-11, macOS Apple Silicon, simulátor se 3 tiskárnami) vý
 o 1,9 %. Doporučení je build neměnit. Hlavní náklad je zobrazení kamery (~20 % jádra), ne GC. Tabulky a postup jsou
 v [aot-gc-settings.md](aot-gc-settings.md).
 
-## Hardwarové dekódování kamery (T-192 průzkum, T-203 implementace, T-204 až T-206)
+## Hardwarové dekódování kamery (T-192 průzkum, T-203 implementace, T-204 až T-206, Linux T-263)
 
 Měření (2026-11-11, macOS Apple Silicon, simulátor 720p a 1080p): softwarové dekódování H.264 je i po T-184 / T-185 /
 T-195 50–58 % instrukcí aplikace s otevřeným oknem kamery a 67–69 % u malého náhledu. VideoToolbox (`av_hwframe_map`,
@@ -497,7 +497,8 @@ NV12 dál přes `BgraConverter` / `GrayscaleConverter`) ušetří 45–63 % inst
 `VTDecoderXPCService`. Čísla, rizika a doporučení jsou v [hw-decoding.md](hw-decoding.md).
 
 **Stav (T-203, 2026-11-12; T-206, 2026-11-15): macOS dekóduje okno kamery přes VideoToolbox, Windows zatím softwarově
-(D3D11VA hotové za vývojovým přepínačem, výchozí stav rozhodne uživatel po měření v T-125).**
+(D3D11VA hotové za vývojovým přepínačem, výchozí stav rozhodne uživatel po měření v T-125). Linux dekóduje softwarově
+(T-263; VA-API podle rozhodnutí uživatele 2026-11-29 ne).**
 
 - **Core** zná jen neutrální volbu `AppSettings.CameraHardwareDecoding` (`Core/Cameras/CameraHardwareDecoding`:
   `Automatic` výchozí / `Off`, jedna pro všechny kamery). V `settings.json` je `"cameraHardwareDecoding": "Off"`, výchozí
@@ -509,7 +510,8 @@ NV12 dál přes `BgraConverter` / `GrayscaleConverter`) ušetří 45–63 % inst
   `FFmpegCameraFeedFactory.UseTestHardwareDecoder`, v Release se nepřekládá), který přebije volbu i pravidlo OS pro
   měření (T-205, T-125); neznámou hodnotu dekodér zapíše do logu a použije software.
 - **Camera.FFmpeg:** jediné pravidlo podle OS je `HardwareDecoderSelection`: `Automatic` → macOS
-  `AV_HWDEVICE_TYPE_VIDEOTOOLBOX`, Windows software (D3D11VA až po měření v T-125 a rozhodnutí uživatele, T-206). `Off` →
+  `AV_HWDEVICE_TYPE_VIDEOTOOLBOX`, Windows software (D3D11VA až po měření v T-125 a rozhodnutí uživatele, T-206), Linux
+  software (větev „jinde“, VA-API až po rozhodnutí uživatele, T-263). `Off` →
   vždy software. `HardwareDecodingPolicy` (jedna na továrnu) drží aktuální volbu jako neměnný objekt (zařízení, důvod
   softwaru, generace); dekodér ji čte jedním `volatile` čtením při startu plného dekódování a na každém klíčovém snímku,
   bez zámků v cestě snímku.
@@ -566,6 +568,17 @@ NV12 dál přes `BgraConverter` / `GrayscaleConverter`) ušetří 45–63 % inst
   s D3D11VA (sonda dekóduje první klíčový snímek fixture do textury D3D11), jinak se mají přeskočit (bez GPU neověřeno).
   Měření a rozhodnutí o výchozím stavu: [hw-decoding.md](hw-decoding.md), oddíl
   „Windows – měření pro přepnutí výchozího stavu“, a T-125 (2ah).
+- **Linux (T-263, 2026-11-29):** `Automatic` i `Off` = software. Build T-262 nemá žádný hardwarový dekodér
+  (`--disable-autodetect`, bez `--enable-vaapi`; hlídá `FFmpegLinuxBuildTests`), vývojový přepínač
+  `LAYERPEEK_TEST_HW_DECODER` na Linuxu žádné zařízení nezná (`vaapi` = neznámá hodnota → software). Pravidlo zůstává
+  `bool isMacOS` (Linux je větev „jinde“), test `HardwareDecodingLinuxTests.OnLinuxAutomaticAndOffDecodeInSoftware`.
+  Měření (CachyOS, Ryzen 7 PRO 7840U, Radeon 780M, KDE Plasma Wayland): okno kamery 720p ~11 % jednoho jádra, 1080p
+  ~17 %, dvě okna ~30 %, malý náhled 8 / 12 %; samotné dekódování H.264 je z toho jen 4 % (720p) / 8–10 % (1080p), zbytek
+  převod na BGRA a vykreslení. Orientačně VA-API (systémový FFmpeg 9.1, Mesa radeonsi): s kopií snímku z GPU a převodem
+  stejně CPU jako software, +40–50 MB paměti procesu. VA-API by v `libavutil` přidalo závislost `libva.so.2` /
+  `libva-drm.so.2` (FFmpeg je nenačítá dynamicky), čímž by bez `libva` v systému nešla načíst kamera vůbec. Podrobnosti,
+  ovladače na distribucích matice T-270 a odhad práce: [hw-decoding.md](hw-decoding.md), oddíl „Linux – měření
+  a podklad pro VA-API (T-263)“. Rozhodnutí uživatele 2026-11-29: VA-API se neimplementuje, Linux zůstává softwarový.
 
 ## Logování
 
