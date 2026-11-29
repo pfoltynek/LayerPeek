@@ -1425,6 +1425,35 @@
                        Classes="hint"
                        IsVisible="{Binding ShowsMoveToApplications}"
                        Text="{Binding [SettingsUpdateMoveToApplications], Source={x:Static loc:LocalizedStrings.Instance}}" />
+            <TextBlock AutomationProperties.AutomationId="SettingsUpdateMoveAppImage"
+                       Classes="hint"
+                       IsVisible="{Binding ShowsMoveAppImage}"
+                       Text="{Binding [SettingsUpdateMoveAppImage], Source={x:Static loc:LocalizedStrings.Instance}}" />
+            <!--
+              T-265 (Linux AppImage only, user decision 2026-11-28): the entry in the application menu, added or removed at once
+              (it changes files of the desktop, not settings), and "Uninstall…" with the path of the AppImage to delete.
+            -->
+            <StackPanel AutomationProperties.AutomationId="SettingsAppMenu" Spacing="6" IsVisible="{Binding ShowsAppMenu}">
+              <TextBlock Classes="section"
+                         Text="{Binding [SettingsAppMenuHeader], Source={x:Static loc:LocalizedStrings.Instance}}" />
+              <TextBlock AutomationProperties.AutomationId="SettingsAppMenuState"
+                         AutomationProperties.LiveSetting="Polite"
+                         TextWrapping="Wrap"
+                         Text="{Binding AppMenuStateText}" />
+              <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+                <Button AutomationProperties.AutomationId="SettingsAppMenuToggle"
+                        Content="{Binding AppMenuButtonText}"
+                        Command="{Binding ToggleAppMenuCommand}" />
+                <Button AutomationProperties.AutomationId="SettingsUninstall"
+                        Content="{Binding [SettingsUninstall], Source={x:Static loc:LocalizedStrings.Instance}}"
+                        Command="{Binding UninstallCommand}" />
+              </WrapPanel>
+              <TextBlock AutomationProperties.AutomationId="SettingsAppMenuFailed"
+                         Classes="error"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding ShowsAppMenuFailed}"
+                         Text="{Binding [SettingsAppMenuFailed], Source={x:Static loc:LocalizedStrings.Instance}}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

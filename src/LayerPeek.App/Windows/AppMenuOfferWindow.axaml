@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LayerPeek.App.Localization"
+        x:Class="LayerPeek.App.Windows.AppMenuOfferWindow"
+        x:DataType="loc:LocalizedStrings"
+        AutomationProperties.AutomationId="AppMenuOfferWindow"
+        Title="LayerPeek"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        WindowStartupLocation="CenterScreen">
+  <!--
+    T-265 (Linux AppImage, user decision 2026-11-28): the first start from the AppImage offers the entry in the application
+    menu, once. T-266 adds the start at login to this window. A fixed width like the window of T-256, so a long translation
+    or path wraps instead of widening the window.
+  -->
+  <StackPanel Margin="24" Spacing="16" Width="460">
+    <TextBlock Text="{Binding [AppMenuOfferTitle], Source={x:Static loc:LocalizedStrings.Instance}}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock x:Name="MessageText"
+               AutomationProperties.AutomationId="AppMenuOfferMessage"
+               TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button x:Name="NotNowButton"
+              AutomationProperties.AutomationId="AppMenuOfferNotNow"
+              IsCancel="True"
+              Content="{Binding [AppMenuOfferNotNow], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnNotNow" />
+      <Button x:Name="AddButton"
+              AutomationProperties.AutomationId="AppMenuOfferAdd"
+              Classes="accent"
+              IsDefault="True"
+              Content="{Binding [AppMenuOfferAdd], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnAdd" />
+    </StackPanel>
+  </StackPanel>
+</Window>

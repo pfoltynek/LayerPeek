@@ -114,6 +114,16 @@ internal sealed class AppEnvironment
     internal const string TestCacheFolderName = "cache";
 
     /// <summary>
+    /// Linux (T-265): the XDG data home of the application menu entry of the AppImage and its icons (<c>~/.local/share</c>);
+    /// in the test mode the <see cref="TestDesktopFolderName"/> folder of the test data folder, so that a test never changes
+    /// the user's application menu.
+    /// </summary>
+    public string DesktopDataHome() => _dataDirectory is null ? AppDataPaths.GetDefaultDesktopDataHome() : Path.Combine(_dataDirectory, TestDesktopFolderName);
+
+    /// <summary>The stand-in for the XDG data home of the menu entry inside the test data folder.</summary>
+    internal const string TestDesktopFolderName = "desktop";
+
+    /// <summary>
     /// The autostart shortcut (T-017, Windows): <c>LayerPeek.lnk</c> in the user's Startup folder, in the test mode in the
     /// <see cref="TestStartupFolderName"/> folder of the test data folder, so that a test never makes the user's login start
     /// a test build.

@@ -75,12 +75,16 @@ public sealed class GitHubReleaseCheckerTests
         // scripts/ReleaseTools/ReleaseTools.psm1, Get-ChecksumFileName: "SHA256SUMS-$Os.txt" with the OS 'windows' / 'macos'.
         Assert.Equal("SHA256SUMS-windows.txt", ReleaseOs.Windows.ChecksumFileName());
         Assert.Equal("SHA256SUMS-macos.txt", ReleaseOs.MacOS.ChecksumFileName());
+        Assert.Equal("SHA256SUMS-linux.txt", ReleaseOs.Linux.ChecksumFileName());
     }
 
     [Fact]
     public void TheDefaultOsIsTheOneTheAppRunsOn()
     {
-        ReleaseOs? expected = OperatingSystem.IsWindows() ? ReleaseOs.Windows : OperatingSystem.IsMacOS() ? ReleaseOs.MacOS : null;
+        ReleaseOs? expected = OperatingSystem.IsWindows() ? ReleaseOs.Windows
+            : OperatingSystem.IsMacOS() ? ReleaseOs.MacOS
+            : OperatingSystem.IsLinux() ? ReleaseOs.Linux
+            : null;
 
         Assert.Equal(expected, ReleaseOsExtensions.Current);
     }
@@ -106,6 +110,16 @@ public sealed class GitHubReleaseCheckerTests
         };
 
         Assert.Equal(offered, GitHubReleaseChecker.Newest([release], includePrereleases: false, ReleaseOs.MacOS) is not null);
+    }
+
+    [Fact]
+    public void LinuxIsOfferedOnlyTheReleasesWithItsChecksumFile()
+    {
+        // T-265: releases of Windows and macOS only (all until the first Linux release) are never offered on Linux.
+        Assert.Null(GitHubReleaseChecker.Newest([Release("v1.2.0", ReleaseOs.Windows, ReleaseOs.MacOS)], includePrereleases: false, ReleaseOs.Linux));
+        Assert.Equal(
+            "1.1.0",
+            GitHubReleaseChecker.Newest([Release("v1.2.0", ReleaseOs.Windows, ReleaseOs.MacOS), Release("v1.1.0", ReleaseOs.Windows, ReleaseOs.MacOS, ReleaseOs.Linux)], includePrereleases: false, ReleaseOs.Linux)?.Version.ToString());
     }
 
     [Fact]

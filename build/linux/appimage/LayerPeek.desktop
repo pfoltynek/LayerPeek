@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=LayerPeek
+Comment=Monitors Prusa 3D printers from the system tray
+Comment[cs]=Sleduje 3D tiskárny Prusa z oznamovací oblasti
+Comment[de]=Überwacht Prusa-3D-Drucker aus dem Infobereich
+Comment[es]=Supervisa impresoras 3D Prusa desde la bandeja del sistema
+Comment[fr]=Surveille les imprimantes 3D Prusa depuis la zone de notification
+Comment[it]=Monitora le stampanti 3D Prusa dall'area di notifica
+Comment[pl]=Monitoruje drukarki 3D Prusa z zasobnika systemowego
+Comment[sk]=Sleduje 3D tlačiarne Prusa z oznamovacej oblasti
+Exec=LayerPeek
+Icon=LayerPeek
+Terminal=false
+Categories=Utility;
+StartupWMClass=LayerPeek
+X-GNOME-UsesNotifications=true

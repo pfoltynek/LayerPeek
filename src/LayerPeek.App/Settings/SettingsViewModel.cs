@@ -959,6 +959,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
         OnPropertyChanged(nameof(AutostartHelpText));
         OnPropertyChanged(nameof(AutostartLabel));
         OnPropertyChanged(nameof(AutostartNeedsInstallationText));
+        RefreshAppMenuTexts();
         RefreshNotificationTexts();
         RefreshUpdateTexts();
         RefreshRecordingTexts();

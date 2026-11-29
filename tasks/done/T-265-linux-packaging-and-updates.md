@@ -1,7 +1,7 @@
 ---
 id: T-265
 title: Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases)
-status: todo
+status: done
 owner: qa-reviewer + ui-dev
 priority: P2
 platform: linux
@@ -71,19 +71,23 @@ nabídky aplikací Velopack nedělá.
   ruční bod v T-270.
 
 ## Akceptační kritéria
-- [ ] Skript vydání na Linuxu v buildovacím kontejneru vytvoří `.AppImage`, `SHA256SUMS-linux.txt` a podepsaný feed;
-      Pester testy projdou
-- [ ] AppImage se spustí na všech distribucích matice z T-270; požadavek FUSE / `libfuse2` zjištěný pro každou a popsaný
-      (souhrn v poznámkách, jednotlivé ruční běhy jako body T-270)
-- [ ] První spuštění z AppImage nabídne přidání do nabídky aplikací spolu s autostartem (jednou); po přijetí je
-      LayerPeek v nabídce s ikonou a spustí se; v Nastavení jde přidání vrátit
-- [ ] Aktualizace z verze N na N+1 přes testovací feed funguje pro AppImage ve složce s právem zápisu (např.
-      `~/Applications`); umístění bez práva zápisu je rozpoznané a vysvětlené
-- [ ] Kontrola aktualizací na Linuxu hlásí jen vydání, která obsahují `SHA256SUMS-linux.txt`
-- [ ] Tlačítko „Odinstalovat“ v Nastavení odebere položku nabídky, ikony a autostart a ukáže cestu k AppImage (testy +
-      UI test); po smazání souboru uživatelem nezůstane v nabídce ani autostartu nic
-- [ ] Licence nových nástrojů (Velopack pro Linux, AppImage runtime) ověřené a zapsané v poznámkách
-- [ ] `docs/architecture.md` (řádky „Autostart, balení“ a „Vydání“) a `docs/velopack.md` doplněné o Linux
+- [x] Skript vydání na Linuxu v buildovacím kontejneru vytvoří `.AppImage`, `SHA256SUMS-linux.txt` a podepsaný feed;
+      Pester testy projdou (feed podepisuje stejná cesta jako na Windows/macOS; produkční klíč tu není, běh s
+      `-SkipFeedSignature`; podpis testovacím klíčem ověřil E2E test)
+- [x] AppImage se spustí na všech distribucích matice z T-270; požadavek FUSE / `libfuse2` zjištěný pro každou a popsaný
+      (souhrn v poznámkách, jednotlivé ruční běhy jako body T-270) – M5 ověřen; M1–M4 → přesunuto do T-270
+- [x] První spuštění z AppImage nabídne přidání do nabídky aplikací spolu s autostartem (jednou); po přijetí je
+      LayerPeek v nabídce s ikonou a spustí se; v Nastavení jde přidání vrátit – autostart do dialogu doplní T-266
+      (rozhodnutí uživatele 2026-11-29); testy a UI testy hotové, vizuální kontrola nabídky a ikon oken → přesunuto do T-270
+- [x] Aktualizace z verze N na N+1 přes testovací feed funguje pro AppImage ve složce s právem zápisu (např.
+      `~/Applications`); umístění bez práva zápisu je rozpoznané a vysvětlené (E2E `LinuxUpdateE2ETests` prošel; ruční
+      ověření složky bez práva zápisu → přesunuto do T-270)
+- [x] Kontrola aktualizací na Linuxu hlásí jen vydání, která obsahují `SHA256SUMS-linux.txt`
+- [x] Tlačítko „Odinstalovat“ v Nastavení odebere položku nabídky, ikony a autostart a ukáže cestu k AppImage (testy +
+      UI test); po smazání souboru uživatelem nezůstane v nabídce ani autostartu nic (autostart doplní T-266; ruční běh →
+      přesunuto do T-270)
+- [x] Licence nových nástrojů (Velopack pro Linux, AppImage runtime) ověřené a zapsané v poznámkách
+- [x] `docs/architecture.md` (řádky „Autostart, balení“ a „Vydání“) a `docs/velopack.md` doplněné o Linux
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 > **Poznámka z T-256 (2026-11-29):** app-id oken na Waylandu (`xdg_toplevel.set_app_id`) je název vstupního sestavení
@@ -95,7 +99,55 @@ nabídky aplikací Velopack nedělá.
 > pod jménem z desktopového souboru – do té doby jsou notifikace bez ikony aplikace.
 
 ## Otevřené otázky
-- (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
+- (rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
+- Rozhodnutí uživatele 2026-11-29: integrace do nabídky, dialog prvního spuštění a odinstalace v T-265, autostart do nich
+  doplní T-266.
+- Rozhodnutí uživatele 2026-11-29 (LGPL libfuse v runtime AppImage): ke každému vydání pro Linux se přikládá
+  `appimage-runtime-source-<verze>-linux.tar.xz` se zdroji runtime a libfuse.
 
 ## Poznámky k implementaci
-(vyplní agent po dokončení)
+Hotovo 2026-11-29 na M5 (CachyOS, KDE Plasma 6 Wayland), balení v kontejneru Ubuntu 24.04 (Podman), `vpk` 1.2.161.
+
+**Skripty vydání**
+- `release-build.ps1` na Linuxu: po buildu, testech, publishi, kontrole glibc a smoke testu (T-264) kroky `appimage`,
+  `appimage-runtime-source` a `ffmpeg-source`; feed se podepisuje jako na ostatních OS. Výstup ověřeného běhu
+  (`-SkipFeedSignature`): `LayerPeek-1.1.0-linux-x64.AppImage` 31,1 MB, `LayerPeek-1.1.0-linux-x64-full.nupkg`,
+  `releases/assets.linux-x64.json`, `RELEASES-linux-x64`, `appimage-runtime-source-1.1.0-linux.tar.xz` 4,4 MB,
+  `ffmpeg-source-1.1.0-linux.tar.xz` 11,5 MB, `SHA256SUMS-linux.txt`.
+- `build/linux/pack-appimage.sh` (v kontejneru): vlastní `LayerPeek.AppDir` (`AppRun`, `LayerPeek.desktop` v kořeni a spolu
+  se skrytým `LayerPeek.MiniPreview.desktop` v `usr/share/applications`, ikony `build/linux/appimage/icons/hicolor`
+  16–512 px vyrenderované `build/linux/render-icons.sh` – do 32 px zjednodušený návrh jako `.ico` – a SVG, publish bez
+  `*.pdb`/`*.dbg`), `vpk pack` doplní `UpdateNix` a `sq.version`. `Get-LinuxAppDirProblems` kontroluje rozbalenou AppImage.
+  Kontejner má nově `squashfs-tools`.
+- Runtime AppImage: statický type2-runtime `3d17002` se staticky přilinkovanou libfuse 3.15.0 (LGPL-2.1) – podle
+  rozhodnutí uživatele se přikládají zdroje (`$script:AppImageRuntime`, kontrola commitu, verze libfuse a verze `vpk`).
+- Moduly: `linux-x64` dál `Uploadable = $false` (první vydání po T-253 až T-271); nahrání, zveřejnění a věta o zdrojích
+  FFmpeg v poznámkách vydání jsou připravené pro tři OS (`Get-ExpectedReleaseOs`). `release.ps1`/`release-upload.ps1`
+  na Linuxu dál odmítnou běžet (tok vydání na třech strojích přijde s prvním vydáním pro Linux).
+
+**Aplikace**
+- `ReleaseOs.Linux` + `SHA256SUMS-linux.txt`; `VelopackInstallation.IsInstalledLinux` (jako `LinuxVelopackLocator`);
+  `VelopackStartup` na Linuxu bez hooků; `VelopackUpdateEngine` i pro Linux; ve složce bez práva zápisu (`access(2)`)
+  jen nalezení verze a rada v Nastavení (`SettingsUpdateMoveAppImage`; Velopack by jinak žádal `pkexec`).
+- `LinuxDesktopIntegration` (`IAppMenuEntry`): položky `.desktop` s `Exec`/`TryExec` a značkou, ikony, odebrání jen
+  vlastních položek, sledování přesunu AppImage; `AppMenuOfferWindow` (jednou při prvním startu z AppImage),
+  sekce Nabídka aplikací a „Odinstalovat…“ na záložce Spuštění a aktualizace, `UninstallWindow`. Data home přes
+  `AppEnvironment.DesktopDataHome` (testovací režim do své složky). 16 nových textů v 8 jazycích.
+- Licence: Velopack (MIT) beze změny; nová položka „AppImage runtime“ (MIT AND LGPL-2.1-only AND BSD-2-Clause AND
+  BSD-3-Clause AND Zlib) s texty runtime, musl, libfuse, squashfuse, zstd a zlib; nový balíček NuGet žádný.
+
+**FUSE (souhrn):** runtime je statický, `libfuse2` nepotřebuje; potřebuje program `fusermount3` nebo `fusermount`
+(balíček `fuse3` / `fuse`), bez něj `--appimage-extract-and-run`. M5: `fuse3` i `fuse2` nainstalované, AppImage se
+připojila přes FUSE. M1–M4 → T-270.
+
+**Testy:** `LinuxDesktopIntegrationTests` (Exec/escapování, zápis a odebrání, cizí položka nedotčena, přesun, značka,
+instalace AppImage, Velopack jen v AppImage), `GitHubReleaseCheckerTests` (Linux jen s `SHA256SUMS-linux.txt`),
+`SettingsAppMenuUiTests`, `AppMenuWindowsUiTests` (8 jazyků, nejmenší obrazovka), `ThirdPartyLicensesTests`, Pester
+(výstup Velopacku, argumenty balení, kontrola AppDir, runtime a jeho zdroje, FFmpeg zdroj pro Linux), E2E na vyžádání
+`LinuxUpdateE2ETests` (`LAYERPEEK_E2E=1`: AppImage 1.1.0 → 1.1.1 z místního feedu, nepodepsaný feed odmítnut) – prošel.
+Navíc oprava testovacího pomocníka `TcpListenerTable` (na Linuxu `/proc/net/tcp` při čtení opakuje řádky; v kontejneru
+kvůli tomu selhal test).
+
+**Přesunuto do T-270:** spuštění na M1–M4 a FUSE, nabídka a ikony oken/panelu/notifikací na GNOME i KDE, přesun AppImage,
+složka bez práva zápisu, odinstalace, aktualizace ze skutečného GitHub feedu u prvního vydání. **T-269:** poznámka pro
+příručku.

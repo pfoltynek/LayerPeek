@@ -14,13 +14,14 @@ ARG DOTNET_SDK_VERSION
 # - make, nasm, pkg-config, diffutils, xz-utils: the FFmpeg build from source (T-262)
 # - tzdata: time zone tests (the IANA database is not in the base image)
 # - dbus-daemon: a private bus for the D-Bus tests (T-261: a fake systemd-logind); never the system's bus
+# - squashfs-tools: mksquashfs, which vpk pack needs for the AppImage (T-265)
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates curl git rsync \
         libicu74 zlib1g zlib1g-dev clang lld \
         libfontconfig1 \
         make nasm pkg-config diffutils xz-utils \
-        tzdata dbus-daemon \
+        tzdata dbus-daemon squashfs-tools \
     && rm -rf /var/lib/apt/lists/*
 
 # The .NET SDK of global.json (passed in by container.sh), installed system-wide in /usr/share/dotnet.

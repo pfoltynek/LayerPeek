@@ -88,7 +88,10 @@ internal sealed class SettingsWindowHarness
         Uri? securityHelp = null,
         bool hardwareDecodingSoftwareNote = false,
         bool showsUseX11 = false,
-        bool showsWaylandWindowHint = false)
+        bool showsWaylandWindowHint = false,
+        LayerPeek.App.Platform.IAppMenuEntry? appMenu = null,
+        Action? showUninstall = null,
+        bool showsMoveAppImage = false)
     {
         ArgumentNullException.ThrowIfNull(scope);
         AuxiliaryWindowSlot slot = new();
@@ -107,6 +110,8 @@ internal sealed class SettingsWindowHarness
             ShowsPrereleaseOption = true,
             CheckForUpdatesNow = checkForUpdatesNow ?? UpToDate,
             ShowsMoveToApplications = showsMoveToApplications,
+            // T-265 (Linux AppImage): the hint to move the AppImage into a folder the user can write to.
+            ShowsMoveAppImage = showsMoveAppImage,
             // T-181: by default no refused update feed.
             FeedRejections = feedRejections,
             // T-146: the recordings with a fixed default folder (snapshots never show the user name of the machine).
@@ -119,6 +124,9 @@ internal sealed class SettingsWindowHarness
             UrlLauncher = urlLauncher ?? new LayerPeek.App.Tests.Tray.Menu.FakeUrlLauncher(),
             SecurityHelpUri = () => securityHelp ?? SecurityHelp,
         };
+        // Like App.ShowSettings (T-265): the application menu of the AppImage and "Uninstall…"; none unless a test gives it.
+        viewModel.AppMenu = appMenu;
+        viewModel.ShowUninstall = showUninstall;
         // Like SettingsWindowFactory: the folder dialog of the recordings (T-146); by default the user cancels it.
         viewModel.RecordingFolderPicker = recordingFolderPicker ?? new LayerPeek.App.Tests.Cameras.Recording.FakeRecordingFolderPicker();
         // Like SettingsWindowFactory: the window has a file dialog for custom printer images (T-039); by default the user cancels it.

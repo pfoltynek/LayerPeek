@@ -4,7 +4,8 @@ using System.Runtime.Versioning;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// The few libc calls of the Linux single-instance guard (T-257): who this process is and who owns a folder. glibc is
+/// The few libc calls of the Linux single-instance guard (T-257): who this process is and who owns a folder; and whether
+/// the folder of the AppImage can take its update (T-265). glibc is
 /// loaded by its soname <c>libc.so.6</c> from the system search path only (never from the app's folder,
 /// <see cref="DllImportSearchPath.SafeDirectories"/>); it is already loaded in every process, so the loader returns that
 /// copy. Blittable signatures only (<c>[LibraryImport]</c>, Native AOT safe).
@@ -73,6 +74,20 @@ internal static unsafe partial class LinuxUnixNative
         return 0;
     }
 
+    // <unistd.h>: access(2) mode bits.
+    private const int WriteAccess = 2;
+    private const int ExecuteAccess = 1;
+
+    /// <summary>
+    /// Whether this process may create and rename files in <paramref name="folder"/> (T-265: where Velopack replaces the
+    /// AppImage of an update): <c>access(folder, W_OK | X_OK)</c>, which also answers for read-only mounts (<c>EROFS</c>).
+    /// </summary>
+    public static bool CanWriteInto(string folder)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+        return Access(folder, WriteAccess | ExecuteAccess) == 0;
+    }
+
     [LibraryImport(LibC, EntryPoint = "geteuid")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     private static partial uint GetEUid();
@@ -80,4 +95,8 @@ internal static unsafe partial class LinuxUnixNative
     [LibraryImport(LibC, EntryPoint = "statx", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     private static partial int Statx(int directoryDescriptor, string path, int flags, uint mask, byte* buffer);
+
+    [LibraryImport(LibC, EntryPoint = "access", StringMarshalling = StringMarshalling.Utf8)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    private static partial int Access(string path, int mode);
 }

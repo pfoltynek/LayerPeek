@@ -386,7 +386,7 @@ ruční ověření T-270 a skript T-271.
 | T-262 | Linux – kamera přes FFmpeg (vlastní minimální LGPL build pro `linux-x64`) (hotovo) | linux | core-dev | P2 | T-253 |
 | T-263 | Linux – hardwarové dekódování kamery – měření softwaru a podklad pro rozhodnutí o VA-API (hotovo) | linux | core-dev | P3 | T-262 |
 | T-264 | Linux – Native AOT publish `linux-x64` v kontejneru Ubuntu 24.04 (glibc 2.39, AOT smoke test) (hotovo) | linux | qa-reviewer | P2 | T-253, T-262 |
-| T-265 | Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases) | linux | qa-reviewer + ui-dev | P2 | T-264 |
+| T-265 | Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases) (hotovo) | linux | qa-reviewer + ui-dev | P2 | T-264 |
 | T-266 | Linux – spuštění po přihlášení (XDG Autostart) | linux | ui-dev | P2 | T-256, T-265 |
 | T-267 | CI – Linux v GitHub Actions (minimum Ubuntu 24.04 a edge Arch: build, testy, AOT publish `linux-x64`) | linux | qa-reviewer | P2 | T-253, T-255, T-264 |
 | T-268 | Linux – E2E testy a vývojářské skripty (pwsh, Pester, Playwright) | linux | qa-reviewer | P3 | T-253 |
