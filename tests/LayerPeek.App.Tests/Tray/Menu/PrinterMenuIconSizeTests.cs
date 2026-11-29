@@ -26,6 +26,17 @@ public sealed class PrinterMenuIconSizeTests
         Assert.Equal(pixels, new PrinterMenuIcons(scaling).PixelSize);
     }
 
+    [Fact]
+    public void LinuxMakes32PixelBitmapsFor16PixelsAt200Percent()
+    {
+        // T-256: the panel draws DBusMenu icons at 16 logical px times its screen scaling, which the app cannot know.
+        PrinterMenuIconSize size = PrinterMenuIconSize.Linux();
+
+        Assert.Equal(16, size.Size);
+        Assert.Equal(2, size.Scaling);
+        Assert.Equal(32, size.PixelSize);
+    }
+
     [Theory]
     [InlineData(13, 17)]
     [InlineData(14, 18)]

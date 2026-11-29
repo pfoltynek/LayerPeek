@@ -66,6 +66,8 @@ internal static class ThirdPartyLicenses
                 new("Avalonia.Win32", "12.1.6"),
                 new("Avalonia.Native", "12.1.6"),
                 new("Avalonia.X11", "12.1.6"),
+                // The Wayland backend, the default on Linux (T-256).
+                new("Avalonia.Wayland", "12.1.6"),
                 new("Avalonia.FreeDesktop", "12.1.6"),
                 new("Avalonia.FreeDesktop.AtSpi", "12.1.6"),
                 new("Avalonia.Remote.Protocol", "12.1.6"),
@@ -158,6 +160,15 @@ internal static class ThirdPartyLicenses
             new Uri("https://github.com/kekekeks/MicroCom"),
             [new("MicroCom.Runtime", "0.11.6")],
             [ResourcePrefix + "mit-microcom.txt"]),
+        // Wayland client bindings of Avalonia.Wayland (T-256), generated from the MIT-licensed Wayland protocol files.
+        new(
+            "NWayland",
+            "0.11.0",
+            "MIT",
+            new Uri("https://github.com/kekekeks/NWayland"),
+            [new("NWayland", "0.11.0")],
+            [ResourcePrefix + "mit-nwayland.txt"],
+            nameof(Strings.LicensesComponentNWayland)),
         new(
             "Tmds.DBus.Protocol",
             "0.94.1",

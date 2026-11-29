@@ -944,6 +944,9 @@
   <data name="LicensesComponentDotNet" xml:space="preserve">
     <value>.NET runtime (Native AOT, compiled into the application)</value>
   </data>
+  <data name="LicensesComponentNWayland" xml:space="preserve">
+    <value>NWayland (Linux only)</value>
+  </data>
   <data name="LicensesComponentTmdsDBus" xml:space="preserve">
     <value>Tmds.DBus.Protocol (Linux only)</value>
   </data>
@@ -2275,5 +2278,23 @@
   <data name="TextBoxSelectAll" xml:space="preserve">
     <value>Select _All</value>
     <comment>T-242: item of the context menu of text fields; enabled when the field has text. "_" marks the access key.</comment>
+  </data>
+  <data name="SettingsUseX11" xml:space="preserve">
+    <value>Use X11 (XWayland) instead of Wayland</value>
+  </data>
+  <data name="SettingsUseX11Hint" xml:space="preserve">
+    <value>Takes effect after a restart. Turn on only when windows do not work properly on Wayland.</value>
+  </data>
+  <data name="TrayUnavailableTitle" xml:space="preserve">
+    <value>LayerPeek has no tray icon</value>
+  </data>
+  <data name="TrayUnavailableMessage" xml:space="preserve">
+    <value>LayerPeek runs in the system tray, but this desktop shows no tray icons (StatusNotifierItem). On GNOME, install and turn on the AppIndicator extension, then start LayerPeek again. The manual explains how.</value>
+  </data>
+  <data name="TrayUnavailableOpenManual" xml:space="preserve">
+    <value>Open the manual</value>
+  </data>
+  <data name="TrayUnavailableQuit" xml:space="preserve">
+    <value>Quit</value>
   </data>
 </root>

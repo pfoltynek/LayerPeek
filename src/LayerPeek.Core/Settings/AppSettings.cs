@@ -58,6 +58,13 @@ public sealed record AppSettings
     public bool DebugLogging { get; init; }
 
     /// <summary>
+    /// Linux (T-256, user decision 2026-11-28): the windows use X11 (XWayland in a Wayland session) instead of the native
+    /// Wayland backend, which is the default. Read once at the start (<see cref="JsonSettingsStore.ReadUseX11"/>), so a change
+    /// applies after a restart; ignored on Windows and macOS.
+    /// </summary>
+    public bool UseX11 { get; init; }
+
+    /// <summary>
     /// Whether updates offer pre-release versions (T-017): the user's explicit choice, or <see langword="null"/> while the user
     /// never set it; the running version then decides (<see cref="Updates.PrereleaseUpdates.Offered"/>).
     /// </summary>
@@ -332,6 +339,7 @@ public sealed record AppSettings
         && PollingInterval == other.PollingInterval
         && string.Equals(Language, other.Language, StringComparison.Ordinal)
         && DebugLogging == other.DebugLogging
+        && UseX11 == other.UseX11
         && OfferPrereleaseUpdates == other.OfferPrereleaseUpdates
         && CheckForUpdates == other.CheckForUpdates
         && StartAtLogin == other.StartAtLogin
@@ -351,6 +359,7 @@ public sealed record AppSettings
         hash.Add(PollingInterval);
         hash.Add(Language);
         hash.Add(DebugLogging);
+        hash.Add(UseX11);
         hash.Add(OfferPrereleaseUpdates);
         hash.Add(CheckForUpdates);
         hash.Add(StartAtLogin);

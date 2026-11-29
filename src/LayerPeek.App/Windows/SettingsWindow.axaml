@@ -1152,7 +1152,7 @@
       <!-- General: polling interval and language, notifications in two columns, detailed logging. -->
       <TabItem AutomationProperties.AutomationId="SettingsTabGeneral" Header="{Binding [SettingsTabGeneral], Source={x:Static loc:LocalizedStrings.Instance}}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
-          <Grid ColumnDefinitions="*,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Grid ColumnDefinitions="*,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <StackPanel>
               <TextBlock Classes="label" Text="{Binding [SettingsPollingInterval], Source={x:Static loc:LocalizedStrings.Instance}}" TextWrapping="Wrap" />
               <NumericUpDown AutomationProperties.AutomationId="SettingsPollingInterval"
@@ -1297,6 +1297,24 @@
                        Margin="0,12,0,0"
                        VerticalAlignment="Center"
                        Text="{Binding [SettingsDebugLoggingHint], Source={x:Static loc:LocalizedStrings.Instance}}" />
+
+            <!-- T-256 (Linux only): X11 / XWayland instead of the native Wayland backend, after a restart; laid out like the row above. -->
+            <CheckBox Grid.Row="5"
+                      AutomationProperties.AutomationId="SettingsUseX11"
+                      AutomationProperties.HelpText="{Binding [SettingsUseX11Hint], Source={x:Static loc:LocalizedStrings.Instance}}"
+                      Margin="0,8,0,0"
+                      VerticalAlignment="Top"
+                      IsVisible="{Binding ShowsUseX11}"
+                      Content="{Binding [SettingsUseX11], Source={x:Static loc:LocalizedStrings.Instance}}"
+                      IsChecked="{Binding UseX11}" />
+            <TextBlock Grid.Row="5"
+                       Grid.Column="2"
+                       AutomationProperties.AutomationId="SettingsUseX11Hint"
+                       Classes="hint"
+                       Margin="0,8,0,0"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding ShowsUseX11}"
+                       Text="{Binding [SettingsUseX11Hint], Source={x:Static loc:LocalizedStrings.Instance}}" />
           </Grid>
         </ScrollViewer>
       </TabItem>

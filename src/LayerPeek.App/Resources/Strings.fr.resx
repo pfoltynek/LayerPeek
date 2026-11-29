@@ -903,6 +903,9 @@
   <data name="LicensesComponentDotNet" xml:space="preserve">
     <value>Environnement d'exécution .NET (Native AOT, compilé dans l'application)</value>
   </data>
+  <data name="LicensesComponentNWayland" xml:space="preserve">
+    <value>NWayland (Linux uniquement)</value>
+  </data>
   <data name="LicensesComponentTmdsDBus" xml:space="preserve">
     <value>Tmds.DBus.Protocol (Linux uniquement)</value>
   </data>
@@ -2043,5 +2046,23 @@
   </data>
   <data name="TextBoxSelectAll" xml:space="preserve">
     <value>_Tout sélectionner</value>
+  </data>
+  <data name="SettingsUseX11" xml:space="preserve">
+    <value>Utiliser X11 (XWayland) au lieu de Wayland</value>
+  </data>
+  <data name="SettingsUseX11Hint" xml:space="preserve">
+    <value>Prend effet après un redémarrage. À activer uniquement si les fenêtres ne fonctionnent pas correctement sous Wayland.</value>
+  </data>
+  <data name="TrayUnavailableTitle" xml:space="preserve">
+    <value>LayerPeek n'a pas d'icône dans la zone de notification</value>
+  </data>
+  <data name="TrayUnavailableMessage" xml:space="preserve">
+    <value>LayerPeek fonctionne dans la zone de notification, mais ce bureau n'affiche aucune icône dans la zone de notification (StatusNotifierItem). Sous GNOME, installez et activez l'extension AppIndicator, puis relancez LayerPeek. Le manuel explique comment faire.</value>
+  </data>
+  <data name="TrayUnavailableOpenManual" xml:space="preserve">
+    <value>Ouvrir le manuel</value>
+  </data>
+  <data name="TrayUnavailableQuit" xml:space="preserve">
+    <value>Quitter</value>
   </data>
 </root>

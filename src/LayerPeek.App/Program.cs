@@ -11,10 +11,12 @@ using LayerPeek.App.Installer;
 using LayerPeek.App.Logging;
 using LayerPeek.App.Notifications;
 using LayerPeek.App.Platform;
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.App.SingleInstance;
 using LayerPeek.App.Tray;
 using LayerPeek.App.Windows;
+using LayerPeek.Core.Settings;
 
 namespace LayerPeek.App;
 
@@ -240,7 +242,15 @@ internal static partial class Program
                 }
             }
 
-            return BuildAvaloniaApp(instanceCommands, environment, logging, crashes, early).StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
+            AppBuilder builder = BuildAvaloniaApp(instanceCommands, environment, logging, crashes, early);
+            if (OperatingSystem.IsLinux())
+            {
+                // T-256: Wayland by default, X11 when asked for (switch, variable, setting) or without a Wayland session.
+                LinuxWindowingChoice backend = LinuxWindowing.Select(args, Environment.GetEnvironmentVariable, () => new JsonSettingsStore(environment.SettingsDirectory()).ReadUseX11());
+                builder = builder.UseLinuxWindowing(backend, log);
+            }
+
+            return builder.StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
         }
         finally
         {

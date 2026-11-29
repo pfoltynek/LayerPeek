@@ -1198,6 +1198,74 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
             Assert.Equal(Strings.SettingsDebugLogging, ui.Find<CheckBox>("SettingsDebugLogging").Content);
         });
 
+    /// <summary>
+    /// T-256 (Linux): "Use X11 (XWayland) instead of Wayland" in its own row below the detailed logging on the General tab.
+    /// User decision 2026-11-29: the tab may scroll by that row at the designed size (an exception from the T-033 fit, Linux
+    /// only); it never scrolls in a maximized window. In every language nothing is cut and the hint takes at most two lines.
+    /// Without <c>ShowsUseX11</c> (Windows, macOS) the row is not there.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public Task GeneralTabWithTheX11OptionFitsInEveryLanguage(string language) =>
+        session.RunAsync(async scope =>
+        {
+            Assert.True(new UiLanguage().Apply(language));
+            List<string> problems = [];
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")), showsUseX11: true);
+            ui.Click("SettingsTabGeneral");
+            ui.Window.Settle();
+
+            CheckBox option = ui.Find<CheckBox>("SettingsUseX11");
+            TextBlock hint = ui.Find<TextBlock>("SettingsUseX11Hint");
+            Assert.True(option.IsEffectivelyVisible);
+            Assert.True(hint.IsEffectivelyVisible);
+            Assert.Equal(Strings.SettingsUseX11, option.Content);
+            Assert.Equal(Strings.SettingsUseX11Hint, hint.Text);
+            Assert.Equal(Strings.SettingsUseX11Hint, AutomationProperties.GetHelpText(option));
+            foreach (Size size in new[] { new Size(780, 532), new Size(1366, 705) })
+            {
+                ui.Window.Width = size.Width;
+                ui.Window.Height = size.Height;
+                ui.Window.Settle();
+                string context = $"{language} / X11 option / {size}";
+                if (size.Width > 780)
+                {
+                    problems.AddRange(ScrollingViewers(ui.Window, context));
+                }
+                else if (ui.Window.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(static v => v.TemplatedParent is null && v.IsEffectivelyVisible) is { } viewer
+                    && viewer.Extent.Height - viewer.Viewport.Height > MaxX11Overflow)
+                {
+                    problems.Add($"{context}: the tab scrolls by {viewer.Extent.Height - viewer.Viewport.Height:0.#} DIP, more than the {MaxX11Overflow} DIP of the X11 row.");
+                }
+
+                problems.AddRange(CutTexts(ui.Window, context));
+                if (hint.TextLayout.TextLines.Count > 2)
+                {
+                    problems.Add($"{context}: '{hint.Text}' takes {hint.TextLayout.TextLines.Count} lines.");
+                }
+            }
+
+            ui.Click("SettingsUseX11");
+            Assert.True(ui.ViewModel.UseX11);
+            ui.Window.Close();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        });
+
+    /// <summary>The most the General tab may scroll at the designed size with the X11 row (T-256): about the height of the row.</summary>
+    private const double MaxX11Overflow = 40;
+
+    [Fact]
+    public Task TheX11OptionIsHiddenOutsideLinux() =>
+        session.RunAsync(async scope =>
+        {
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")));
+            ui.Click("SettingsTabGeneral");
+            ui.Window.Settle();
+
+            Assert.False(ui.Find<CheckBox>("SettingsUseX11").IsEffectivelyVisible);
+            Assert.False(ui.Find<TextBlock>("SettingsUseX11Hint").IsEffectivelyVisible);
+        });
+
     [Theory]
     [MemberData(nameof(Languages))]
     public Task AlwaysOnTopHeaderFitsItsColumnInAtMostTwoLines(string language) =>

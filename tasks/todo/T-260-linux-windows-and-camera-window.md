@@ -74,6 +74,12 @@ jako na Windows a macOS; na Waylandu s přijatými a zdokumentovanými odchylkam
       Waylandu a sledování `xx-pip-v1` zapsané
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
+> **Poznámka z T-256 (2026-11-29):** na KDE Plasma 6.8.3 (Wayland, výchozí dekorace serveru) má okno s `CanMinimize` /
+> `CanMaximize="False"` (okno „nemá ikonu“ `TrayUnavailableWindow`, stejně nastavené O aplikaci) v titulku přesto tlačítka
+> minimalizace a maximalizace; ověřit na obou backendech a u pomocných oken. App-id oken na Waylandu je výchozí
+> `WaylandPlatformOptions.AppId` = název vstupního sestavení `LayerPeek` (pravidla KWin a soubor `.desktop` z T-265 na něj
+> navazují); do té doby má okno obecnou ikonu Waylandu.
+
 ## Otevřené otázky
 - (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 

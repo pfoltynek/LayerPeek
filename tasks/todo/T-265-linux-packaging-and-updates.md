@@ -81,6 +81,10 @@ nabídky aplikací Velopack nedělá.
 - [ ] `docs/architecture.md` (řádky „Autostart, balení“ a „Vydání“) a `docs/velopack.md` doplněné o Linux
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
+> **Poznámka z T-256 (2026-11-29):** app-id oken na Waylandu (`xdg_toplevel.set_app_id`) je název vstupního sestavení
+> `LayerPeek` (`WaylandPlatformOptions.AppId` se nenastavuje), třída okna na X11 stejná; soubor `.desktop` se má jmenovat
+> `LayerPeek.desktop` (případně `StartupWMClass=LayerPeek`), aby okna dostala ikonu aplikace a panel je přiřadil.
+
 ## Otevřené otázky
 - (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 

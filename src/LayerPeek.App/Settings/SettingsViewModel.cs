@@ -146,6 +146,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     private SoundOption _selectedSound;
     private LanguageOption _selectedLanguage;
     private bool _debugLogging;
+    private bool _useX11;
 
     private bool _cameraWindowAutoClose = true;
     private bool _showMiniFrameRateBadge = true;
@@ -580,6 +581,19 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
         get => _debugLogging;
         set => SetGeneral(ref _debugLogging, value);
     }
+
+    /// <summary>
+    /// Linux (T-256): "Use X11 (XWayland) instead of Wayland" on the General tab; applies after a restart (the backend is
+    /// chosen before the UI starts, <c>LinuxWindowingBackend</c>).
+    /// </summary>
+    public bool UseX11
+    {
+        get => _useX11;
+        set => SetGeneral(ref _useX11, value);
+    }
+
+    /// <summary>Whether the General tab shows <see cref="UseX11"/>: on Linux only (set by the composition root).</summary>
+    public bool ShowsUseX11 { get; internal init; }
 
     /// <summary>
     /// "Offer pre-release versions" of the updates (T-017): the saved choice, or while the user never chose, the default of
@@ -1094,6 +1108,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
         _selectedSound = FindSound(notifications.Sound);
         _selectedLanguage = FindLanguage(settings.Language);
         _debugLogging = settings.DebugLogging;
+        _useX11 = settings.UseX11;
         _offerPrereleaseUpdates = PrereleaseUpdates.Offered(settings.OfferPrereleaseUpdates, _productVersion);
         _checkForUpdates = settings.CheckForUpdates;
         _startWithWindows = _autostartBaseline;
@@ -1513,6 +1528,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
                 PollingInterval = TimeSpan.FromSeconds((double)seconds),
                 Language = _selectedLanguage.Code,
                 DebugLogging = _debugLogging,
+                UseX11 = _useX11,
                 OfferPrereleaseUpdates = PrereleaseChoice(),
                 CheckForUpdates = _checkForUpdates,
                 StartAtLogin = StartAtLoginChoice(),

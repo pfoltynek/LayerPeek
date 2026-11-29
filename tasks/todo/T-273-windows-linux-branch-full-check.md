@@ -41,6 +41,10 @@ sloučením do `develop`** ověřit, že port nic nerozbil na Windows (`win-x64`
       `dotnet test --project tests/LayerPeek.Core.Tests -- --filter-class "*AppDataPathsTests" --filter-class
       "*CameraRecordingFoldersTests" --filter-class "*FilePrinterImageStoreTests"` a `dotnet test --project
       tests/LayerPeek.App.Tests -- --filter-class "*AppEnvironmentTests"` projdou; aplikace po aktualizaci najde dosavadní `settings.json` v `%APPDATA%\\LayerPeek` (nastavení i tiskárny zůstanou).
+- [ ] **T-256** (volba X11 a obrázky v menu jen na Linuxu; změny sdílené s Windows): na Windows záložka Obecné okna Nastavení
+      nemá volbu „Use X11“ a vypadá jako dosud (`SettingsWindowLayoutTests`, referenční snímky beze změny), uložený
+      `settings.json` neobsahuje `useX11`; obrázky tiskáren v menu oznamovací oblasti jako dosud (T-039; `TrayMenuOptions.ForCurrentPlatform` má nově `PrinterIcons = true` bez
+      podmínky OS); `ThirdPartyLicensesTests` projde (nové položky NWayland a `Avalonia.Wayland`).
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Windows x64 (commit větve zapsaný v poznámkách)

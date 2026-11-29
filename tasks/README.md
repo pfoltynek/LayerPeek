@@ -377,7 +377,7 @@ ruční ověření T-270 a skript T-271.
 | T-253 | Linux – základ vývoje (platforma `linux`, prerekvizity, build a testy na Linuxu) (hotovo) | linux | qa-reviewer | P2 | – |
 | T-254 | Linux – umístění nastavení, dat, logů a mezipaměti (XDG Base Directory) (hotovo) | linux | core-dev | P2 | T-253 |
 | T-255 | Linux – písmo Inter a referenční snímky UI testů (`Snapshots/linux/`) z buildovacího kontejneru (hotovo) | linux | ui-designer + ui-dev | P2 | T-253 |
-| T-256 | Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem) | linux | ui-dev | P2 | T-253 |
+| T-256 | Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem) (hotovo) | linux | ui-dev | P2 | T-253 |
 | T-257 | Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky) | linux | core-dev | P2 | T-253, T-254 |
 | T-258 | Linux – úložiště tajných údajů (Secret Service / klíčenka sezení) | linux | core-dev | P2 | T-253 |
 | T-259 | Linux – notifikace (Desktop Notifications přes D-Bus) | linux | ui-dev | P2 | T-256, T-258 |
@@ -393,3 +393,4 @@ ruční ověření T-270 a skript T-271.
 | T-269 | Linux – uživatelská dokumentace (README, příručky ve všech jazycích, CHANGELOG, snímky) | linux | ui-dev | P2 | T-254, T-256, T-258, T-259, T-260, T-262, T-265, T-266 |
 | T-270 | Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání) | linux | qa-reviewer | P2 | T-253 |
 | T-271 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) | linux | qa-reviewer | P2 | T-270, T-265, T-266 |
+| T-275 | Linux – nahlásit upstream chyby StatusNotifierItem v Avalonii 12.1.6 (proměnlivé Id, premultiplikovaná ikona) | linux | ui-dev | P3 | T-256 |

@@ -8,6 +8,7 @@ using LayerPeek.App.Diagnostics;
 using LayerPeek.App.Localization;
 using LayerPeek.App.Logging;
 using LayerPeek.App.Platform;
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.App.Settings;
 using LayerPeek.App.SingleInstance;
@@ -247,6 +248,40 @@ public partial class App : Application, ITrayAppCommands
         host.UpdateOffer.AttachQuit(() => _quit?.QuitAsync() ?? Task.CompletedTask);
         // Last: starts that came while the settings were loading are handled now.
         _instanceCommands.Attach(OnInstanceCommand, new AvaloniaUiDispatcher(), host.CreateLogger<InstanceCommandQueue>());
+        if (OperatingSystem.IsLinux() && trayIcon is not null)
+        {
+            // T-256: the tray icon is the only way into the app; without a host of tray icons the app explains it and quits.
+            CheckTrayHost(host);
+        }
+    }
+
+    /// <summary>
+    /// Linux (T-256, user decision 2026-11-28): waits for a host of tray icons (<see cref="TrayHostWait"/>, up to 30 s after
+    /// the start: the panel may come later than an autostarted app); without one a window says why the app has no icon and
+    /// links the manual, and closing it quits the app. The app runs normally meanwhile. Never throws (async void).
+    /// </summary>
+    private async void CheckTrayHost(TrayHost host)
+    {
+        bool available;
+        using (StatusNotifierHostProbe probe = new(host.CreateLogger<StatusNotifierHostProbe>()))
+        {
+            available = await new TrayHostWait(probe, TimeProvider.System, host.CreateLogger<TrayHostWait>())
+                .WaitAsync(CancellationToken.None)
+                .ConfigureAwait(true);
+        }
+
+        if (available || _quit is null or { IsQuitting: true })
+        {
+            return;
+        }
+
+        TrayUnavailableWindow window = new()
+        {
+            // Never throws: launch problems are logged by the launcher.
+            OpenManual = () => _ = host.UrlLauncher.OpenAsync(UserManual.UriFor(UiLanguage.CurrentTextCulture())),
+        };
+        window.Closed += (_, _) => ((ITrayAppCommands)this).Quit();
+        window.Show();
     }
 
     /// <summary>

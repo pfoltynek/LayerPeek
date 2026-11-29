@@ -121,6 +121,17 @@ public class AppSettingsTests
     }
 
     [Fact]
+    public void UseX11IsOffByDefaultAndPartOfEquality()
+    {
+        AppSettings x11 = new() { UseX11 = true };
+
+        Assert.False(AppSettings.Default.UseX11);
+        Assert.NotEqual(AppSettings.Default, x11);
+        Assert.Equal(x11, new AppSettings { UseX11 = true });
+        Assert.Equal(x11.GetHashCode(), new AppSettings { UseX11 = true }.GetHashCode());
+    }
+
+    [Fact]
     public void DebugLoggingIsOffByDefaultAndPartOfEquality()
     {
         AppSettings detailed = new() { DebugLogging = true };
