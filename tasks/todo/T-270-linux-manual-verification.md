@@ -172,7 +172,12 @@ Ověřeno v T-259 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací
       simulátoru“; okno kamery, nahrávání, timelapse a přehrání ověřené 2026-11-29 na M5 KDE Wayland): na M1–M5 (GNOME i
       KDE) Nastavení → Kamera → „Otestovat kameru“ ukáže snímek 1280 × 720; „Exportovat timelapse do JPEG…“ zapíše
       snímky do zvolené složky; okno kamery a malý náhled s obrazem na obou backendech; zátěž CPU při jednom otevřeném
-      okně kamery zapsat (softwarové dekódování, T-263 přidá hardware).
+      okně kamery zapsat (softwarové dekódování; o VA-API rozhoduje uživatel po měření T-263).
+- [ ] **T-263** (rozsah „simulátor + skutečná kamera tiskárny“; simulátor změřen 2026-11-29 na M5, `docs/hw-decoding.md`,
+      oddíl „Linux – měření a podklad pro VA-API (T-263)“): se skutečnou kamerou tiskárny (Buddy3D) změřit CPU a paměť
+      aplikace stejným postupem (bez okna, normální okno, malý náhled; 15 s zahřátí, 30 s měření, `/proc/<pid>/stat`
+      a `smaps_rollup`) a zapsat k tabulce; na stroji s Intel nebo NVIDIA GPU a na slabším procesoru zapsat aspoň CPU
+      okna kamery 720p a výstup `vainfo` (podklad, pokud se o VA-API bude rozhodovat znovu).
 
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
