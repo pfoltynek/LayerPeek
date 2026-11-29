@@ -370,9 +370,12 @@ internal static partial class AppServices
         // Start after logon (T-017), switched in the settings window: Windows only; the test mode's shortcut lives in its data
         // folder. Creating it touches nothing.
         // macOS (T-019): "Open at Login", the Login Item of SMAppService; the test mode's is a stand-in file in its data folder.
+        // Linux (T-266): the entry in ~/.config/autostart, only for the AppImage; the test mode's is in its data folder.
         services.AddSingleton(sp => !windows && OperatingSystem.IsMacOS()
             ? CreateMacAutostart(env, sp.GetRequiredService<ILogger<LoginItemAutostart>>())
-            : CreateAutostart(env, windows, sp.GetRequiredService<ILogger<StartupShortcutAutostart>>()));
+            : !windows && OperatingSystem.IsLinux()
+                ? CreateLinuxAutostart(env, sp.GetRequiredService<ILogger<XdgAutostart>>())
+                : CreateAutostart(env, windows, sp.GetRequiredService<ILogger<StartupShortcutAutostart>>()));
         AddUpdates(services, env, windows);
 
         AddCameras(services, cameraFeedFactory ?? CreateCameraFeedFactory, cameraWindowStateStore ?? CreateCameraWindowStateStore);
@@ -649,6 +652,39 @@ internal static partial class AppServices
 
         return MacAppBundle.BundleOf(executable) is { } bundle && MacAppBundle.IsPermanentLocation(bundle, isReadOnly)
             ? new AutostartOption(new LoginItemAutostart(loginItem(), logger))
+            : new AutostartOption(null, NeedsInstallation: true);
+    }
+
+    /// <summary>
+    /// Start after login on Linux (T-266, user decision 2026-11-28): only the app's own executable gets it, never a test host.
+    /// The test mode always offers it with the stand-in folder of its data folder (starting the running executable). In
+    /// production only the app running from its AppImage (<see cref="VelopackInstallation.IsInstalledLinux"/>) gets the
+    /// entry in <c>~/.config/autostart</c>, starting the <c>.AppImage</c> file; a development build shows the option
+    /// disabled with the reason.
+    /// </summary>
+    internal static AutostartOption CreateLinuxAutostart(AppEnvironment environment, ILogger<XdgAutostart> logger) =>
+        CreateLinuxAutostart(environment, logger, Environment.ProcessPath, Environment.GetEnvironmentVariable(VelopackInstallation.AppImageVariable), File.Exists);
+
+    /// <param name="executable">The running executable.</param>
+    /// <param name="appImage">The <c>.AppImage</c> file (<c>APPIMAGE</c>).</param>
+    /// <param name="fileExists">Whether a file exists.</param>
+    internal static AutostartOption CreateLinuxAutostart(AppEnvironment environment, ILogger<XdgAutostart> logger, string? executable, string? appImage, Func<string, bool> fileExists)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(fileExists);
+        if (string.IsNullOrEmpty(executable) || !IsAppExecutable(executable))
+        {
+            return new AutostartOption(null, NeedsInstallation: false);
+        }
+
+        if (environment.IsIsolated)
+        {
+            return new AutostartOption(new XdgAutostart(environment.AutostartDirectory(), executable, logger));
+        }
+
+        return VelopackInstallation.IsInstalledLinux(executable, appImage, fileExists)
+            ? new AutostartOption(new XdgAutostart(environment.AutostartDirectory(), appImage!, logger))
             : new AutostartOption(null, NeedsInstallation: true);
     }
 
@@ -1218,6 +1254,8 @@ internal static partial class AppServices
             ImageStartDirectory = environment.IsIsolated ? environment.DataDirectory() : null,
             // macOS (T-019, user decision 2026-10-29): "Open at Login". T-058: the pre-release option on every OS (Q3 a).
             UsesMacTerms = OperatingSystem.IsMacOS(),
+            // T-266: "Start after login" and the reason "only from the AppImage" on Linux.
+            UsesLinuxTerms = OperatingSystem.IsLinux(),
             // T-256: the choice between Wayland and X11 exists on Linux only.
             ShowsUseX11 = OperatingSystem.IsLinux(),
             // T-260: no window positions and no "always on top" on Wayland.

@@ -622,6 +622,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     /// </summary>
     internal bool UsesMacTerms { get; init; }
 
+    /// <summary>Linux (T-266): "Start after login" and the reason "only from the AppImage".</summary>
+    internal bool UsesLinuxTerms { get; init; }
+
     /// <summary>
     /// "Offer pre-release versions" is part of the tab (T-017); since T-058 on macOS too (the <c>.app</c> of Velopack and the
     /// GitHub check of a development build follow it).
@@ -629,10 +632,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     public bool ShowsPrereleaseOption { get; init; } = true;
 
     /// <summary>The text of the autostart option: "Start … Windows" (T-017) or "Open at Login" (macOS, T-019).</summary>
-    public string AutostartLabel => UsesMacTerms ? Strings.SettingsOpenAtLogin : Strings.SettingsStartWithWindows;
+    public string AutostartLabel => UsesMacTerms ? Strings.SettingsOpenAtLogin : UsesLinuxTerms ? Strings.SettingsStartAfterLogin : Strings.SettingsStartWithWindows;
 
     /// <summary>Why the autostart is disabled: only the installed app (Windows), only <c>LayerPeek.app</c> (macOS).</summary>
-    public string AutostartNeedsInstallationText => UsesMacTerms ? Strings.SettingsNeedsAppBundle : Strings.SettingsNeedsInstallation;
+    public string AutostartNeedsInstallationText => UsesMacTerms ? Strings.SettingsNeedsAppBundle : UsesLinuxTerms ? Strings.SettingsNeedsAppImage : Strings.SettingsNeedsInstallation;
 
     /// <summary>The app can start after logon (T-017): Windows, installed by the installer.</summary>
     public bool IsAutostartAvailable => _autostart is not null;

@@ -49,6 +49,41 @@ public sealed class SettingsAppMenuUiTests(HeadlessSession session)
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         });
 
+    /// <summary>T-266: the Linux texts of the autostart option, available (AppImage) and disabled with the reason, fit.</summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public Task TheLinuxAutostartTextsFitInEveryLanguage(string language) =>
+        session.RunAsync(async scope =>
+        {
+            Assert.True(new UiLanguage().Apply(language));
+            List<string> problems = [];
+            foreach (bool needsAppImage in (bool[])[false, true])
+            {
+                SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(), autostartNeedsInstallation: needsAppImage, linuxTerms: true, appMenu: needsAppImage ? null : new FakeAppMenu(), showUninstall: needsAppImage ? null : static () => { });
+                ui.ViewModel.SelectedTabIndex = SettingsViewModel.StartupUpdatesTab;
+                ui.Window.Settle();
+                CheckBox option = ui.Find<CheckBox>("SettingsStartWithWindows");
+                Assert.Equal(Strings.SettingsStartAfterLogin, option.Content);
+                Assert.Equal(!needsAppImage, option.IsEnabled);
+                if (needsAppImage)
+                {
+                    Assert.Equal(Strings.SettingsNeedsAppImage, ui.ViewModel.AutostartNeedsInstallationText);
+                }
+
+                foreach (Size size in new[] { new Size(780, 532), new Size(1366, 705) })
+                {
+                    ui.Window.Width = size.Width;
+                    ui.Window.Height = size.Height;
+                    ui.Window.Settle();
+                    problems.AddRange(CutButtons(ui.Window, $"{language} / AppImage {!needsAppImage} / {size}"));
+                }
+
+                ui.Window.Close();
+            }
+
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        });
+
     [Fact]
     public Task TheButtonAddsAndRemovesTheEntryAtOnceAndUninstallOpensItsWindow() =>
         session.RunAsync(async scope =>

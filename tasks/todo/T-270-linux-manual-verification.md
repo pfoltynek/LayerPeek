@@ -210,6 +210,19 @@ E2E aktualizace 1.1.0 → 1.1.1 z místního feedu (`LinuxUpdateE2ETests`), inte
 - [ ] **T-265** (aktualizace z GitHubu): u prvního vydání pro Linux aktualizace z předchozí verze přes skutečný feed
       `releases.linux-x64.json` na GitHub Releases (podpis T-181) na M1 a M5.
 
+### Z T-266 (spuštění po přihlášení, 2026-11-29)
+
+Ověřeno v T-266 testy (formát souboru, cesty, AppImage `Exec`, testovací režim) a UI testy dialogu prvního spuštění.
+
+- [ ] **T-266** (krit. „Zapnutí volby vytvoří platný `.desktop` soubor … po přihlášení se aplikace spustí s ikonou v panelu“):
+      na M1–M5 (GNOME i KDE, Wayland i X11) v AppImage zapnout „Spouštět po přihlášení“ (v dialogu prvního spuštění nebo
+      v Nastavení) → `~/.config/autostart/LayerPeek.desktop` (`desktop-file-validate` bez chyb); odhlásit a přihlásit → LayerPeek
+      se spustí a ikona v panelu se objeví i když panel naběhne později (T-256, čekání 30 s); GNOME „Aplikace po spuštění“
+      (Tweaks) / KDE „Automatické spouštění“ ukáže LayerPeek s ikonou; vypnutí v Nastavení soubor odstraní.
+- [ ] **T-266** (přesun, odinstalace): po přesunu AppImage a spuštění z nového místa ukazuje `Exec` autostartu nové místo;
+      „Odinstalovat…“ smaže i autostart; vypnutí v nástroji prostředí (`Hidden=true` / `X-GNOME-Autostart-enabled=false`)
+      Nastavení ukáže jako vypnuté.
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

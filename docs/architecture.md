@@ -298,8 +298,8 @@ uživatele 2026-11-05): projekt `LayerPeek.PrusaConnect` je smazaný, menu tisk�
 **Linux (plánováno, rozpad T-253 až T-271; rozhodnutí uživatele 2026-11-28):** Linux zatím není podporovaná platforma;
 první vydání vyjde až po dokončení celého rozpadu. Dnes se řešení na Linuxu sestaví (první build přeloží i FFmpeg
 kamery, T-262) a testy projdou; hotové části popisují odstavce níže (stav „hotovo“). Hardwarové dekódování (T-263: zůstává
-software), Native AOT (T-264) a balík AppImage s aktualizacemi a nabídkou aplikací (T-265) jsou hotové; chybí ještě
-autostart (T-266), CI (T-267) a E2E testy (T-268); do té doby composition root na Linuxu volí bez autostartu.
+software), Native AOT (T-264), balík AppImage s aktualizacemi a nabídkou aplikací (T-265) a autostart (T-266) jsou hotové; chybí
+ještě CI (T-267) a E2E testy (T-268).
 Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávajícími rozhraními, pravidla vrstev beze změny):
 
 - **Podpora:** jen `linux-x64`; Ubuntu/Kubuntu LTS 24.04 a 26.04 a nejnovější ne-LTS, Debian stable, Arch/CachyOS, vždy
@@ -440,7 +440,7 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   (`LinuxUnixNative.CanWriteInto`, `access(2)`) by Velopack žádal root přes `pkexec`, aplikace proto aktualizace jen najde
   a v Nastavení radí přesunout AppImage např. do `~/Applications` (`ShowsMoveAppImage`, obdoba macOS mimo Aplikace). E2E
   test na vyžádání `LinuxUpdateE2ETests` (`LAYERPEEK_E2E=1`).
-- **Nabídka aplikací a odinstalace (T-265, hotovo; autostart do stejného dialogu přidá T-266):** Velopack AppImage
+- **Nabídka aplikací a odinstalace (T-265, hotovo; autostart v dialogu a v odinstalaci T-266):** Velopack AppImage
   neintegruje, dělá to `Platform/Linux/LinuxDesktopIntegration` (`IAppMenuEntry`): do `$XDG_DATA_HOME/applications`
   zapíše `LayerPeek.desktop` a skrytý `LayerPeek.MiniPreview.desktop` (app-id malého náhledu, T-260; Wayland bere ikonu
   okna a panelu z položky podle app-id, Avalonia `Window.Icon` na Waylandu ignoruje) s `Exec`/`TryExec` na soubor AppImage
@@ -450,6 +450,17 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   a aktualizace má sekci Nabídka aplikací (stav, Přidat / Odebrat hned, ne přes Uložit) a „Odinstalovat…“
   (`UninstallWindow`: cesta k AppImage, Otevřít složku; potvrzení odebere položky a ikony a ukončí aplikaci; nastavení, data
   a klíčenka zůstanou). Testovací režim píše do složky `desktop` testovací datové složky (`AppEnvironment.DesktopDataHome`).
+- **Spuštění po přihlášení (T-266, hotovo):** `Platform/Linux/XdgAutostart` (`IAutostart`, `IAutostartState`) podle
+  Desktop Application Autostart Specification: `$XDG_CONFIG_HOME/autostart/LayerPeek.desktop` s `Exec`/`TryExec` na soubor
+  AppImage (`APPIMAGE`, nikdy dočasné připojení), `X-GNOME-Autostart-enabled=true`, bez `Hidden`, se značkou
+  `X-LayerPeek-AppImage`; vypnutí smaže jen vlastní soubor (cizí `LayerPeek.desktop` = stav Unknown, zůstane), soubor
+  vypnutý prostředím (`Hidden=true`, `X-GNOME-Autostart-enabled=false`) je „vypnuto“. Volbu „Spouštět po přihlášení“ má jen
+  aplikace z AppImage (`AppServices.CreateLinuxAutostart`); vývojové sestavení ji ukáže zakázanou s důvodem
+  (`SettingsNeedsAppImage`), testovací režim píše do složky `autostart` testovací datové složky
+  (`AppEnvironment.AutostartDirectory`, úklid `TestAutostartCleanup`). Výchozí stav: první spuštění z AppImage ji nabídne
+  zaškrtnutou spolu s nabídkou aplikací (`AppMenuOfferWindow`, rozhodnutí uživatele 2026-11-28), aktualizace volbu nemění,
+  po přesunu AppImage se `Exec` při startu opraví, „Odinstalovat…“ ji smaže. Start dřív než panel: čekání na hostitele
+  ikon (`TrayHostWait`, 30 s, T-256).
 
 **Místní síť na macOS (T-097):** Core zná jen neutrální „žádná cesta k adrese“: `PrinterProblem.HostUnreachable` (PrusaLink při `SocketException` s `SocketError.HostUnreachable`, `PrusaLinkFailure.HostUnreachable`) a `CameraFeedException.IsHostUnreachable` → `CameraStatus.IsHostUnreachable` (FFmpeg `AVERROR(EHOSTUNREACH)` s číslem errno daného OS). Zda za tím může být oprávnění, rozhoduje App přes `ILocalNetworkPrivacy`: na macOS 15+ `MacLocalNetworkPrivacy` (jen adresy v místní síti podle `LocalNetworkAddress`: soukromé a link-local rozsahy IPv4/IPv6, multicast, broadcast, názvy `.local` a jednoslovné; loopback nikdy), jinde `NoLocalNetworkPrivacy`. Hlášku ukazuje okno diagnostiky (detail stavu), „Otestovat připojení“ a test kamery v nastavení a stavový řádek okna kamery; `LocalNetworkPrivacyObserver` zapíše řádek do logu i bez otevřeného okna (jednou za tiskárnu / kameru a běh, bez adresy). macOS neumí stav oprávnění přečíst, proto text říká „možná“. U hlášky v diagnostice a u výsledku „Otestovat připojení“ a testu kamery je tlačítko „Otevřít Nastavení systému“ (`ILocalNetworkPrivacy.OpenSettings`): `MacLocalNetworkPrivacy` otevře přes `Action<Uri>` (stejný šev jako T-020, v aplikaci `MacSystemSettings.Open`, v testovacím režimu jen zápis do logu, testy používají falešné implementace) `x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork` a když macOS adresu odmítne, panel Soukromí a zabezpečení bez kotvy.
 

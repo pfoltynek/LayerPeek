@@ -2311,12 +2311,12 @@
     <comment>T-265 (Linux): hint on the Startup and updates tab when the AppImage lies in a folder the user cannot write to and cannot update itself.</comment>
   </data>
   <data name="AppMenuOfferTitle" xml:space="preserve">
-    <value>Add LayerPeek to the application menu?</value>
-    <comment>T-265 (Linux AppImage): title and heading of the window that the first start from the AppImage shows.</comment>
+    <value>Set up LayerPeek</value>
+    <comment>T-265, T-266 (Linux AppImage): title and heading of the window that the first start from the AppImage shows (application menu and start after login).</comment>
   </data>
   <data name="AppMenuOfferMessage" xml:space="preserve">
-    <value>LayerPeek runs from the file {0}. From the application menu you can start it like any other app, and its windows and notifications show the LayerPeek icon. You can change this later in Settings, Startup and updates.</value>
-    <comment>T-265: text of the first-start window; {0} is the path of the .AppImage file. Names the settings tab SettingsTabStartupUpdates.</comment>
+    <value>LayerPeek runs from the file {0}. Choose what to set up; you can change it later in Settings, Startup and updates.</value>
+    <comment>T-265, T-266: text of the first-start window above its check boxes; {0} is the path of the .AppImage file. Names the settings tab SettingsTabStartupUpdates.</comment>
   </data>
   <data name="AppMenuOfferAdd" xml:space="preserve">
     <value>Add to menu</value>
@@ -2369,5 +2369,21 @@
   <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
     <value>AppImage runtime (in front of the AppImage, Linux only)</value>
     <comment>T-265: name of the AppImage runtime in the licences window (must contain 'AppImage runtime').</comment>
+  </data>
+  <data name="SettingsStartAfterLogin" xml:space="preserve">
+    <value>Start after I log in</value>
+    <comment>T-266 (Linux): the autostart option (XDG Autostart).</comment>
+  </data>
+  <data name="SettingsNeedsAppImage" xml:space="preserve">
+    <value>Available only when LayerPeek runs from its AppImage file, not in a development build.</value>
+    <comment>T-266 (Linux): why the autostart option is disabled outside the AppImage.</comment>
+  </data>
+  <data name="AppMenuOfferMenuOption" xml:space="preserve">
+    <value>Add to the application menu (also gives its windows and notifications the LayerPeek icon)</value>
+    <comment>T-266: first-start window, check box of the application menu entry (T-265).</comment>
+  </data>
+  <data name="AppMenuOfferApply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>T-266: first-start window, applies the checked options and closes.</comment>
   </data>
 </root>
