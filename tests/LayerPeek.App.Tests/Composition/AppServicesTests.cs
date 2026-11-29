@@ -537,6 +537,14 @@ public sealed class AppServicesTests
             MacDisplayActivityService mac = Assert.IsType<MacDisplayActivityService>(display);
             Assert.Equal(0, mac.ObserverCount);
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            // T-261: one logind client for the screen lock and the resume, not connected by resolving.
+            LogindMonitor logind = Assert.IsType<LogindMonitor>(display);
+            Assert.Same(logind, services.GetRequiredService<ISystemResumeEvents>());
+            Assert.False(logind.IsStarted);
+            Assert.True(logind.IsScreenVisible);
+        }
         else
         {
             Assert.Same(AlwaysVisibleDisplayActivity.Instance, display);

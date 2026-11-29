@@ -302,6 +302,7 @@ rozpadu, T-265). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a posledn
 | knihovny Avalonie | `fontconfig` (SkiaSharp, i pro UI testy), pro běh aplikace X11 (`libx11`, `libice`, `libsm`) a Wayland (`libwayland-client`, `libxkbcommon`); D-Bus sezení (`libdbus`) pro ikonu v oznamovací oblasti (T-256), klíčenku (T-258) a notifikace (T-259) |
 | **Podman** (doporučeno) nebo Docker | pro sdílený buildovací kontejner Ubuntu 24.04 (`build/linux/Containerfile`, `build/linux/container.sh`), ve kterém se sestavují binárky pro vydání (glibc 2.39), UI snímky (T-255), FFmpeg (T-262) a AOT publish (T-264). Pro běžný `dotnet build` / `dotnet test` na hostiteli není potřeba. Podman běží bez root práv; Docker potřebuje uživatele ve skupině `docker` |
 | *(volitelně)* Native AOT publish | `clang`, `lld` a `zlib` (dev) – řeší T-264, v kontejneru už jsou |
+| *(volitelně)* `dbus-daemon` | soukromá sběrnice pro integrační testy D-Bus (T-261: falešný systemd-logind; systémové sběrnice se netknou); bez něj se ty testy přeskočí. Ubuntu/Debian balíček `dbus-daemon`, Arch `dbus`; v kontejneru už je |
 
 Balíčky (ověřené názvy pro Ubuntu 24.04; Debian a Arch podle stejných knihoven):
 

@@ -158,6 +158,16 @@ Ověřeno v T-259 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací
       okno kamery a malý náhled mají ostrý text a velikost podle škálování; okno na monitoru s jiným škálováním.
 - [ ] **T-260** (klávesnice): Ctrl+Tab / Ctrl+PageDown na záložkách Nastavení, přístupové klávesy (Alt + podtržené
       písmeno), Esc a F11 v okně kamery na obou backendech.
+- [ ] **T-261** (krit. „Při zamčení obrazovky se stream okna kamery pozastaví a po odemčení obnoví“; vyžaduje kameru
+      T-262): na M1–M5 (GNOME i KDE, oba backendy) s otevřeným oknem kamery zamknout obrazovku (Super+L / Meta+L) → v logu
+      `Screen visible: False (logind …)`, stream okna se zastaví (nahrávání a detekce běží dál); po odemčení
+      `Screen visible: True` a obraz znovu naběhne. Přepnutí na jiného uživatele (rychlé přepínání) se chová stejně.
+- [ ] **T-261** (krit. „Po probuzení ze spánku se sledování tiskáren a stream kamery obnoví hned“): uspat a probudit
+      (M1–M5) → v logu `The system resumed from sleep (logind).`, okno kamery vypnuté tiskárny se po probuzení chová jako
+      na Windows (T-151: lhůty automatického zavření / otevření běží znovu), stav tiskáren se obnoví při dalším dotazu.
+- [ ] **T-261** (vypnutý displej, vzdálená relace): vypnutí displeje bez zamčení (úspora energie) stream nepozastaví
+      (přijaté omezení); připojení přes VNC / RDP (KDE `krdpserver`, GNOME Remote Desktop) – zapsat, co hlásí `LockedHint`
+      a `Active` a zda stream běží.
 
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol

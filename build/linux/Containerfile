@@ -13,13 +13,14 @@ ARG DOTNET_SDK_VERSION
 # - libfontconfig1: SkiaSharp of the UI tests (the tests draw with the bundled Inter font)
 # - make, nasm, pkg-config, diffutils, xz-utils: the FFmpeg build from source (T-262)
 # - tzdata: time zone tests (the IANA database is not in the base image)
+# - dbus-daemon: a private bus for the D-Bus tests (T-261: a fake systemd-logind); never the system's bus
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates curl git rsync \
         libicu74 zlib1g zlib1g-dev clang lld \
         libfontconfig1 \
         make nasm pkg-config diffutils xz-utils \
-        tzdata \
+        tzdata dbus-daemon \
     && rm -rf /var/lib/apt/lists/*
 
 # The .NET SDK of global.json (passed in by container.sh), installed system-wide in /usr/share/dotnet.
