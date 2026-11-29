@@ -335,8 +335,22 @@ build/linux/container.sh dotnet test
 build/linux/container.sh bash                  # shell v kontejneru
 build/linux/container.sh --rebuild …           # obraz znovu (např. po změně Containerfile)
 build/linux/container.sh --reset …             # bez výstupu předchozích buildů a cache NuGet
+build/linux/container.sh --export <cesta> …    # po příkazu zkopíruje <cesta> z kontejneru do pracovní kopie
 LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh …   # Docker místo Podmanu
 ```
+
+**Referenční snímky UI testů Linuxu** (`tests/LayerPeek.App.UiTests/Snapshots/linux/`, T-255) vznikají jen v kontejneru
+(rozhodnutí uživatele 2026-11-28), aby nezávisely na distribuci hostitele:
+
+```bash
+build/linux/container.sh --export tests/LayerPeek.App.UiTests/Snapshots/linux \
+    bash -c 'dotnet build tests/LayerPeek.App.UiTests && LAYERPEEK_UPDATE_SNAPSHOTS=1 dotnet test --project tests/LayerPeek.App.UiTests --no-build'
+```
+
+`--export` zkopíruje přegenerovanou sadu zpět do pracovní kopie; nové a změněné snímky před commitem zkontrolovat okem
+(`git diff --stat`, porovnat se sadou Windows v `Snapshots/`, se kterou se linuxová shoduje rozložením). UI testy kreslí
+jen přibalené Inter bez záložních písem a SkiaSharp na Linuxu nese vlastní rasterizér, takže stejné snímky prošly
+i na hostiteli CachyOS (ověřeno 2026-11-28); kdyby se na jiném hostiteli lišily, rozhoduje běh v kontejneru.
 
 Pracovní kopie (i necommitnuté změny) se před každým spuštěním zkopíruje do svazku kontejneru (`rsync` bez `bin/`, `obj/`
 a `artifacts/`), takže kontejner a hostitel nikdy nesdílejí výstup buildu (cesty v `project.assets.json` se liší).
