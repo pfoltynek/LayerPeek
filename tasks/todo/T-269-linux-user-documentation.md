@@ -24,7 +24,7 @@ aktualizace, odinstalaci, kde jsou data a logy, omezení (Wayland, GNOME bez App
   `libfuse2` podle distribuce (T-265), přidání do nabídky a autostart při prvním spuštění (T-265, T-266), ikona v panelu
   a rozšíření AppIndicator pro GNOME (bez něj aplikace skončí se zprávou, T-256), Wayland jako výchozí a volba X11 v Nastavení i
   přepínač `--x11` (T-256), omezení Waylandu – pozice oken kamery se neukládá, „vždy navrchu“ malého náhledu přes pravidlo okna KWin
-  (postup krok za krokem podle app-id/titulku z T-260; na
+  (postup krok za krokem podle app-id z T-260: třída okna `LayerPeek.MiniPreview`, vlastnost „Ponechat nad ostatními“; na
   KDE Plasma 5 / Kubuntu 24.04 jediná cesta), klávesové zkratky, složky XDG (T-254), klíčenka a co dělat bez
   Secret Service (T-258), kamera (T-262), odinstalace tlačítkem „Odinstalovat“ v Nastavení a ručním smazáním AppImage (T-265).
 - `CHANGELOG.md`: položka o podpoře Linuxu.

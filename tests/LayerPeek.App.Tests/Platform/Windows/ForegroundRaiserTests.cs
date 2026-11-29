@@ -127,6 +127,11 @@ public sealed class ForegroundRaiserTests
         {
             Assert.IsType<WindowsWindowActivator>(activator);
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            // T-260: Window.Activate on X11, hiding and showing the window on Wayland.
+            Assert.IsType<LinuxWindowActivator>(activator);
+        }
         else
         {
             // macOS keeps Window.Activate with the app activation of T-019 around it.

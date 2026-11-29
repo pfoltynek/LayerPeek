@@ -105,6 +105,13 @@ internal static class CameraWindowPlanner
         ForOpening(defaults, mode, remembered, screens, _ => chrome);
 
     /// <summary>
+    /// The size of <paramref name="now"/> at the position of <paramref name="position"/> (T-260, Wayland: the window's own
+    /// position is unknown, so a remembered one is kept for an X11 session); <paramref name="now"/> unchanged without one.
+    /// </summary>
+    public static CameraWindowPlacement WithPositionOf(CameraWindowPlacement now, CameraWindowPlacement? position) =>
+        position is { } other ? now with { X = other.X, Y = other.Y } : now;
+
+    /// <summary>
     /// Where the window opens in <paramref name="mode"/> (normal window or mini preview; full screen opens the normal
     /// window on its monitor first): <paramref name="remembered"/> when it is valid and reachable on
     /// <paramref name="screens"/>, else the defaults on the chosen monitor with the chrome the window has there

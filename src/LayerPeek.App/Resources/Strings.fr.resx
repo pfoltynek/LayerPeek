@@ -924,6 +924,9 @@
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Mémoriser la dernière position et la dernière taille</value>
   </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>Sous Wayland, le bureau place les fenêtres : le moniteur et la position ci-dessous ne sont pas utilisés et « Toujours au premier plan » est sans effet. Une règle de fenêtre garde le mini-aperçu au premier plan (voir le manuel), ou utilisez X11 dans l'onglet Général.</value>
+  </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>Si activé, les valeurs ci-dessous ne servent que tant qu'aucune position n'est mémorisée. Enregistrer les applique à la prochaine ouverture, Appliquer immédiatement.</value>
   </data>

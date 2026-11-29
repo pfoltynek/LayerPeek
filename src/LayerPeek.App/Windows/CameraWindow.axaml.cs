@@ -10,6 +10,7 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 
 using LayerPeek.App.Cameras;
+using LayerPeek.App.Platform;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.Core.Cameras;
 
@@ -99,6 +100,13 @@ public sealed partial class CameraWindow : Window
     /// <see cref="CameraWindowPlanner.AssumedNormalChrome"/>. Tests supply a fake (headless windows have no handle).
     /// </summary>
     internal Func<CameraWindow, double, WindowChrome?>? ChromePrediction { get; init; }
+
+    /// <summary>
+    /// What the windowing backend allows (T-260); default: <see cref="WindowingCapabilities.Current"/>. Without
+    /// <see cref="WindowingCapabilities.PlacesWindows"/> (Wayland) the window sets only its size: the compositor places it,
+    /// the position read back is meaningless, and a remembered position (of an X11 session) is kept as it is.
+    /// </summary>
+    internal WindowingCapabilities Windowing { get; init; } = WindowingCapabilities.Current;
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -324,6 +332,7 @@ public sealed partial class CameraWindow : Window
 
             _appliedMode = mode;
             _lastWindowedMode = layoutMode;
+            UpdateAppId();
         }
         finally
         {
@@ -398,6 +407,7 @@ public sealed partial class CameraWindow : Window
             }
 
             _appliedMode = mode;
+            UpdateAppId();
         }
         finally
         {
@@ -415,10 +425,21 @@ public sealed partial class CameraWindow : Window
         {
             // The mini preview remembers its image (T-089), the strip is added again when it is placed. While the layout
             // mode has the normal window enlarged, the size it had before (T-091 Q5: never remembered).
-            viewModel.RememberPlacement(_appliedMode, _appliedMode == CameraWindowMode.Mini
-                ? MiniPlacementNow(viewModel)
-                : PlacementToRemember());
+            CameraWindowPlacement now = _appliedMode == CameraWindowMode.Mini ? MiniPlacementNow(viewModel) : PlacementToRemember();
+            viewModel.RememberPlacement(_appliedMode, Windowing.PlacesWindows ? now : WithKeptPosition(viewModel, _appliedMode, now));
         }
+    }
+
+    /// <summary>
+    /// Wayland (T-260): the size of <paramref name="now"/> at the remembered position of <paramref name="mode"/> (an X11
+    /// session may use it again), else at the position the printer's defaults give (what X11 would open with).
+    /// </summary>
+    private CameraWindowPlacement WithKeptPosition(CameraViewModel viewModel, CameraWindowMode mode, CameraWindowPlacement now)
+    {
+        CameraWindowPlacement? remembered = mode == CameraWindowMode.Mini ? viewModel.MiniPlacement : viewModel.NormalPlacement;
+        CameraWindowPlacement? position = remembered ?? CameraWindowPlanner.ForOpening(
+            viewModel.Defaults, mode, remembered: null, ScreenCatalog.GetScreens(), screen => ChromeOn(mode, screen, measured: null));
+        return CameraWindowPlanner.WithPositionOf(now, position);
     }
 
     /// <summary><paramref name="placement"/> of the normal window, or the image placement of the mini preview (<see cref="PlaceMini"/>).</summary>
@@ -444,7 +465,16 @@ public sealed partial class CameraWindow : Window
         Width = Math.Max(placement.Width, MinWidth);
         Height = Math.Max(placement.Height, MinHeight);
         ApplySizeBeforeMoving();
-        Position = new PixelPoint(placement.X, placement.Y);
+        MoveTo(placement.X, placement.Y);
+    }
+
+    /// <summary>Moves the window where the backend lets the app place windows (T-260: not on Wayland).</summary>
+    private void MoveTo(int x, int y)
+    {
+        if (Windowing.PlacesWindows)
+        {
+            Position = new PixelPoint(x, y);
+        }
     }
 
     /// <summary>
@@ -481,6 +511,7 @@ public sealed partial class CameraWindow : Window
             WindowDecorations = WindowDecorations.None;
             _appliedMode = CameraWindowMode.Mini;
             _lastWindowedMode = CameraWindowMode.Mini;
+            UpdateAppId();
         }
 
         CameraWindowMode layoutMode = mini ? CameraWindowMode.Mini : CameraWindowMode.Normal;
@@ -506,9 +537,13 @@ public sealed partial class CameraWindow : Window
             return;
         }
 
-        WindowStartupLocation = WindowStartupLocation.Manual;
+        if (Windowing.PlacesWindows)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+        }
+
         Place(chosen, layoutMode);
-        if (!mini && remembered != chosen)
+        if (!mini && remembered != chosen && Windowing.PlacesWindows)
         {
             _placedBeforeMeasuring = (layout, chrome);
         }
@@ -625,7 +660,7 @@ public sealed partial class CameraWindow : Window
     /// </summary>
     private void EnsureOnScreen()
     {
-        if (!_opened || WindowState != WindowState.Normal || _viewModel is not { } viewModel)
+        if (!_opened || !Windowing.PlacesWindows || WindowState != WindowState.Normal || _viewModel is not { } viewModel)
         {
             return;
         }

@@ -924,6 +924,9 @@
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Recordar la última posición y tamaño</value>
   </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>En Wayland el escritorio coloca las ventanas: el monitor y la posición de abajo no se usan y «Siempre encima» no tiene efecto. Una regla de ventana mantiene la vista mini encima (vea el manual), o use X11 en la pestaña General.</value>
+  </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>Si está activado, los valores siguientes solo se usan mientras la ventana no tenga una posición recordada. Guardar los aplica en la próxima apertura; Aplicar, al instante.</value>
   </data>

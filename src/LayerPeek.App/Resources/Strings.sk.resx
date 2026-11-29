@@ -924,6 +924,9 @@
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Pamätať si poslednú polohu a veľkosť</value>
   </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>Na Waylande okná umiestňuje prostredie: monitor a pozícia nižšie sa nepoužijú a „Vždy navrchu“ nemá účinok. Malý náhľad udrží navrchu pravidlo okna (pozri príručku), alebo použite X11 na karte Všeobecné.</value>
+  </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>Keď je zapnuté, hodnoty nižšie sa použijú, len kým okno nemá zapamätanú polohu. Uložiť ich použije pri ďalšom otvorení okna, Použiť hneď.</value>
   </data>

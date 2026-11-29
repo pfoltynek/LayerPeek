@@ -1252,6 +1252,64 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
         });
 
     /// <summary>
+    /// T-260 (Linux, Wayland): the note that the desktop places the windows and "Always on top" has no effect, below the
+    /// "remember" option of the camera window sub-tab. In every language nothing is cut, the note takes at most three lines,
+    /// and it does not make a maximized window scroll. Without <c>ShowsWaylandWindowHint</c> (X11, Windows, macOS) it is not
+    /// there.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public Task CameraWindowTabWithTheWaylandNoteFitsInEveryLanguage(string language) =>
+        session.RunAsync(async scope =>
+        {
+            Assert.True(new UiLanguage().Apply(language));
+            List<string> problems = [];
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(
+                scope,
+                SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")),
+                screens: LayerPeek.App.Tests.Cameras.FakeScreenCatalog.ThreeMonitors(),
+                showsWaylandWindowHint: true);
+            ui.Click("PrinterTabCameraWindow");
+            ui.Window.Settle();
+
+            TextBlock hint = ui.Find<TextBlock>("PrinterCameraWindowWaylandHint");
+            Assert.True(hint.IsEffectivelyVisible);
+            Assert.Equal(Strings.SettingsCameraWindowWaylandHint, hint.Text);
+            foreach (Size size in new[] { new Size(780, 532), new Size(1366, 705) })
+            {
+                ui.Window.Width = size.Width;
+                ui.Window.Height = size.Height;
+                ui.Window.Settle();
+                string context = $"{language} / Wayland note / {size}";
+                if (size.Width > 780)
+                {
+                    problems.AddRange(ScrollingViewers(ui.Window, context));
+                }
+
+                problems.AddRange(CutTexts(ui.Window, context));
+                if (hint.TextLayout.TextLines.Count > 3)
+                {
+                    problems.Add($"{context}: '{hint.Text}' takes {hint.TextLayout.TextLines.Count} lines.");
+                }
+            }
+
+            ui.Window.Close();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        });
+
+    [Fact]
+    public Task TheWaylandNoteIsHiddenElsewhere() =>
+        session.RunAsync(async scope =>
+        {
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")));
+            ui.Click("PrinterTabCameraWindow");
+            ui.Window.Settle();
+
+            Assert.False(ui.Find<TextBlock>("PrinterCameraWindowWaylandHint").IsEffectivelyVisible);
+            ui.Window.Close();
+        });
+
+    /// <summary>
     /// T-259 (user decision 2026-11-28): on Linux the desktop has no switch the app could read, so the General tab never shows
     /// the warning "notifications are turned off" nor the button to the system settings; the test notification is there.
     /// </summary>

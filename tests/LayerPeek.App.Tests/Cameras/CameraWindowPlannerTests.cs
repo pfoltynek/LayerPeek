@@ -327,4 +327,14 @@ public sealed class CameraWindowPlannerTests
         Assert.Equal((16 - 7, 16), (switching!.Value.X, switching.Value.Y));
         Assert.Equal([1.5, 1.0], asked);
     }
+
+    [Fact]
+    public void WaylandKeepsTheRememberedPositionWithTheNewSize()
+    {
+        // T-260: the size of the window now at a position remembered in an X11 session (or given by the defaults).
+        CameraWindowPlacement now = new(0, 0, 800, 450);
+
+        Assert.Equal(new CameraWindowPlacement(-1500, 300, 800, 450), CameraWindowPlanner.WithPositionOf(now, new CameraWindowPlacement(-1500, 300, 640, 360)));
+        Assert.Equal(now, CameraWindowPlanner.WithPositionOf(now, null));
+    }
 }

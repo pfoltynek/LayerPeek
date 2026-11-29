@@ -613,6 +613,12 @@
                                       Content="{Binding [SettingsCameraWindowRemember], Source={x:Static loc:LocalizedStrings.Instance}}"
                                       IsChecked="{Binding RememberLastPlacement}" />
                             <TextBlock AutomationProperties.AutomationId="PrinterCameraWindowRememberHint" Classes="hint" Margin="28,0,0,0" Text="{Binding [SettingsCameraWindowRememberHint], Source={x:Static loc:LocalizedStrings.Instance}}" />
+                            <!-- T-260: Wayland places the windows itself and has no "always on top" for clients. -->
+                            <TextBlock AutomationProperties.AutomationId="PrinterCameraWindowWaylandHint"
+                                       Classes="hint"
+                                       Margin="0,8,0,0"
+                                       IsVisible="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).ShowsWaylandWindowHint, FallbackValue=False}"
+                                       Text="{Binding [SettingsCameraWindowWaylandHint], Source={x:Static loc:LocalizedStrings.Instance}}" />
 
                             <Grid ColumnDefinitions="Auto,12,*" RowDefinitions="Auto,8,Auto" Margin="0,12,0,0">
                               <TextBlock VerticalAlignment="Center" Text="{Binding [SettingsCameraWindowStartMode], Source={x:Static loc:LocalizedStrings.Instance}}" />
