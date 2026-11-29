@@ -15,6 +15,8 @@
 # Engine: Podman when installed (rootless), else Docker; LAYERPEEK_CONTAINER_ENGINE=podman|docker overrides it.
 # --rebuild builds the image again (otherwise only when the image of this SDK version is missing).
 # --reset removes the two volumes of this working copy first (a clean build).
+# --export <path> copies <path> (relative to the repository, e.g. tests/LayerPeek.App.UiTests/Snapshots/linux) from the
+# container back into the working copy after the command succeeded (owned by the host user; repeatable).
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -22,18 +24,25 @@ containerfile="$repo_root/build/linux/Containerfile"
 
 rebuild=false
 reset=false
+exports=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --rebuild) rebuild=true; shift ;;
         --reset) reset=true; shift ;;
+        --export)
+            if [[ $# -lt 2 || -z "$2" || "$2" == /* || "$2" == *..* ]]; then
+                echo "--export needs a path relative to the repository (without '..')." >&2
+                exit 2
+            fi
+            exports+=("${2%/}"); shift 2 ;;
         --) shift; break ;;
-        -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) break ;;
     esac
 done
 
 if [[ $# -eq 0 ]]; then
-    echo "Usage: build/linux/container.sh [--rebuild] [--reset] [--] <command> [args...]" >&2
+    echo "Usage: build/linux/container.sh [--rebuild] [--reset] [--export <path>]... [--] <command> [args...]" >&2
     exit 2
 fi
 
@@ -102,4 +111,14 @@ if [[ -t 0 && -t 1 ]]; then
     tty_args=(-it)
 fi
 
-exec "$engine" run --rm "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
+if [[ ${#exports[@]} -eq 0 ]]; then
+    exec "$engine" run --rm "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
+fi
+
+"$engine" run --rm "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
+
+# 3) Export: the requested paths back into the working copy, written by the host user.
+for path in "${exports[@]}"; do
+    "$engine" run --rm "${volumes[@]}" -w /work "$image" tar -cf - -- "$path" | tar -xf - -C "$repo_root"
+    echo "Exported $path"
+done

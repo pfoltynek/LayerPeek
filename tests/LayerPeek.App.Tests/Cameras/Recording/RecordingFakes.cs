@@ -12,7 +12,9 @@ namespace LayerPeek.App.Tests.Cameras.Recording;
 internal sealed class FakeCameraRecordings : ICameraRecordings
 {
     /// <summary>A fixed default folder, so that snapshots do not show the user name of the machine.</summary>
-    public static readonly string FixedDefaultFolder = OperatingSystem.IsWindows() ? @"C:\Users\Me\Videos\LayerPeek" : "/Users/me/Movies/LayerPeek";
+    public static readonly string FixedDefaultFolder = OperatingSystem.IsWindows() ? @"C:\Users\Me\Videos\LayerPeek"
+        : OperatingSystem.IsLinux() ? "/home/me/Videos/LayerPeek"
+        : "/Users/me/Movies/LayerPeek";
 
     private readonly Dictionary<string, CameraRecordingStatus> _statuses = new(StringComparer.OrdinalIgnoreCase);
     private readonly Lock _gate = new();
