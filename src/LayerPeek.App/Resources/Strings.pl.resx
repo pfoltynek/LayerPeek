@@ -2065,4 +2065,7 @@
   <data name="TrayUnavailableQuit" xml:space="preserve">
     <value>Zakończ</value>
   </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>Nie działa żaden pęk kluczy (Secret Service): hasło jest pamiętane tylko do zamknięcia LayerPeek. Aby je zapisać, zainstaluj GNOME Keyring, KWallet lub KeePassXC.</value>
+  </data>
 </root>

@@ -259,6 +259,7 @@ public sealed partial class PrinterEditorViewModel : ObservableObject
     /// <summary>Explanation under the password field.</summary>
     public string PasswordHint =>
         !_owner.IsPasswordSupported ? Strings.SettingsPasswordUnsupported
+        : _owner.IsPasswordMemoryOnly ? Strings.SettingsPasswordMemoryOnly
         : _isNew || _hasSavedPassword == false ? Strings.SettingsPasswordNewHint
         : Strings.SettingsPasswordKeepHint;
 

@@ -2297,4 +2297,7 @@
   <data name="TrayUnavailableQuit" xml:space="preserve">
     <value>Quit</value>
   </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>No keyring (Secret Service) is running: the password is kept only until LayerPeek quits. Install GNOME Keyring, KWallet or KeePassXC to save it.</value>
+  </data>
 </root>

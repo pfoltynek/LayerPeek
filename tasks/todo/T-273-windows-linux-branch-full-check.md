@@ -48,6 +48,10 @@ sloučením do `develop`** ověřit, že port nic nerozbil na Windows (`win-x64`
 - [ ] **T-257** (testy jediné instance s anotacemi pro Unix): na Windows `dotnet test --project tests/LayerPeek.App.Tests --
       --filter-class "*UnixSocketInstanceTransportTests" --filter-class "*SecondProcessTests"` projde (testy skutečných
       kontrol Unixu se přeskočí, Windows transport beze změny).
+- [ ] **T-258** (`PasswordPolicy` má nově rovnost podle hodnot a `IsMemoryOnly`; sdílené testy `AppServicesTests`): na
+      Windows `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class "*AppServicesTests" --filter-class
+      "*LinuxSecretStoreTests" --filter-class "*SecretServiceCryptoTests"` projde; v Nastavení se pod heslem ukazuje
+      dosavadní nápověda a heslo se uloží do Credential Manageru jako dosud.
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Windows x64 (commit větve zapsaný v poznámkách)

@@ -2065,4 +2065,7 @@
   <data name="TrayUnavailableQuit" xml:space="preserve">
     <value>Beenden</value>
   </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>Kein Schlüsselbund (Secret Service) aktiv: Das Passwort bleibt nur bis zum Beenden von LayerPeek erhalten. Zum Speichern GNOME Keyring, KWallet oder KeePassXC installieren.</value>
+  </data>
 </root>

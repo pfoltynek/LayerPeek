@@ -2065,4 +2065,7 @@
   <data name="TrayUnavailableQuit" xml:space="preserve">
     <value>Quitter</value>
   </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>Aucun trousseau (Secret Service) : le mot de passe n'est gardé que jusqu'à la fermeture de LayerPeek. Installez GNOME Keyring, KWallet ou KeePassXC pour l'enregistrer.</value>
+  </data>
 </root>

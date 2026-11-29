@@ -1548,6 +1548,13 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
         yield return ("passwords unsupported + all errors + refused test", static scope => OpenWithAllErrorsAsync(scope, PasswordPolicy.Unsupported, refusedTest: true));
 
         yield return ("name error + longest failed connection test", static scope => OpenWithNameErrorAndTestAsync(scope, LongestConnectionFailure()));
+        // T-258 (Linux without a keyring): the longest password hint, under the field, with the longest failed test.
+        yield return ("passwords in memory only + name error + longest failed connection test", static async scope =>
+        {
+            SettingsWindowHarness ui = await OpenWithNameErrorAndTestAsync(scope, LongestConnectionFailure(), policy: SettingsWindowHarness.Supported.WithMemoryOnly(static () => true));
+            Assert.Equal(Strings.SettingsPasswordMemoryOnly, ui.ViewModel.SelectedPrinter!.PasswordHint);
+            return ui;
+        });
         yield return ("name error + successful connection test", static scope =>
             OpenWithNameErrorAndTestAsync(scope, new ConnectionTestResult(ConnectionTestOutcome.Success, "7.0.0", "6.4.0-RC1+15456")));
 
@@ -1786,11 +1793,11 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
             screens: Tests.Cameras.FakeScreenCatalog.ThreeMonitors());
     }
 
-    private static async Task<SettingsWindowHarness> OpenWithNameErrorAndTestAsync(UiTestScope scope, ConnectionTestResult result, string? address = null)
+    private static async Task<SettingsWindowHarness> OpenWithNameErrorAndTestAsync(UiTestScope scope, ConnectionTestResult result, string? address = null, PasswordPolicy? policy = null)
     {
         FakeConnectionTester tester = new() { Immediate = result };
         PrinterDefinition saved = LinkPrinter("a", "MK4S workshop");
-        SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(address is null ? saved : saved with { Address = address }), tester);
+        SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(address is null ? saved : saved with { Address = address }), tester, policy);
         PrinterEditorViewModel printer = ui.ViewModel.SelectedPrinter!;
         printer.Name = new string('n', SettingsViewModel.MaxNameLength + 1);
         await printer.TestConnectionCommand.ExecuteAsync(null);

@@ -16,6 +16,7 @@ using LayerPeek.App.Localization;
 using LayerPeek.App.Logging;
 using LayerPeek.App.Notifications;
 using LayerPeek.App.Platform;
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.MacOS;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.App.Previews;
@@ -115,7 +116,7 @@ internal static partial class AppServices
         services.AddSingleton(TimeProvider.System);
         // Every file of the app lies in the data folder of the environment (T-044: the test folder in test mode).
         services.AddSingleton(env);
-        services.AddSingleton<ISecretStore>(_ => CreateSecretStore(env));
+        services.AddSingleton<ISecretStore>(sp => CreateSecretStore(env, sp.GetRequiredService<ILoggerFactory>()));
         // Created on first use (by the monitoring session on a background thread), so building the provider touches no files.
         services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(env.SettingsDirectory(), sp.GetRequiredService<TimeProvider>()));
 
@@ -1239,7 +1240,7 @@ internal static partial class AppServices
     };
 #endif
 
-    private static ISecretStore CreateSecretStore(AppEnvironment environment)
+    private static ISecretStore CreateSecretStore(AppEnvironment environment, ILoggerFactory loggers)
     {
 #if DEBUG
         if (environment.IsIsolated)
@@ -1256,6 +1257,14 @@ internal static partial class AppServices
         if (OperatingSystem.IsWindows())
         {
             return new WindowsCredentialSecretStore();
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            // Linux (T-258): the Secret Service of the session in the login keyring; without one, memory only.
+            return new LinuxSecretStore(
+                new SecretServiceClient("default", loggers.CreateLogger<SecretServiceClient>()),
+                loggers.CreateLogger<LinuxSecretStore>());
         }
 
         // macOS: the login Keychain (T-021). Any other OS has no store: passwords are unavailable but the app runs.

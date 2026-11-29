@@ -46,6 +46,10 @@ sloučením do `develop`** ověřit, že port nic nerozbil na macOS (`osx-arm64`
       na macOS `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class "*UnixSocketInstanceTransportTests"
       --filter-class "*SecondProcessTests"` projde (test druhého procesu se jmenuje nově
       `SecondStartOfTheMacOrLinuxAppForwardsActivateAndExitsWithZero`); druhý start nainstalované aplikace ji aktivuje.
+- [ ] **T-258** (`PasswordPolicy` má nově rovnost podle hodnot a `IsMemoryOnly`; sdílené testy `AppServicesTests`): na macOS
+      `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class "*AppServicesTests" --filter-class
+      "*LinuxSecretStoreTests" --filter-class "*SecretServiceCryptoTests"` projde; v Nastavení se pod heslem ukazuje dosavadní
+      nápověda (ne text o klíčence) a heslo se uloží do Keychainu jako dosud.
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Macu (commit větve zapsaný v poznámkách)
