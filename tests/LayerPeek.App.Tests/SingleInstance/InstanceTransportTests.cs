@@ -391,6 +391,66 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
     }
 
     [Fact]
+    public void LinuxUsesThePrivateFolderInTheRuntimeFolderOfTheSession()
+    {
+        // T-257 (user decision 2026-11-28): $XDG_RUNTIME_DIR/LayerPeek, lock and socket together, the folder exactly 0700.
+        UnixInstancePaths paths = InstanceTransports.LinuxPaths("/run/user/1000", "/home/me/.local/share/LayerPeek", "/tmp", 1000, "-x");
+
+        Assert.Equal(Path.Combine("/run/user/1000", "LayerPeek", "instance-x.lock"), paths.LockPath);
+        Assert.Equal(Path.Combine("/run/user/1000", "LayerPeek", "instance-x.sock"), paths.SocketPath);
+        Assert.True(paths.PrivateSocketDirectory);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("run/user/1000")]
+    public void LinuxWithoutAUsableRuntimeFolderKeepsTheDataFolder(string? runtimeDirectory)
+    {
+        // Unset, empty or relative (ignored by the XDG specification): the socket next to the lock in the data folder.
+        UnixInstancePaths paths = InstanceTransports.LinuxPaths(runtimeDirectory, "/home/me/.local/share/LayerPeek", "/tmp", 1000, string.Empty);
+
+        Assert.Equal(Path.Combine("/home/me/.local/share/LayerPeek", "instance.lock"), paths.LockPath);
+        Assert.Equal(Path.Combine("/home/me/.local/share/LayerPeek", "instance.sock"), paths.SocketPath);
+        Assert.False(paths.PrivateSocketDirectory);
+    }
+
+    [Fact]
+    public void LinuxWithoutARuntimeFolderAndALongDataFolderUsesThePrivateTempFolder()
+    {
+        string data = "/home/" + new string('d', 120);
+
+        UnixInstancePaths paths = InstanceTransports.LinuxPaths(null, data, "/tmp", 1000, string.Empty);
+
+        Assert.Equal(Path.Combine("/tmp", "LayerPeek-1000", "instance.sock"), paths.SocketPath);
+        Assert.True(paths.PrivateSocketDirectory);
+    }
+
+    [Fact]
+    public void LinuxWithARuntimeFolderTooLongForASocketFallsBack()
+    {
+        string runtime = "/run/" + new string('r', 100);
+
+        UnixInstancePaths paths = InstanceTransports.LinuxPaths(runtime, "/home/me/.local/share/LayerPeek", "/tmp", 1000, string.Empty);
+
+        Assert.Equal(Path.Combine("/home/me/.local/share/LayerPeek", "instance.sock"), paths.SocketPath);
+    }
+
+    [Fact]
+    public void LockHeldByAnotherProcessIsContentionOnThisOS()
+    {
+        // The errno .NET reports for a failed flock: EWOULDBLOCK, 11 on Linux (T-257) and 35 on macOS.
+        Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(), "flock is the Unix lock.");
+        string lockPath = Path.Combine(_shortDirectory, "l");
+        Directory.CreateDirectory(_shortDirectory);
+        using FileStream held = new(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+        IOException failure = Assert.ThrowsAny<IOException>(() => new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
+
+        Assert.True(UnixSocketInstanceTransport.IsLockContention(failure), $"HResult {failure.HResult}");
+    }
+
+    [Fact]
     public void ShortDataFolderKeepsTheSocketNextToTheLock()
     {
         UnixInstancePaths paths = InstanceTransports.UnixPaths("/Users/me/Library/Application Support/LayerPeek", "/tmp/user", 501, string.Empty);
@@ -432,12 +492,12 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
         Assert.Contains("does not exist", UnixSocketInstanceTransport.SocketDirectoryProblem(null, 501, true), StringComparison.Ordinal);
     }
 
-    [SupportedOSPlatform("macos")]
+    [UnsupportedOSPlatform("windows")]
     [Fact]
     public async Task PrivateSocketFolderIsCreated700AndCarriesCommands()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The real owner and mode checks are the macOS ones.");
-        string folder = Path.Combine(_shortDirectory, "LayerPeek-" + MacUnixCredentials.Current.EffectiveUserId);
+        Assert.SkipUnless(HasRealChecks, "The real owner and mode checks exist on macOS and Linux.");
+        string folder = Path.Combine(_shortDirectory, "LayerPeek-" + Real.EffectiveUserId);
         ReceivedCommands received = new();
         await using GuardScope first = new(PrivateTransport(folder));
         await using GuardScope second = new(PrivateTransport(folder));
@@ -449,64 +509,64 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
         Assert.Equal(InstanceCommand.Activate, await received.NextAsync(WaitTimeout));
     }
 
-    [SupportedOSPlatform("macos")]
+    [UnsupportedOSPlatform("windows")]
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void SocketFolderOfAnotherUserTurnsTheGuardOff(bool privateDirectory)
     {
         // The folder is this user's; the credentials claim another user (no second account is needed for the test).
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The real owner and mode checks are the macOS ones.");
+        Assert.SkipUnless(HasRealChecks, "The real owner and mode checks exist on macOS and Linux.");
         string folder = Path.Combine(_shortDirectory, "f");
         Directory.CreateDirectory(folder, Mode700);
-        FakeUnixCredentials stranger = new() { EffectiveUserId = MacUnixCredentials.Current.EffectiveUserId + 1 };
+        FakeUnixCredentials stranger = new() { EffectiveUserId = Real.EffectiveUserId + 1 };
 
         AssertGuardOff(Transport(folder, stranger, privateDirectory), "belongs to another user");
     }
 
-    [SupportedOSPlatform("macos")]
+    [UnsupportedOSPlatform("windows")]
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void SymbolicLinkInPlaceOfTheSocketFolderTurnsTheGuardOff(bool privateDirectory)
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The real owner and mode checks are the macOS ones.");
+        Assert.SkipUnless(HasRealChecks, "The real owner and mode checks exist on macOS and Linux.");
         string target = Path.Combine(_shortDirectory, "target");
         Directory.CreateDirectory(target, Mode700);
         string folder = Path.Combine(_shortDirectory, "f");
         Directory.CreateSymbolicLink(folder, target);
 
-        AssertGuardOff(Transport(folder, MacUnixCredentials.Current, privateDirectory), "symbolic link");
+        AssertGuardOff(Transport(folder, Real, privateDirectory), "symbolic link");
 
         // Nothing went through the link: no lock file, no socket.
         Assert.Empty(Directory.EnumerateFileSystemEntries(target));
     }
 
+    [UnsupportedOSPlatform("windows")]
     [Theory]
     [InlineData(true, 0b111_101_101)] // 0755
     [InlineData(true, 0b111_000_001)] // 0701
     [InlineData(false, 0b111_111_101)] // 0775
-    [SupportedOSPlatform("macos")]
     public void SocketFolderOpenToOthersTurnsTheGuardOff(bool privateDirectory, int mode)
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The real owner and mode checks are the macOS ones.");
+        Assert.SkipUnless(HasRealChecks, "The real owner and mode checks exist on macOS and Linux.");
         string folder = Path.Combine(_shortDirectory, "f");
         Directory.CreateDirectory(folder);
         File.SetUnixFileMode(folder, (UnixFileMode)mode);
 
-        AssertGuardOff(Transport(folder, MacUnixCredentials.Current, privateDirectory), "open to other users");
+        AssertGuardOff(Transport(folder, Real, privateDirectory), "open to other users");
     }
 
-    [SupportedOSPlatform("macos")]
+    [UnsupportedOSPlatform("windows")]
     [Fact]
     public void FileInPlaceOfThePrivateFolderTurnsTheGuardOff()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The real owner and mode checks are the macOS ones.");
+        Assert.SkipUnless(HasRealChecks, "The real owner and mode checks exist on macOS and Linux.");
         Directory.CreateDirectory(_shortDirectory);
         string folder = Path.Combine(_shortDirectory, "f");
         File.WriteAllText(folder, string.Empty);
 
-        AssertGuardOff(Transport(folder, MacUnixCredentials.Current, privateDirectory: true), "cannot be used");
+        AssertGuardOff(Transport(folder, Real, privateDirectory: true), "cannot be used");
     }
 
     [Theory]
@@ -534,11 +594,11 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => received.NextAsync(TimeSpan.FromMilliseconds(200)));
     }
 
-    [SupportedOSPlatform("macos")]
+    [UnsupportedOSPlatform("windows")]
     [Fact]
     public async Task RealPeerCheckSeesTheSameUser()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "getpeereid is the macOS check.");
+        Assert.SkipUnless(HasRealChecks, "The real peer check exists on macOS (getpeereid) and Linux (SO_PEERCRED).");
         Directory.CreateDirectory(_shortDirectory);
         string path = Path.Combine(_shortDirectory, "p.s");
         using Socket server = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -548,19 +608,19 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
         await client.ConnectAsync(new UnixDomainSocketEndPoint(path), TestContext.Current.CancellationToken);
         using Socket accepted = await server.AcceptAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(MacUnixCredentials.Current.TryGetPeerUserId(accepted, out uint peer));
-        Assert.True(MacUnixCredentials.Current.TryGetPeerUserId(client, out uint serverUser));
+        Assert.True(Real.TryGetPeerUserId(accepted, out uint peer));
+        Assert.True(Real.TryGetPeerUserId(client, out uint serverUser));
 
-        Assert.Equal(MacUnixCredentials.Current.EffectiveUserId, peer);
-        Assert.Equal(MacUnixCredentials.Current.EffectiveUserId, serverUser);
+        Assert.Equal(Real.EffectiveUserId, peer);
+        Assert.Equal(Real.EffectiveUserId, serverUser);
     }
 
-    [SupportedOSPlatform("macos")]
+    [UnsupportedOSPlatform("windows")]
     [Fact]
     public void RealEntriesTellFoldersLinksFilesAndTheirOwner()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "lstat is the macOS check.");
-        MacUnixCredentials credentials = MacUnixCredentials.Current;
+        Assert.SkipUnless(HasRealChecks, "The real entries exist on macOS (lstat) and Linux (statx).");
+        IUnixCredentials credentials = Real;
         string folder = Path.Combine(_shortDirectory, "f");
         Directory.CreateDirectory(folder, Mode700);
         string file = Path.Combine(_shortDirectory, "file");
@@ -587,9 +647,13 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
         }
     }
 
-    [SupportedOSPlatform("macos")]
+    /// <summary>The real credentials of macOS (T-053) or Linux (T-257); the tests that use them skip elsewhere.</summary>
+    private static IUnixCredentials Real => FakeUnixCredentials.RealOrNull!;
+
+    private static bool HasRealChecks => FakeUnixCredentials.RealOrNull is not null;
+
     private UnixSocketInstanceTransport PrivateTransport(string folder) =>
-        Transport(folder, MacUnixCredentials.Current, privateDirectory: true);
+        Transport(folder, Real, privateDirectory: true);
 
     private UnixSocketInstanceTransport Transport(string socketFolder, IUnixCredentials credentials, bool privateDirectory) =>
         new(Path.Combine(privateDirectory ? _directory : socketFolder, "instance.lock"), Path.Combine(socketFolder, "s"), credentials, privateDirectory);

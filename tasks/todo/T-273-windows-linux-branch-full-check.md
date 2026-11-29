@@ -45,6 +45,9 @@ sloučením do `develop`** ověřit, že port nic nerozbil na Windows (`win-x64`
       nemá volbu „Use X11“ a vypadá jako dosud (`SettingsWindowLayoutTests`, referenční snímky beze změny), uložený
       `settings.json` neobsahuje `useX11`; obrázky tiskáren v menu oznamovací oblasti jako dosud (T-039; `TrayMenuOptions.ForCurrentPlatform` má nově `PrinterIcons = true` bez
       podmínky OS); `ThirdPartyLicensesTests` projde (nové položky NWayland a `Avalonia.Wayland`).
+- [ ] **T-257** (testy jediné instance s anotacemi pro Unix): na Windows `dotnet test --project tests/LayerPeek.App.Tests --
+      --filter-class "*UnixSocketInstanceTransportTests" --filter-class "*SecondProcessTests"` projde (testy skutečných
+      kontrol Unixu se přeskočí, Windows transport beze změny).
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Windows x64 (commit větve zapsaný v poznámkách)

@@ -248,19 +248,8 @@ internal sealed class FakeUnixCredentials : IUnixCredentials
         EffectiveUserId = _real?.EffectiveUserId ?? 501;
     }
 
-    /// <summary>The real credentials on macOS, <see langword="null"/> elsewhere.</summary>
-    public static IUnixCredentials? RealOrNull
-    {
-        get
-        {
-            if (OperatingSystem.IsMacOS())
-            {
-                return MacUnixCredentials.Current;
-            }
-
-            return null;
-        }
-    }
+    /// <summary>The real credentials on macOS and Linux, <see langword="null"/> elsewhere.</summary>
+    public static IUnixCredentials? RealOrNull => UnixCredentials.ForCurrentPlatform();
 
     public uint EffectiveUserId { get; init; }
 

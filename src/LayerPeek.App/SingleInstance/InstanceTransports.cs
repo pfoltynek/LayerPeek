@@ -32,6 +32,12 @@ internal static class InstanceTransports
     /// <summary>Longest socket path macOS accepts (<c>sun_path</c> is 104 bytes including the terminator).</summary>
     private const int MaxUnixSocketPathBytes = 103;
 
+    /// <summary>Longest socket path Linux accepts (<c>sun_path</c> is 108 bytes including the terminator).</summary>
+    private const int MaxLinuxSocketPathBytes = 107;
+
+    /// <summary>The per-user runtime folder of the XDG Base Directory specification (Linux, T-257).</summary>
+    internal const string RuntimeDirectoryVariable = "XDG_RUNTIME_DIR";
+
     /// <summary>The suffix of the names for this process: always empty in Release builds.</summary>
     public static string NameSuffix
     {
@@ -50,7 +56,10 @@ internal static class InstanceTransports
     /// <see cref="ForCurrentPlatform"/>, or <see langword="null"/> when the user's SID or data folder is unavailable (the
     /// app then runs unguarded rather than not at all).
     /// </summary>
-    /// <param name="environment">Where the macOS lock file lives (the test data folder in test mode); <see langword="null"/>: the user data folder.</param>
+    /// <param name="environment">
+    /// Where the lock file lives on macOS, and on Linux in the test mode (the test data folder); <see langword="null"/>: the
+    /// user data folder (macOS) or <c>$XDG_RUNTIME_DIR/LayerPeek</c> (Linux).
+    /// </param>
     public static IInstanceTransport? TryCreateForCurrentPlatform(string suffix, AppEnvironment? environment = null)
     {
         try
@@ -64,7 +73,7 @@ internal static class InstanceTransports
     }
 
     /// <summary>The transport of the current OS for the current user and session.</summary>
-    /// <param name="environment">Where the macOS lock file lives; <see langword="null"/>: the user data folder.</param>
+    /// <param name="environment">Where the lock file lives (see <see cref="TryCreateForCurrentPlatform"/>).</param>
     /// <param name="tempDirectory">
     /// Where a socket whose path in the data folder would be too long goes; <see langword="null"/>: the user's temp folder
     /// (tests pass a folder of their own).
@@ -80,17 +89,13 @@ internal static class InstanceTransports
             return new NamedPipeInstanceTransport(mutexName, pipeName);
         }
 
-        // macOS checks the peer and the socket's folder (T-053). Linux (not a supported platform) keeps the unchecked
-        // T-043 behaviour; its counterparts would be SO_PEERCRED and its own struct stat layout.
-        MacUnixCredentials? credentials = null;
-        uint? userId = null;
-        if (OperatingSystem.IsMacOS())
-        {
-            credentials = MacUnixCredentials.Current;
-            userId = credentials.EffectiveUserId;
-        }
-
-        UnixInstancePaths paths = UnixPaths((environment ?? AppEnvironment.Production).DataDirectory(), tempDirectory ?? Path.GetTempPath(), userId, suffix);
+        // macOS (T-053) and Linux (T-257) check the peer and the socket's folder.
+        IUnixCredentials? credentials = UnixCredentials.ForCurrentPlatform();
+        AppEnvironment app = environment ?? AppEnvironment.Production;
+        string temp = tempDirectory ?? Path.GetTempPath();
+        UnixInstancePaths paths = OperatingSystem.IsLinux() && !app.IsIsolated
+            ? LinuxPaths(Environment.GetEnvironmentVariable(RuntimeDirectoryVariable), app.DataDirectory(), temp, credentials!.EffectiveUserId, suffix)
+            : UnixPaths(app.DataDirectory(), temp, credentials?.EffectiveUserId, suffix);
         return new UnixSocketInstanceTransport(paths.LockPath, paths.SocketPath, credentials, paths.PrivateSocketDirectory);
     }
 
@@ -106,10 +111,33 @@ internal static class InstanceTransports
     }
 
     /// <summary>
+    /// Linux outside the test mode (T-257, user decision 2026-11-28: one instance per login session, like on Windows):
+    /// <c>instance.lock</c> and <c>instance.sock</c> in the private folder <c>LayerPeek</c> of
+    /// <paramref name="runtimeDirectory"/> (<c>$XDG_RUNTIME_DIR</c>: per user, removed at logout), created and accepted
+    /// only as <c>0700</c>. Without the variable, with a relative value (ignored by the specification) or with a path too
+    /// long for a Unix socket: <see cref="UnixPaths"/> (the data folder, else the private temp folder of the user).
+    /// </summary>
+    public static UnixInstancePaths LinuxPaths(string? runtimeDirectory, string dataDirectory, string tempDirectory, uint userId, string suffix)
+    {
+        ArgumentNullException.ThrowIfNull(suffix);
+        if (!string.IsNullOrEmpty(runtimeDirectory) && Path.IsPathRooted(runtimeDirectory))
+        {
+            string folder = Path.Combine(runtimeDirectory, BaseName);
+            string socketPath = Path.Combine(folder, $"instance{suffix}.sock");
+            if (Encoding.UTF8.GetByteCount(socketPath) <= MaxLinuxSocketPathBytes)
+            {
+                return new UnixInstancePaths(Path.Combine(folder, $"instance{suffix}.lock"), socketPath, PrivateSocketDirectory: true);
+            }
+        }
+
+        return UnixPaths(dataDirectory, tempDirectory, userId, suffix);
+    }
+
+    /// <summary>
     /// <c>instance.lock</c> and <c>instance.sock</c> in the app's data folder. When the socket's path would be too long for
     /// a Unix socket, it goes to the temp folder: into the private folder <c>LayerPeek-&lt;uid&gt;</c> there (T-053; even a
     /// temp folder shared by all users, like <c>/tmp</c>, then gives nobody else a way in), or, without
-    /// <paramref name="userId"/> (Linux), directly into the temp folder as before.
+    /// <paramref name="userId"/> (an OS without credentials), directly into the temp folder as before.
     /// </summary>
     public static UnixInstancePaths UnixPaths(string dataDirectory, string tempDirectory, uint? userId, string suffix)
     {
@@ -133,6 +161,6 @@ internal static class InstanceTransports
     }
 }
 
-/// <summary>Where the macOS lock file and socket live (<see cref="InstanceTransports.UnixPaths"/>).</summary>
+/// <summary>Where the lock file and socket live on macOS and Linux (<see cref="InstanceTransports.UnixPaths"/>, <see cref="InstanceTransports.LinuxPaths"/>).</summary>
 /// <param name="PrivateSocketDirectory">The socket's folder is the private <c>0700</c> folder of the user in the temp folder.</param>
 internal readonly record struct UnixInstancePaths(string LockPath, string SocketPath, bool PrivateSocketDirectory);

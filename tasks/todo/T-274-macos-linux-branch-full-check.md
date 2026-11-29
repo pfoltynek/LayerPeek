@@ -42,6 +42,10 @@ sloučením do `develop`** ověřit, že port nic nerozbil na macOS (`osx-arm64`
       nemá volbu „Use X11“ a vypadá jako dosud (`SettingsWindowLayoutTests`, referenční snímky beze změny), uložený
       `settings.json` neobsahuje `useX11`; obrázky tiskáren v menu menu baru jako dosud (T-116; `TrayMenuOptions.ForCurrentPlatform` má nově `PrinterIcons = true` bez
       podmínky OS); `ThirdPartyLicensesTests` projde (nové položky NWayland a `Avalonia.Wayland`).
+- [ ] **T-257** (kontroly jediné instance sdílené s Linuxem: `UnixEntry.FromStatMode`, `UnixCredentials.ForCurrentPlatform`):
+      na macOS `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class "*UnixSocketInstanceTransportTests"
+      --filter-class "*SecondProcessTests"` projde (test druhého procesu se jmenuje nově
+      `SecondStartOfTheMacOrLinuxAppForwardsActivateAndExitsWithZero`); druhý start nainstalované aplikace ji aktivuje.
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Macu (commit větve zapsaný v poznámkách)

@@ -16,7 +16,7 @@ namespace LayerPeek.App.Tests.SingleInstance;
 /// own data folder, so its log goes there and never into the user's log folder, T-074). Should it ever become the primary
 /// instance, the Debug-only forward-only switch makes it exit at once instead of starting the app, so nothing else (tray
 /// icon, settings, Start menu shortcut) is touched. On Windows the names are kernel objects that vanish with the
-/// processes. On macOS (T-053) the lock file and socket go to the test data folder, with a long data folder to the private
+/// processes. On macOS (T-053) and Linux (T-257) the lock file and socket go to the test data folder, with a long data folder to the private
 /// socket folder in the temp folder; the short reserved temp folder of the assembly is that temp folder (the started exe
 /// gets it as its <c>TMPDIR</c>), so all of it stays inside it (socket paths are limited to 103 bytes), removed after each test and after a crashed run.
 /// </summary>
@@ -73,18 +73,20 @@ public sealed class SecondProcessTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [SupportedOSPlatform("macos")]
-    public async Task SecondStartOfTheMacAppForwardsActivateAndExitsWithZero(bool longDataFolder)
+    [UnsupportedOSPlatform("windows")]
+    public async Task SecondStartOfTheMacOrLinuxAppForwardsActivateAndExitsWithZero(bool longDataFolder)
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The two-process test of the macOS transport.");
+        // macOS (T-053) and Linux (T-257, where the test mode keeps the lock and socket in the test folder like macOS).
+        Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsLinux(), "The two-process test of the Unix socket transport.");
+        uint userId = FakeUnixCredentials.RealOrNull!.EffectiveUserId;
         string exe = AppExe();
         string suffix = "t" + Guid.NewGuid().ToString("N")[..8];
         string folder = Path.Combine(TestDirectories.ShortRoot, Guid.NewGuid().ToString("N")[..8]);
         // The reserved folder itself: one level deeper and the private socket folder would not fit into a socket path.
         string temp = TestDirectories.ShortRoot;
-        string privateFolder = Path.Combine(temp, "LayerPeek-" + MacUnixCredentials.Current.EffectiveUserId);
+        string privateFolder = Path.Combine(temp, "LayerPeek-" + userId);
         string data = longDataFolder ? Path.Combine(folder, new string('d', 80)) : Path.Combine(folder, "d");
-        UnixInstancePaths paths = InstanceTransports.UnixPaths(data, temp, MacUnixCredentials.Current.EffectiveUserId, "-" + suffix);
+        UnixInstancePaths paths = InstanceTransports.UnixPaths(data, temp, userId, "-" + suffix);
         Assert.Equal(longDataFolder, paths.PrivateSocketDirectory);
         Assert.True(System.Text.Encoding.UTF8.GetByteCount(paths.SocketPath) <= 103, $"The socket path of the test is too long: {paths.SocketPath}");
         ProductionLogState productionLog = ProductionLogState.Now();
@@ -143,7 +145,7 @@ public sealed class SecondProcessTests
         return exe;
     }
 
-    /// <param name="tempDirectory">The <c>TMPDIR</c> of the started exe (macOS); <see langword="null"/>: inherited.</param>
+    /// <param name="tempDirectory">The <c>TMPDIR</c> of the started exe (macOS, Linux); <see langword="null"/>: inherited.</param>
     private static Process StartSecond(string exe, string suffix, string dataDirectory, string? tempDirectory = null)
     {
         ProcessStartInfo start = new(exe)
