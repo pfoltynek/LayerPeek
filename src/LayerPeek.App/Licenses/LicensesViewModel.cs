@@ -101,16 +101,16 @@ public sealed partial class LicenseItemViewModel : ObservableObject, ILanguageAw
 /// The third-party licences window (opened from About, T-014): FFmpeg (LGPL, dynamically linked, replaceable, with links
 /// to its source and the exact build used) and every other shipped component from <see cref="ThirdPartyLicenses"/>.
 /// The FFmpeg version is read off the UI thread (it loads the native libraries); a missing FFmpeg is shown, not thrown.
-/// Both platforms build the same official source tarball (macOS: build/macos/build-ffmpeg.sh, T-026; Windows:
-/// build/windows/build-ffmpeg.sh, T-202, for win-x64 and win-arm64, T-225); the note and the build script link describe
-/// the build of the platform. UI thread only.
+/// All platforms build the same official source tarball (macOS: build/macos/build-ffmpeg.sh, T-026; Windows:
+/// build/windows/build-ffmpeg.sh, T-202, for win-x64 and win-arm64, T-225; Linux: build/linux/build-ffmpeg.sh, T-262); the
+/// note and the build script link describe the build of the platform. UI thread only.
 /// </summary>
 public sealed partial class LicensesViewModel : ObservableObject, ILanguageAware
 {
     private readonly IUrlLauncher _launcher;
     private readonly Func<string> _ffmpegVersion;
     private readonly Func<string?> _ffmpegLicenseText;
-    private readonly bool _macOS;
+    private readonly ThirdPartyLicenses.FFmpegBuildPlatform _platform;
     private bool _loadStarted;
 
     // What LoadAsync found; the texts are formatted from it in the current language (T-029).
@@ -125,8 +125,8 @@ public sealed partial class LicensesViewModel : ObservableObject, ILanguageAware
 
     /// <param name="ffmpegVersion">Version and licence of the loaded FFmpeg; throws when FFmpeg is missing.</param>
     /// <param name="ffmpegLicenseText">The shipped FFmpeg licence text; <see langword="null"/> when it is missing.</param>
-    /// <param name="macOS">Describe the macOS build of FFmpeg; <see langword="null"/> = the running platform.</param>
-    internal LicensesViewModel(IUrlLauncher launcher, Func<string> ffmpegVersion, Func<string?> ffmpegLicenseText, bool? macOS = null)
+    /// <param name="platform">The FFmpeg build described; <see langword="null"/> = the running platform.</param>
+    internal LicensesViewModel(IUrlLauncher launcher, Func<string> ffmpegVersion, Func<string?> ffmpegLicenseText, ThirdPartyLicenses.FFmpegBuildPlatform? platform = null)
     {
         ArgumentNullException.ThrowIfNull(launcher);
         ArgumentNullException.ThrowIfNull(ffmpegVersion);
@@ -134,7 +134,7 @@ public sealed partial class LicensesViewModel : ObservableObject, ILanguageAware
         _launcher = launcher;
         _ffmpegVersion = ffmpegVersion;
         _ffmpegLicenseText = ffmpegLicenseText;
-        _macOS = macOS ?? OperatingSystem.IsMacOS();
+        _platform = platform ?? ThirdPartyLicenses.FFmpeg.CurrentPlatform;
         Components = [.. ThirdPartyLicenses.All.Select(component => new LicenseItemViewModel(component, launcher))];
         FormatTexts();
     }
@@ -192,7 +192,12 @@ public sealed partial class LicensesViewModel : ObservableObject, ILanguageAware
         Intro = Strings.LicensesIntro;
         FFmpegHeader = Strings.LicensesFFmpegHeader;
         FFmpegLicenseText = Format(Strings.LicensesLicense, ThirdPartyLicenses.FFmpeg.License);
-        FFmpegNote = _macOS ? Strings.LicensesFFmpegNoteMacOS : Strings.LicensesFFmpegNote;
+        FFmpegNote = _platform switch
+        {
+            ThirdPartyLicenses.FFmpegBuildPlatform.MacOS => Strings.LicensesFFmpegNoteMacOS,
+            ThirdPartyLicenses.FFmpegBuildPlatform.Linux => Strings.LicensesFFmpegNoteLinux,
+            _ => Strings.LicensesFFmpegNote,
+        };
         LicenseTextHeader = Strings.LicensesShowText;
         ProjectText = Strings.LicensesProject;
         FFmpegSourceText = Strings.LicensesFFmpegSource;
@@ -291,5 +296,5 @@ public sealed partial class LicensesViewModel : ObservableObject, ILanguageAware
 
     [RelayCommand]
     private void OpenFFmpegBuildScripts() =>
-        _ = _launcher.OpenAsync(_macOS ? ThirdPartyLicenses.FFmpeg.MacOSBuildScriptsUri : ThirdPartyLicenses.FFmpeg.WindowsBuildScriptsUri);
+        _ = _launcher.OpenAsync(ThirdPartyLicenses.FFmpeg.BuildScriptsUri(_platform));
 }

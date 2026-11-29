@@ -891,6 +891,9 @@
   <data name="LicensesFFmpegBuildScripts" xml:space="preserve">
     <value>Konfigurácia a skript buildu (LayerPeek)</value>
   </data>
+  <data name="LicensesFFmpegNoteLinux" xml:space="preserve">
+    <value>FFmpeg je licencovaný pod GNU LGPL verzie 3 alebo novšej. Aplikácia používa neupravené vydanie FFmpeg, zostavené z oficiálnych zdrojových kódov ako LGPL build, a linkuje ho dynamicky: knižnice libavcodec, libavformat, libavutil a libswscale (.so) vedľa aplikácie možno nahradiť kompatibilným buildom FFmpeg (rovnaké verzie knižníc, napr. libavcodec.so.63).</value>
+  </data>
   <data name="LicensesFFmpegNoteMacOS" xml:space="preserve">
     <value>FFmpeg je licencovaný pod GNU LGPL verzie 3 alebo novšej. Aplikácia používa neupravené vydanie FFmpeg, zostavené z oficiálnych zdrojových kódov ako LGPL build, a linkuje ho dynamicky: knižnice libavcodec, libavformat, libavutil a libswscale (.dylib) v LayerPeek.app/Contents/MacOS možno nahradiť kompatibilným buildom FFmpeg (rovnaké verzie knižníc, napr. libavcodec.63.dylib). Aplikáciu je potom potrebné znova podpísať, stačí ad-hoc podpis.</value>
   </data>

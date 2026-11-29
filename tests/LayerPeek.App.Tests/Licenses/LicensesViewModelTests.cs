@@ -15,8 +15,8 @@ public sealed class LicensesViewModelTests : IDisposable
 
     public void Dispose() => _culture.Dispose();
 
-    private LicensesViewModel Create(Func<string>? version = null, Func<string?>? licenseText = null, bool macOS = false) =>
-        new(_launcher, version ?? (static () => "avcodec 63.1.102 (LGPL version 3 or later)"), licenseText ?? (static () => "GNU LESSER GENERAL PUBLIC LICENSE"), macOS);
+    private LicensesViewModel Create(Func<string>? version = null, Func<string?>? licenseText = null, ThirdPartyLicenses.FFmpegBuildPlatform platform = ThirdPartyLicenses.FFmpegBuildPlatform.Windows) =>
+        new(_launcher, version ?? (static () => "avcodec 63.1.102 (LGPL version 3 or later)"), licenseText ?? (static () => "GNU LESSER GENERAL PUBLIC LICENSE"), platform);
 
     [Fact]
     public void ListsEveryComponentWithVersionLicenceAndProject()
@@ -114,7 +114,7 @@ public sealed class LicensesViewModelTests : IDisposable
     public void FFmpegOnMacOSDescribesTheBuildFromTheOfficialSource()
     {
         // T-026: the macOS libraries are built from the official source tarball by build/macos/build-ffmpeg.sh.
-        LicensesViewModel viewModel = Create(macOS: true);
+        LicensesViewModel viewModel = Create(platform: ThirdPartyLicenses.FFmpegBuildPlatform.MacOS);
 
         viewModel.OpenFFmpegSourceCommand.Execute(null);
         viewModel.OpenFFmpegBuildCommand.Execute(null);
@@ -134,7 +134,7 @@ public sealed class LicensesViewModelTests : IDisposable
     public void FFmpegTextsOfTheWindowsBuildAreTranslated()
     {
         using CultureScope czech = new("cs-CZ");
-        LicensesViewModel viewModel = Create(macOS: false);
+        LicensesViewModel viewModel = Create(platform: ThirdPartyLicenses.FFmpegBuildPlatform.Windows);
 
         Assert.Contains("avcodec-63", viewModel.FFmpegNote, StringComparison.Ordinal);
         Assert.DoesNotContain("BtbN", viewModel.FFmpegNote, StringComparison.Ordinal);
@@ -146,11 +146,27 @@ public sealed class LicensesViewModelTests : IDisposable
     public void FFmpegTextsOfTheMacOSBuildAreTranslated()
     {
         using CultureScope czech = new("cs-CZ");
-        LicensesViewModel viewModel = Create(macOS: true);
+        LicensesViewModel viewModel = Create(platform: ThirdPartyLicenses.FFmpegBuildPlatform.MacOS);
 
         Assert.Contains("libavcodec.63.dylib", viewModel.FFmpegNote, StringComparison.Ordinal);
         Assert.Equal("Použité zdrojové vydání FFmpeg (ffmpeg.org)", viewModel.FFmpegBuildText);
         Assert.Equal("Konfigurace a skript buildu (LayerPeek)", viewModel.FFmpegBuildScriptsText);
+    }
+
+    [Fact]
+    public void FFmpegOnLinuxDescribesTheBuildFromTheOfficialSource()
+    {
+        // T-262: the Linux libraries are built from the official source tarball by build/linux/build-ffmpeg.sh.
+        LicensesViewModel viewModel = Create(platform: ThirdPartyLicenses.FFmpegBuildPlatform.Linux);
+
+        viewModel.OpenFFmpegBuildScriptsCommand.Execute(null);
+
+        Assert.Equal([ThirdPartyLicenses.FFmpeg.LinuxBuildScriptsUri], _launcher.Opened);
+        Assert.Contains("libavcodec.so.63", viewModel.FFmpegNote, StringComparison.Ordinal);
+        Assert.DoesNotContain("DLL", viewModel.FFmpegNote, StringComparison.Ordinal);
+        Assert.DoesNotContain("dylib", viewModel.FFmpegNote, StringComparison.Ordinal);
+        using CultureScope czech = new("cs-CZ");
+        Assert.Contains("vedle aplikace lze nahradit", Create(platform: ThirdPartyLicenses.FFmpegBuildPlatform.Linux).FFmpegNote, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -10,6 +10,9 @@
       minutes, once.
     - osx-arm64: built by build/macos/build-ffmpeg.sh with the Xcode Command Line Tools (T-026, decided 2026-10-29).
       Takes about half a minute, once.
+    - linux-x64: built by build/linux/build-ffmpeg.sh with clang, make and nasm of the system (T-262, user decisions
+      2026-11-28: always this own build, never the FFmpeg of the distribution). Takes about half a minute, once. The
+      libraries for releases and CI are built in the Ubuntu 24.04 build container (glibc 2.39, build/linux/container.sh).
 
     Imported ONLY by src/LayerPeek.Camera.FFmpeg. The libraries are None items with CopyToOutputDirectory and
     CopyToPublishDirectory, so every project that references the FFmpeg project (App, tests) gets them in its output
@@ -28,11 +31,13 @@
       none, Windows x64 host                win-x64 (dotnet build / dotnet test never need llvm-mingw)
       none, Windows ARM64 host              no libraries, with a message (not supported, user decision 2026-11-12)
       osx-arm64 or none, Mac (Apple chip)   osx-arm64
+      linux-x64 or none, Linux x64 host     linux-x64
     Elsewhere nothing happens.
 
     Overridable properties:
       LayerPeekFFmpegCacheRoot  cache root (default %LOCALAPPDATA%\LayerPeek.Build\ffmpeg\ on Windows,
-                                ~/Library/Caches/LayerPeek.Build/ffmpeg/ on macOS; also as environment variable)
+                                ~/Library/Caches/LayerPeek.Build/ffmpeg/ on macOS, $XDG_CACHE_HOME/LayerPeek.Build/ffmpeg/
+                                (~/.cache/…) on Linux; also as environment variable)
       LayerPeekMsys2Root        Windows: the MSYS2 installation (default C:\msys64; also as environment variable)
       LayerPeekFFmpegEnabled    set to false to skip the native libraries entirely
   -->
@@ -50,6 +55,7 @@
     <LayerPeekFFmpegSourceFolder>ffmpeg-9.0.2</LayerPeekFFmpegSourceFolder>
     <_LayerPeekFFmpegMacBuildScript>$(MSBuildThisFileDirectory)macos/build-ffmpeg.sh</_LayerPeekFFmpegMacBuildScript>
     <_LayerPeekFFmpegWindowsBuildScript>$(MSBuildThisFileDirectory)windows\build-ffmpeg.sh</_LayerPeekFFmpegWindowsBuildScript>
+    <_LayerPeekFFmpegLinuxBuildScript>$(MSBuildThisFileDirectory)linux/build-ffmpeg.sh</_LayerPeekFFmpegLinuxBuildScript>
 
     <!--
       The llvm-mingw release of the win-arm64 cross build (T-225, user decision 2026-11-12): the toolchain for Windows x64
@@ -64,20 +70,25 @@
     <!-- Top-level folder inside the zip. -->
     <LayerPeekLlvmMingwFolder>llvm-mingw-20261104-ucrt-x86_64</LayerPeekLlvmMingwFolder>
 
-    <!-- Which libraries this build provides ("windows", "macos" or none) and for which runtime identifier (see above). -->
+    <!-- Which libraries this build provides ("windows", "macos", "linux" or none) and for which runtime identifier (see above). -->
     <_LayerPeekFFmpegRequestedRid>$(LayerPeekAppRuntimeIdentifier)</_LayerPeekFFmpegRequestedRid>
     <_LayerPeekFFmpegRequestedRid Condition="'$(_LayerPeekFFmpegRequestedRid)' == ''">$(RuntimeIdentifier)</_LayerPeekFFmpegRequestedRid>
     <_LayerPeekFFmpegHostArchitecture>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)</_LayerPeekFFmpegHostArchitecture>
     <_LayerPeekFFmpegRid Condition="$([MSBuild]::IsOSPlatform('Windows')) and ('$(_LayerPeekFFmpegRequestedRid)' == 'win-x64' or '$(_LayerPeekFFmpegRequestedRid)' == 'win-arm64')">$(_LayerPeekFFmpegRequestedRid)</_LayerPeekFFmpegRid>
     <_LayerPeekFFmpegRid Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(_LayerPeekFFmpegRequestedRid)' == '' and '$(_LayerPeekFFmpegHostArchitecture)' == 'X64'">win-x64</_LayerPeekFFmpegRid>
     <_LayerPeekFFmpegRid Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(_LayerPeekFFmpegHostArchitecture)' == 'Arm64' and ('$(_LayerPeekFFmpegRequestedRid)' == '' or '$(_LayerPeekFFmpegRequestedRid)' == 'osx-arm64')">osx-arm64</_LayerPeekFFmpegRid>
+    <_LayerPeekFFmpegRid Condition="$([MSBuild]::IsOSPlatform('Linux')) and '$(_LayerPeekFFmpegHostArchitecture)' == 'X64' and ('$(_LayerPeekFFmpegRequestedRid)' == '' or '$(_LayerPeekFFmpegRequestedRid)' == 'linux-x64')">linux-x64</_LayerPeekFFmpegRid>
     <_LayerPeekFFmpegPlatform Condition="'$(_LayerPeekFFmpegRid)' == 'win-x64' or '$(_LayerPeekFFmpegRid)' == 'win-arm64'">windows</_LayerPeekFFmpegPlatform>
     <_LayerPeekFFmpegPlatform Condition="'$(_LayerPeekFFmpegRid)' == 'osx-arm64'">macos</_LayerPeekFFmpegPlatform>
+    <_LayerPeekFFmpegPlatform Condition="'$(_LayerPeekFFmpegRid)' == 'linux-x64'">linux</_LayerPeekFFmpegPlatform>
     <!-- A Windows ARM64 host without a runtime identifier: no libraries (LayerPeekFFmpegArm64HostNotice says why). -->
     <_LayerPeekFFmpegArm64HostWithoutRid Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(_LayerPeekFFmpegRequestedRid)' == '' and '$(_LayerPeekFFmpegHostArchitecture)' == 'Arm64'">true</_LayerPeekFFmpegArm64HostWithoutRid>
     <LayerPeekFFmpegEnabled Condition="'$(LayerPeekFFmpegEnabled)' == '' and '$(_LayerPeekFFmpegPlatform)' != ''">true</LayerPeekFFmpegEnabled>
     <LayerPeekFFmpegEnabled Condition="'$(_LayerPeekFFmpegPlatform)' == ''">false</LayerPeekFFmpegEnabled>
     <LayerPeekFFmpegCacheRoot Condition="'$(LayerPeekFFmpegCacheRoot)' == '' and '$(_LayerPeekFFmpegPlatform)' == 'macos'">$(HOME)/Library/Caches/LayerPeek.Build/ffmpeg/</LayerPeekFFmpegCacheRoot>
+    <!-- Linux: the XDG cache folder; an empty or relative XDG_CACHE_HOME counts as unset (XDG Base Directory). -->
+    <LayerPeekFFmpegCacheRoot Condition="'$(LayerPeekFFmpegCacheRoot)' == '' and '$(_LayerPeekFFmpegPlatform)' == 'linux' and $([System.String]::new('$(XDG_CACHE_HOME)').StartsWith('/'))">$(XDG_CACHE_HOME)/LayerPeek.Build/ffmpeg/</LayerPeekFFmpegCacheRoot>
+    <LayerPeekFFmpegCacheRoot Condition="'$(LayerPeekFFmpegCacheRoot)' == '' and '$(_LayerPeekFFmpegPlatform)' == 'linux'">$(HOME)/.cache/LayerPeek.Build/ffmpeg/</LayerPeekFFmpegCacheRoot>
     <LayerPeekFFmpegCacheRoot Condition="'$(LayerPeekFFmpegCacheRoot)' == ''">$(LOCALAPPDATA)\LayerPeek.Build\ffmpeg\</LayerPeekFFmpegCacheRoot>
     <!-- Separate property: a global property (/p:) cannot be reassigned. -->
     <_LayerPeekFFmpegCacheRoot>$([MSBuild]::EnsureTrailingSlash('$(LayerPeekFFmpegCacheRoot)'))</_LayerPeekFFmpegCacheRoot>
@@ -98,15 +109,22 @@
       change of the recipe builds into a new folder; win-arm64 also by the llvm-mingw release.
     -->
     <_LayerPeekFFmpegToolchainKey Condition="'$(_LayerPeekFFmpegRid)' == 'win-arm64'">|$(LayerPeekLlvmMingwSha256)</_LayerPeekFFmpegToolchainKey>
+    <!--
+      Linux (T-262): also by the distribution (/etc/os-release), so the libraries of a host with a newer glibc never share
+      a cache folder with those of the Ubuntu 24.04 build container (which also has its own cache volume); releases are
+      built in the container only.
+    -->
+    <_LayerPeekFFmpegToolchainKey Condition="'$(_LayerPeekFFmpegPlatform)' == 'linux' and Exists('/etc/os-release')">|$([System.IO.File]::ReadAllText('/etc/os-release'))</_LayerPeekFFmpegToolchainKey>
     <_LayerPeekFFmpegBuildScript Condition="'$(_LayerPeekFFmpegPlatform)' == 'windows'">$(_LayerPeekFFmpegWindowsBuildScript)</_LayerPeekFFmpegBuildScript>
     <_LayerPeekFFmpegBuildScript Condition="'$(_LayerPeekFFmpegPlatform)' == 'macos'">$(_LayerPeekFFmpegMacBuildScript)</_LayerPeekFFmpegBuildScript>
+    <_LayerPeekFFmpegBuildScript Condition="'$(_LayerPeekFFmpegPlatform)' == 'linux'">$(_LayerPeekFFmpegLinuxBuildScript)</_LayerPeekFFmpegBuildScript>
     <_LayerPeekFFmpegSeparator>\</_LayerPeekFFmpegSeparator>
-    <_LayerPeekFFmpegSeparator Condition="'$(_LayerPeekFFmpegPlatform)' == 'macos'">/</_LayerPeekFFmpegSeparator>
+    <_LayerPeekFFmpegSeparator Condition="'$(_LayerPeekFFmpegPlatform)' == 'macos' or '$(_LayerPeekFFmpegPlatform)' == 'linux'">/</_LayerPeekFFmpegSeparator>
     <LayerPeekFFmpegCacheDir Condition="'$(_LayerPeekFFmpegPlatform)' != ''">$(_LayerPeekFFmpegCacheRoot)$(_LayerPeekFFmpegRid)-$([MSBuild]::StableStringHash('$(LayerPeekFFmpegSourceSha256)|$([System.IO.File]::ReadAllText('$(_LayerPeekFFmpegBuildScript)'))$(_LayerPeekFFmpegToolchainKey)', 'Sha256'))$(_LayerPeekFFmpegSeparator)</LayerPeekFFmpegCacheDir>
     <_LayerPeekFFmpegMarker>$(LayerPeekFFmpegCacheDir)verified.sha256</_LayerPeekFFmpegMarker>
     <!-- Folder of the libraries inside the cache. -->
     <_LayerPeekFFmpegLibraryDir>$(LayerPeekFFmpegCacheDir)bin\</_LayerPeekFFmpegLibraryDir>
-    <_LayerPeekFFmpegLibraryDir Condition="'$(_LayerPeekFFmpegPlatform)' == 'macos'">$(LayerPeekFFmpegCacheDir)lib/</_LayerPeekFFmpegLibraryDir>
+    <_LayerPeekFFmpegLibraryDir Condition="'$(_LayerPeekFFmpegPlatform)' == 'macos' or '$(_LayerPeekFFmpegPlatform)' == 'linux'">$(LayerPeekFFmpegCacheDir)lib/</_LayerPeekFFmpegLibraryDir>
   </PropertyGroup>
 
   <!-- No swresample on either platform: nothing loads it. -->
@@ -119,6 +137,14 @@
   -->
   <ItemGroup Condition="'$(LayerPeekFFmpegEnabled)' == 'true' and '$(_LayerPeekFFmpegPlatform)' == 'macos'">
     <_LayerPeekFFmpegLibrary Include="libavformat.63.dylib;libavcodec.63.dylib;libavutil.61.dylib;libswscale.10.dylib" />
+  </ItemGroup>
+
+  <!--
+    Linux (T-262): the file names are the sonames (the libraries reference each other by them, found through their DT_RPATH
+    $ORIGIN). FFmpegRuntime maps the binding's names (avformat-63 ...) to them.
+  -->
+  <ItemGroup Condition="'$(LayerPeekFFmpegEnabled)' == 'true' and '$(_LayerPeekFFmpegPlatform)' == 'linux'">
+    <_LayerPeekFFmpegLibrary Include="libavformat.so.63;libavcodec.so.63;libavutil.so.61;libswscale.so.10" />
   </ItemGroup>
 
   <!-- A design-time build (IDE) builds nothing, so it lists the files only once they are in the cache. -->
@@ -160,10 +186,12 @@
       <_LayerPeekFFmpegComplete>false</_LayerPeekFFmpegComplete>
       <_LayerPeekFFmpegComplete Condition="'$(_LayerPeekFFmpegPlatform)' == 'windows' and Exists('$(_LayerPeekFFmpegMarker)') and Exists('$(LayerPeekFFmpegCacheDir)LICENSE.txt') and Exists('$(LayerPeekFFmpegCacheDir)bin\avformat-63.dll') and Exists('$(LayerPeekFFmpegCacheDir)bin\avcodec-63.dll') and Exists('$(LayerPeekFFmpegCacheDir)bin\avutil-61.dll') and Exists('$(LayerPeekFFmpegCacheDir)bin\swscale-10.dll')">true</_LayerPeekFFmpegComplete>
       <_LayerPeekFFmpegComplete Condition="'$(_LayerPeekFFmpegPlatform)' == 'macos' and Exists('$(_LayerPeekFFmpegMarker)') and Exists('$(LayerPeekFFmpegCacheDir)LICENSE.txt') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavformat.63.dylib') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavcodec.63.dylib') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavutil.61.dylib') and Exists('$(LayerPeekFFmpegCacheDir)lib/libswscale.10.dylib')">true</_LayerPeekFFmpegComplete>
+      <_LayerPeekFFmpegComplete Condition="'$(_LayerPeekFFmpegPlatform)' == 'linux' and Exists('$(_LayerPeekFFmpegMarker)') and Exists('$(LayerPeekFFmpegCacheDir)LICENSE.txt') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavformat.so.63') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavcodec.so.63') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavutil.so.61') and Exists('$(LayerPeekFFmpegCacheDir)lib/libswscale.so.10')">true</_LayerPeekFFmpegComplete>
     </PropertyGroup>
 
     <CallTarget Targets="_LayerPeekBuildFFmpegWindows" Condition="'$(_LayerPeekFFmpegComplete)' != 'true' and '$(_LayerPeekFFmpegPlatform)' == 'windows'" />
     <CallTarget Targets="_LayerPeekBuildFFmpegMac" Condition="'$(_LayerPeekFFmpegComplete)' != 'true' and '$(_LayerPeekFFmpegPlatform)' == 'macos'" />
+    <CallTarget Targets="_LayerPeekBuildFFmpegLinux" Condition="'$(_LayerPeekFFmpegComplete)' != 'true' and '$(_LayerPeekFFmpegPlatform)' == 'linux'" />
   </Target>
 
   <!--
@@ -422,6 +450,84 @@
     <PropertyGroup>
       <_LayerPeekFFmpegComplete>false</_LayerPeekFFmpegComplete>
       <_LayerPeekFFmpegComplete Condition="Exists('$(_LayerPeekFFmpegMarker)') and Exists('$(LayerPeekFFmpegCacheDir)LICENSE.txt') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavformat.63.dylib') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavcodec.63.dylib') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavutil.61.dylib') and Exists('$(LayerPeekFFmpegCacheDir)lib/libswscale.10.dylib')">true</_LayerPeekFFmpegComplete>
+    </PropertyGroup>
+    <Error Condition="'$(_LayerPeekFFmpegComplete)' != 'true'"
+           Text="The FFmpeg libraries built from source could not be moved into $(LayerPeekFFmpegCacheDir). $(_LayerPeekFFmpegHelp)" />
+
+    <RemoveDir Directories="$(_LayerPeekFFmpegWorkDir)" ContinueOnError="true" />
+  </Target>
+
+  <!--
+    Linux (T-262): the same steps as the macOS target above with clang, make and nasm of the system and
+    build/linux/build-ffmpeg.sh (same stale work folder cleanup, same handling of concurrent builds, with mv).
+  -->
+  <Target Name="_LayerPeekBuildFFmpegLinux">
+    <PropertyGroup>
+      <_LayerPeekFFmpegWorkDir>$(_LayerPeekFFmpegCacheRoot)tmp-$([System.DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))-$([System.Guid]::NewGuid().ToString('N'))/</_LayerPeekFFmpegWorkDir>
+      <_LayerPeekFFmpegArchive>$(_LayerPeekFFmpegWorkDir)$(LayerPeekFFmpegSourceFolder).tar.xz</_LayerPeekFFmpegArchive>
+      <_LayerPeekFFmpegStagingName>staged-cache</_LayerPeekFFmpegStagingName>
+      <_LayerPeekFFmpegStaging>$(_LayerPeekFFmpegWorkDir)$(_LayerPeekFFmpegStagingName)</_LayerPeekFFmpegStaging>
+      <_LayerPeekFFmpegFinal>$(LayerPeekFFmpegCacheDir.TrimEnd('/'))</_LayerPeekFFmpegFinal>
+      <!-- Work folders older than this belong to crashed builds (the build takes a minute, not hours). -->
+      <_LayerPeekFFmpegStaleBefore>$([System.DateTime]::UtcNow.AddHours(-2).ToString('yyyyMMddHHmmss'))</_LayerPeekFFmpegStaleBefore>
+      <_LayerPeekFFmpegToolsHelp>Ubuntu/Debian: sudo apt install clang make nasm diffutils xz-utils binutils; Arch/CachyOS: sudo pacman -S --needed clang make nasm diffutils xz binutils</_LayerPeekFFmpegToolsHelp>
+      <_LayerPeekFFmpegHelp>To fix it: if the pinned source release is no longer available, update LayerPeekFFmpegSourceUrl, LayerPeekFFmpegSourceSha256 and LayerPeekFFmpegSourceFolder in build/FFmpeg.targets to another official FFmpeg 9.0.x source tarball (the same library versions). A failing compile needs clang, make and nasm ($(_LayerPeekFFmpegToolsHelp)); the logs (configure.log, make.log) stay in the work folder named above (a later build removes it after two hours). Or set the property or environment variable LayerPeekFFmpegCacheRoot to a folder that already holds such a cache, or LayerPeekFFmpegEnabled=false to build without the camera libraries. See docs/prerequisites.md.</_LayerPeekFFmpegHelp>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_LayerPeekFFmpegWorkDirs Include="$([System.IO.Directory]::GetDirectories('$(_LayerPeekFFmpegCacheRoot)', 'tmp-*'))" Condition="Exists('$(_LayerPeekFFmpegCacheRoot)')" />
+      <_LayerPeekFFmpegWorkDirs>
+        <Stamp>0$([System.Text.RegularExpressions.Regex]::Match('%(Filename)', '(?&lt;=^tmp-)\d{14}').Value)</Stamp>
+      </_LayerPeekFFmpegWorkDirs>
+      <_LayerPeekFFmpegStaleDirs Include="@(_LayerPeekFFmpegWorkDirs)" Condition="'0%(Stamp)' &lt; '0$(_LayerPeekFFmpegStaleBefore)'" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_LayerPeekFFmpegStaleDirs)" ContinueOnError="true" />
+
+    <!-- The tools build-ffmpeg.sh needs: checked before anything is downloaded, with a dedicated error. -->
+    <Exec Command="/bin/sh -c 'for tool in clang make nasm tar xz cmp readelf; do command -v $tool &gt;/dev/null 2&gt;&amp;1 || { echo $tool; exit 1; }; done'"
+          IgnoreExitCode="true" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_LayerPeekFFmpegToolchainExitCode" />
+      <Output TaskParameter="ConsoleOutput" PropertyName="_LayerPeekFFmpegMissingTool" />
+    </Exec>
+    <Error Condition="'$(_LayerPeekFFmpegToolchainExitCode)' != '0'"
+           Text="$(_LayerPeekFFmpegMissingTool) is not installed. The first build on Linux compiles the FFmpeg camera libraries from source and needs clang, make, nasm, tar, xz, cmp and readelf. To fix it: $(_LayerPeekFFmpegToolsHelp), then build again. To build without the camera libraries instead: dotnet build -p:LayerPeekFFmpegEnabled=false (the camera then does not work and the FFmpeg tests are skipped). See docs/prerequisites.md." />
+
+    <Message Importance="high" Text="Building FFmpeg from source (LGPL, ~12 MB download, about a minute, once) into $(LayerPeekFFmpegCacheDir) ..." />
+    <DownloadFile SourceUrl="$(LayerPeekFFmpegSourceUrl)" DestinationFolder="$(_LayerPeekFFmpegWorkDir)" DestinationFileName="$(LayerPeekFFmpegSourceFolder).tar.xz" Retries="3" RetryDelayMilliseconds="2000" ContinueOnError="true" />
+    <Error Condition="!Exists('$(_LayerPeekFFmpegArchive)')"
+           Text="Downloading the FFmpeg source from $(LayerPeekFFmpegSourceUrl) failed (see the message above: offline, or the release was removed). $(_LayerPeekFFmpegHelp)" />
+
+    <GetFileHash Files="$(_LayerPeekFFmpegArchive)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Hash" PropertyName="_LayerPeekFFmpegActualSha256" />
+    </GetFileHash>
+    <Error Condition="'$(_LayerPeekFFmpegActualSha256)' != '$(LayerPeekFFmpegSourceSha256)'"
+           Text="FFmpeg source SHA256 mismatch: expected $(LayerPeekFFmpegSourceSha256), got $(_LayerPeekFFmpegActualSha256). The download was discarded. $(_LayerPeekFFmpegHelp)" />
+
+    <!-- The script writes <staging>/lib/*.so.*, LICENSE.txt and BUILD.txt; its compiler output goes to logs. -->
+    <Exec Command="/bin/bash &quot;$(_LayerPeekFFmpegLinuxBuildScript)&quot; &quot;$(_LayerPeekFFmpegArchive)&quot; &quot;$(LayerPeekFFmpegSourceFolder)&quot; &quot;$(_LayerPeekFFmpegWorkDir)build&quot; &quot;$(_LayerPeekFFmpegStaging)&quot;"
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="high" StandardErrorImportance="high">
+      <Output TaskParameter="ExitCode" PropertyName="_LayerPeekFFmpegBuildExitCode" />
+    </Exec>
+    <Error Condition="'$(_LayerPeekFFmpegBuildExitCode)' != '0'"
+           Text="Building FFmpeg from source failed (exit code $(_LayerPeekFFmpegBuildExitCode), see the messages above; work folder $(_LayerPeekFFmpegWorkDir)). $(_LayerPeekFFmpegHelp)" />
+    <WriteLinesToFile File="$(_LayerPeekFFmpegStaging)/verified.sha256" Lines="$(LayerPeekFFmpegSourceSha256)" Overwrite="true" />
+
+    <PropertyGroup>
+      <_LayerPeekFFmpegComplete>false</_LayerPeekFFmpegComplete>
+      <_LayerPeekFFmpegComplete Condition="Exists('$(_LayerPeekFFmpegMarker)') and Exists('$(LayerPeekFFmpegCacheDir)LICENSE.txt') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavformat.so.63') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavcodec.so.63') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavutil.so.61') and Exists('$(LayerPeekFFmpegCacheDir)lib/libswscale.so.10')">true</_LayerPeekFFmpegComplete>
+    </PropertyGroup>
+    <!-- Renames only, as on Windows: mv also nests the source inside an existing target folder. -->
+    <Exec Command="mv &quot;$(_LayerPeekFFmpegFinal)&quot; &quot;$(_LayerPeekFFmpegWorkDir)replaced&quot;"
+          Condition="'$(_LayerPeekFFmpegComplete)' != 'true' and Exists('$(_LayerPeekFFmpegFinal)')"
+          IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+    <Exec Command="mv &quot;$(_LayerPeekFFmpegStaging)&quot; &quot;$(_LayerPeekFFmpegFinal)&quot;"
+          Condition="'$(_LayerPeekFFmpegComplete)' != 'true'"
+          IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+    <RemoveDir Directories="$(_LayerPeekFFmpegFinal)/$(_LayerPeekFFmpegStagingName)" Condition="Exists('$(_LayerPeekFFmpegFinal)/$(_LayerPeekFFmpegStagingName)')" ContinueOnError="true" />
+
+    <PropertyGroup>
+      <_LayerPeekFFmpegComplete>false</_LayerPeekFFmpegComplete>
+      <_LayerPeekFFmpegComplete Condition="Exists('$(_LayerPeekFFmpegMarker)') and Exists('$(LayerPeekFFmpegCacheDir)LICENSE.txt') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavformat.so.63') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavcodec.so.63') and Exists('$(LayerPeekFFmpegCacheDir)lib/libavutil.so.61') and Exists('$(LayerPeekFFmpegCacheDir)lib/libswscale.so.10')">true</_LayerPeekFFmpegComplete>
     </PropertyGroup>
     <Error Condition="'$(_LayerPeekFFmpegComplete)' != 'true'"
            Text="The FFmpeg libraries built from source could not be moved into $(LayerPeekFFmpegCacheDir). $(_LayerPeekFFmpegHelp)" />

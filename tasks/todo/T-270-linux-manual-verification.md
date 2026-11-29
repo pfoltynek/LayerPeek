@@ -168,6 +168,11 @@ Ověřeno v T-259 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací
 - [ ] **T-261** (vypnutý displej, vzdálená relace): vypnutí displeje bez zamčení (úspora energie) stream nepozastaví
       (přijaté omezení); připojení přes VNC / RDP (KDE `krdpserver`, GNOME Remote Desktop) – zapsat, co hlásí `LockedHint`
       a `Active` a zda stream běží.
+- [ ] **T-262** (krit. „Okno kamery, náhled v Nastavení, snímek, nahrávání, dashcam a timelapse fungují na Linuxu proti
+      simulátoru“; okno kamery, nahrávání, timelapse a přehrání ověřené 2026-11-29 na M5 KDE Wayland): na M1–M5 (GNOME i
+      KDE) Nastavení → Kamera → „Otestovat kameru“ ukáže snímek 1280 × 720; „Exportovat timelapse do JPEG…“ zapíše
+      snímky do zvolené složky; okno kamery a malý náhled s obrazem na obou backendech; zátěž CPU při jednom otevřeném
+      okně kamery zapsat (softwarové dekódování, T-263 přidá hardware).
 
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
