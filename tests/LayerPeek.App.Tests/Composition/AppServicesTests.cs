@@ -173,8 +173,19 @@ public sealed class AppServicesTests
         // would open none, T-020) notifications are silently not sent and the settings window gets no OS switch.
         await using ServiceProvider services = AppServices.Create(loggerFactory: null, windows: false);
 
-        Assert.Same(NullNotificationService.Instance, services.GetRequiredService<INotificationService>());
-        Assert.Null(services.GetRequiredService<SystemNotificationSettingsOption>().Settings);
+        if (OperatingSystem.IsLinux())
+        {
+            // T-259: the notification server of the desktop; resolving connects to nothing (the first notification does).
+            UserNotificationService linux = Assert.IsType<UserNotificationService>(services.GetRequiredService<INotificationService>());
+            Assert.IsType<LinuxNotificationCenter>(linux.Center);
+            Assert.IsType<LinuxNotificationSettings>(services.GetRequiredService<SystemNotificationSettingsOption>().Settings);
+        }
+        else
+        {
+            Assert.Same(NullNotificationService.Instance, services.GetRequiredService<INotificationService>());
+            Assert.Null(services.GetRequiredService<SystemNotificationSettingsOption>().Settings);
+        }
+
         AssertNotificationPipeline(services);
     }
 

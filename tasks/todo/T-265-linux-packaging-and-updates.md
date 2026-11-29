@@ -85,6 +85,10 @@ nabídky aplikací Velopack nedělá.
 > `LayerPeek` (`WaylandPlatformOptions.AppId` se nenastavuje), třída okna na X11 stejná; soubor `.desktop` se má jmenovat
 > `LayerPeek.desktop` (případně `StartupWMClass=LayerPeek`), aby okna dostala ikonu aplikace a panel je přiřadil.
 
+> **Poznámka z T-259 (2026-11-29):** notifikace posílají hint `desktop-entry` = `LayerPeek` a prázdnou `app_icon`; server
+> si ikonu bere z `LayerPeek.desktop` (pole `Icon=`), takže instalace musí ikonu nainstalovat do tématu ikon (hicolor)
+> pod jménem z desktopového souboru – do té doby jsou notifikace bez ikony aplikace.
+
 ## Otevřené otázky
 - (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 

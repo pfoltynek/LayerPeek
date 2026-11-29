@@ -50,6 +50,11 @@ sloučením do `develop`** ověřit, že port nic nerozbil na macOS (`osx-arm64`
       `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class "*AppServicesTests" --filter-class
       "*LinuxSecretStoreTests" --filter-class "*SecretServiceCryptoTests"` projde; v Nastavení se pod heslem ukazuje dosavadní
       nápověda (ne text o klíčence) a heslo se uloží do Keychainu jako dosud.
+- [ ] **T-259** (`IUserNotificationCenter` má nově vlastnost `System` s výchozí hodnotou macOS; `UserNotificationService`
+      rozlišuje hlášky podle ní): na macOS `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class
+      "*UserNotificationServiceTests" --filter-class "*MacNotification*" --filter-class "*AppServicesTests"` projde
+      a E2E test notifikací (`MacNotificationsE2ETests`) vidí v logu dosavadní „… are allowed in macOS.“ a „was handed to
+      macOS“; notifikace na Macu se chovají jako dosud.
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Macu (commit větve zapsaný v poznámkách)

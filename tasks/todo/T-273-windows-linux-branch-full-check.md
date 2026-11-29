@@ -52,6 +52,9 @@ sloučením do `develop`** ověřit, že port nic nerozbil na Windows (`win-x64`
       Windows `dotnet test --project tests/LayerPeek.App.Tests -- --filter-class "*AppServicesTests" --filter-class
       "*LinuxSecretStoreTests" --filter-class "*SecretServiceCryptoTests"` projde; v Nastavení se pod heslem ukazuje
       dosavadní nápověda a heslo se uloží do Credential Manageru jako dosud.
+- [ ] **T-259** (sdílené `AppServicesTests` a `UserNotificationService`): na Windows `dotnet test --project
+      tests/LayerPeek.App.Tests -- --filter-class "*AppServicesTests" --filter-class "*LinuxNotificationCenterTests"`
+      projde; toasty se chovají jako dosud.
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Windows x64 (commit větve zapsaný v poznámkách)

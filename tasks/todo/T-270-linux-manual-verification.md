@@ -114,6 +114,25 @@ relace; bez služby (sběrnice bez služeb) režim jen v paměti.
       funguje do ukončení aplikace, po restartu se zadá znovu; na disku nic (`grep -r <heslo> ~/.config ~/.local` nic
       nenajde).
 
+### Z T-259 (notifikace, 2026-11-29)
+Ověřeno v T-259 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací Plasmy (schopnosti `actions`,
+`body-markup`, `body-images`, `persistence` …), notifikace „tisk zahájen“ ze simulátoru zobrazená.
+- [ ] **T-259** (krit. „Notifikace všech typů se na prostředích matice z T-270 zobrazí s textem v jazyce aplikace“): na
+      M1–M5 (GNOME i KDE) s jazykem aplikace čeština a angličtina: zahájení, dokončení, pauza, chyba, vychladnutí
+      (simulátor `--speed 60 --print-minutes 1`), testovací notifikace z Nastavení (T-101), nová verze, selhání nahrávání,
+      poplach detekce; zvuk podle volby Zvuk (KDE a GNOME přehrávají `message-new-instant` jen se zvukovým tématem).
+- [ ] **T-259** (krit. „Klik na notifikaci otevře web tiskárny; tlačítko ‚Falešný poplach‘ …“): klik na notifikaci
+      tiskárny otevře její web (přes proxy); klik na testovací notifikaci otevře Nastavení na záložce Obecné; u poplachu
+      tlačítko „Falešný poplach“ zaznamená falešný poplach. Na serveru bez `actions` (např. `notify-osd`, `dunst` s vypnutými
+      akcemi) se notifikace zobrazí bez tlačítka. Klik na notifikaci po ukončení aplikace nic neotevře (zapsat, co server
+      ukáže).
+- [ ] **T-259** (krit. „Obrázek poplachu se zobrazí, kde to server podporuje“): poplach detekce se snímkem z kamery
+      (vyžaduje kameru T-262) – obrázek v notifikaci na KDE i GNOME; ve složce `~/.cache/LayerPeek/notification-images`
+      zůstávají jen poslední snímky (`AlarmNotificationImages`).
+- [ ] **T-259** (bez serveru): sezení bez serveru notifikací (minimální WM bez `dunst` / `mako`) → v logu jediná řádka
+      `No notification server (org.freedesktop.Notifications) …`, aplikace běží dál, testovací notifikace v Nastavení
+      hlásí neúspěch, varování „vypnuté“ se nezobrazí.
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

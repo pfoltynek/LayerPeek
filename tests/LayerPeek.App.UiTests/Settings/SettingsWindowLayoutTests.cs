@@ -1251,6 +1251,27 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         });
 
+    /// <summary>
+    /// T-259 (user decision 2026-11-28): on Linux the desktop has no switch the app could read, so the General tab never shows
+    /// the warning "notifications are turned off" nor the button to the system settings; the test notification is there.
+    /// </summary>
+    [Fact]
+    public Task LinuxNeverWarnsThatNotificationsAreTurnedOff() =>
+        session.RunAsync(async scope =>
+        {
+            LayerPeek.App.Tests.Notifications.FakeUserNotificationCenter center = new("LayerPeek") { System = LayerPeek.App.Notifications.NotificationSystem.Freedesktop, Allowed = false };
+            LayerPeek.App.Platform.Linux.LinuxNotificationSettings linux = new(center, static () => System.Globalization.CultureInfo.InvariantCulture, new LayerPeek.App.Tests.Tray.ListLogger<LayerPeek.App.Platform.Linux.LinuxNotificationSettings>());
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")), notificationSettings: linux);
+            ui.Click("SettingsTabGeneral");
+            await ui.ViewModel.RefreshNotificationPermissionAsync();
+            ui.Window.Settle();
+
+            Assert.False(ui.ViewModel.ShowsNotificationWarning);
+            Assert.False(ui.Find<TextBlock>("SettingsNotificationsTurnedOff").IsEffectivelyVisible);
+            Assert.False(ui.Find<Button>("SettingsOpenNotificationSettings").IsEffectivelyVisible);
+            Assert.True(ui.Find<Button>("SettingsTestNotification").IsEffectivelyVisible);
+        });
+
     /// <summary>The most the General tab may scroll at the designed size with the X11 row (T-256): about the height of the row.</summary>
     private const double MaxX11Overflow = 40;
 
