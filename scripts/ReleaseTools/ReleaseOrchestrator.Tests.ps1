@@ -413,6 +413,8 @@ Describe 'CHANGELOG.md release date (pure)' {
         $text = (Read-ReleaseTextFile (Join-Path $script:RepoRoot 'CHANGELOG.md')).Text
         $tags = @(& git -C $script:RepoRoot tag --list 'v*')
         if ($tags -contains "v$version") { Set-ItResult -Skipped -Because "v$version is already released" ; return }
+        # A clone without the release tags (e.g. a fork): the dated section of the version says it is released too.
+        if ($text -match "(?m)^## \[$([regex]::Escape($version))\] - \d{4}-\d{2}-\d{2}") { Set-ItResult -Skipped -Because "$version is already released (dated in CHANGELOG.md)" ; return }
         $path = Join-Path $script:TempRoot 'cl-real.md'
         [System.IO.File]::WriteAllText($path, (ConvertTo-ReleaseChangelog -Text $text -Version $version -Date '2026-11-02').Text)
         Get-ChangelogSection -Path $path -Version $version | Should -Not -BeNullOrEmpty
@@ -809,7 +811,8 @@ Describe 'Plan and resume detection (pure)' {
     }
 }
 
-Describe 'Gitflow steps and resume detection (throw-away repositories)' {
+# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+Describe 'Gitflow steps and resume detection (throw-away repositories)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'gf'
         $script:R = New-ReleaseTestRepository -Name 'gf'
@@ -1041,7 +1044,8 @@ Describe 'Gitflow steps and resume detection (throw-away repositories)' {
     }
 }
 
-Describe 'scripts/release.ps1 (throw-away clone)' {
+# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+Describe 'scripts/release.ps1 (throw-away clone)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'rs'
         # A fake GitHub: the draft is created right after the tag push (T-200).
@@ -1191,7 +1195,8 @@ Describe 'scripts/release.ps1 (throw-away clone)' {
     }
 }
 
-Describe 'Existing release branch and the check before the tag (throw-away repositories)' {
+# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+Describe 'Existing release branch and the check before the tag (throw-away repositories)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'rb'
         $script:B = New-ReleaseTestRepository -Name 'rb'
@@ -1287,7 +1292,8 @@ Describe 'Existing release branch and the check before the tag (throw-away repos
     }
 }
 
-Describe 'scripts/release.ps1 end to end (stand-in build, fake GitHub)' {
+# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+Describe 'scripts/release.ps1 end to end (stand-in build, fake GitHub)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'ok'
         $script:GhState = Join-Path $script:TempRoot 'gh-state'
@@ -1374,7 +1380,8 @@ exit 0
     }
 }
 
-Describe 'scripts/release.ps1 on two machines, either OS first (stand-in builds, fake GitHub, T-200)' {
+# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+Describe 'scripts/release.ps1 on two machines, either OS first (stand-in builds, fake GitHub, T-200)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'machines'
         # A stand-in build of the OS that Get-HostOs reports (LAYERPEEK_RELEASE_TEST_HOST_OS plays the other machine):
@@ -1596,7 +1603,8 @@ exit 0
     }
 }
 
-Describe 'release-upload.ps1 and release-publish.ps1 with immutable releases (stand-in builds, fake GitHub, T-200)' {
+# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+Describe 'release-upload.ps1 and release-publish.ps1 with immutable releases (stand-in builds, fake GitHub, T-200)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'two'
         $script:TwoState = Join-Path $script:TempRoot 'gh-state-two'

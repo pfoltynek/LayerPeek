@@ -178,6 +178,13 @@ Ověřeno v T-259 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací
       aplikace stejným postupem (bez okna, normální okno, malý náhled; 15 s zahřátí, 30 s měření, `/proc/<pid>/stat`
       a `smaps_rollup`) a zapsat k tabulce; na stroji s Intel nebo NVIDIA GPU a na slabším procesoru zapsat aspoň CPU
       okna kamery 720p a výstup `vainfo` (podklad, pokud se o VA-API bude rozhodovat znovu).
+- [ ] **T-264** (krit. „Publikovaná binárka nastartuje na Ubuntu 24.04 i na Arch/CachyOS, smoke test projde“; CachyOS
+      ověřen 2026-11-29: `release-build.ps1 -SkipFeedSignature` + ruční běh s tray, Nastavením, Diagnostikou a oknem kamery;
+      Ubuntu 24.04 přesunuto sem rozhodnutím uživatele 2026-11-29, VM z T-272): publish složku
+      `artifacts/release/<verze>/publish/linux-x64` z kontejneru zkopírovat na M1 (Ubuntu 24.04, glibc 2.39) a M2–M4,
+      spustit `pwsh scripts/aot-smoke.ps1 -PublishDir <složka>` (nebo `./LayerPeek` ručně): aplikace běží, ikona v panelu,
+      Nastavení, Diagnostika a okno kamery proti simulátoru se otevřou; v logu žádné `WRN`/`ERR` o nenačtené knihovně;
+      zapsat chybějící systémové knihovny (podklad pro závislosti AppImage, T-265).
 
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol

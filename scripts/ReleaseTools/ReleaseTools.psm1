@@ -22,11 +22,18 @@ $ErrorActionPreference = 'Stop'
 # check on an ARM64 device, which T-227 does afterwards; 1.0.0 itself was released from its tag without win-arm64).
 # While every default RID is uploadable, a build for the upload needs no -Runtime (Get-ReleaseBuildRuntimeArguments
 # returns nothing).
+# Linux (linux-x64, T-264): built on Linux in the build container (Ubuntu 24.04, glibc 2.39, build/linux/container.sh) and
+# smoke-tested on the host; not uploadable until its packaging (AppImage), update feed and upload exist (T-265), and the
+# first Linux release comes only after the whole Linux breakdown (user decision 2026-11-28).
 $script:ReleaseRuntimes = [ordered]@{
     'win-x64'   = [pscustomobject]@{ Os = 'windows'; Default = $true; Uploadable = $true; BlockedReason = $null }
     'win-arm64' = [pscustomobject]@{ Os = 'windows'; Default = $true; Uploadable = $true; BlockedReason = $null }
     'osx-arm64' = [pscustomobject]@{ Os = 'macos'; Default = $true; Uploadable = $true; BlockedReason = $null }
+    'linux-x64' = [pscustomobject]@{ Os = 'linux'; Default = $true; Uploadable = $false; BlockedReason = 'Linux is not released yet: its packaging (AppImage), update feed and upload come with T-265' }
 }
+
+# The newest glibc a Linux publish may need (T-264, user decision 2026-11-28: Ubuntu 24.04 is the oldest supported Linux).
+$script:LinuxGlibcMaximum = [version] '2.39'
 
 # Name of the build marker written next to dist/ by the build script and checked by the upload script.
 $script:BuildInfoFileName = 'build-info.json'
@@ -39,7 +46,8 @@ function Get-ReleaseRuntimeConfig {
 function Get-HostOs {
     <#
     .SYNOPSIS
-        'windows' or 'macos'; throws on other operating systems.
+        'windows', 'macos' or 'linux' (T-264: Linux builds linux-x64 but releases nothing yet, Assert-ReleaseHostOs);
+        throws on other operating systems.
     .NOTES
         Test-only (T-200): LAYERPEEK_RELEASE_TEST_HOST_OS=windows|macos plays the other machine of a release on two
         machines, but only while this module lies inside LAYERPEEK_PESTER_TESTS_TEMP (the Pester tests copy the scripts
@@ -49,7 +57,20 @@ function Get-HostOs {
     if ($override -and $override -cin 'windows', 'macos' -and (Test-ReleaseTestPath $PSScriptRoot)) { return $override }
     if ($IsWindows) { return 'windows' }
     if ($IsMacOS) { return 'macos' }
-    throw 'Releases are built only on Windows or macOS.'
+    if ($IsLinux) { return 'linux' }
+    throw 'Releases are built only on Windows, macOS or Linux.'
+}
+
+function Assert-ReleaseHostOs {
+    <#
+    .SYNOPSIS
+        Throws on Linux: the scripts that release (release.ps1, release-upload.ps1, release-publish.ps1, release-winget.ps1)
+        run on Windows and macOS only until the Linux release exists (T-265); release-build.ps1 builds linux-x64 there.
+    #>
+    param([Parameter(Mandatory)] [string] $HostOs, [Parameter(Mandatory)] [string] $Script)
+    if ($HostOs -eq 'linux') {
+        throw "$Script runs on Windows and macOS only: Linux is not released yet (its packaging, update feed and upload come with T-265). On Linux, pwsh scripts/release-build.ps1 -SkipFeedSignature builds and checks linux-x64."
+    }
 }
 
 function Get-HostArchitecture {
@@ -110,7 +131,7 @@ function Invoke-Pwsh {
 }
 
 function Get-RuntimeOs {
-    <# .SYNOPSIS Operating system of a configured RID ('windows' / 'macos'). #>
+    <# .SYNOPSIS Operating system of a configured RID ('windows' / 'macos' / 'linux'). #>
     param([Parameter(Mandatory)] [string] $Runtime, $Config = $script:ReleaseRuntimes)
     if (-not $Config.Contains($Runtime)) { throw "Unknown runtime '$Runtime'. Released runtimes: $($Config.Keys -join ', ')." }
     $Config[$Runtime].Os
@@ -179,19 +200,20 @@ function Get-ReleaseBuildRuntimeArguments {
 function Get-HostRuntime {
     <#
     .SYNOPSIS
-        The RID of this machine (or of the given OS and architecture): win-x64, win-arm64, osx-arm64 or osx-x64. The tools
-        and tests that publish or install the app use it, so that they also run on a Windows ARM64 device (T-226, T-227).
+        The RID of this machine (or of the given OS and architecture): win-x64, win-arm64, osx-arm64, osx-x64, linux-x64
+        or linux-arm64. The tools and tests that publish or install the app use it, so that they also run on a Windows
+        ARM64 device (T-226, T-227).
     #>
     param([string] $HostOs = (Get-HostOs), [string] $HostArchitecture = (Get-HostArchitecture))
-    $prefix = @{ windows = 'win'; macos = 'osx' }[$HostOs]
-    if (-not $prefix -or $HostArchitecture -notin 'x64', 'arm64') { throw "No runtime for $HostOs $HostArchitecture (only x64 and arm64 on Windows and macOS)." }
+    $prefix = @{ windows = 'win'; macos = 'osx'; linux = 'linux' }[$HostOs]
+    if (-not $prefix -or $HostArchitecture -notin 'x64', 'arm64') { throw "No runtime for $HostOs $HostArchitecture (only x64 and arm64 on Windows, macOS and Linux)." }
     "$prefix-$HostArchitecture"
 }
 
 function Test-RuntimeRunnable {
     <# .SYNOPSIS True when a RID matches this machine's OS and architecture, i.e. its AOT binary can be smoke-tested here. #>
     param([Parameter(Mandatory)] [string] $Runtime, [Parameter(Mandatory)] [string] $HostOs, [Parameter(Mandatory)] [string] $HostArchitecture)
-    $prefix = if ($HostOs -eq 'windows') { 'win' } else { 'osx' }
+    $prefix = @{ windows = 'win'; macos = 'osx'; linux = 'linux' }[$HostOs]
     $Runtime -eq "$prefix-$HostArchitecture"
 }
 
@@ -2960,8 +2982,9 @@ function Get-NativeToolchainProblems {
     <#
     .SYNOPSIS
         Checks the Native AOT toolchain of the requested RIDs before a long build (docs/prerequisites.md): Xcode Command
-        Line Tools on macOS, the MSVC component of every Windows RID (Get-MsvcToolchainComponent). Returns problem
-        messages. Reads only (xcrun, vswhere).
+        Line Tools on macOS, the MSVC component of every Windows RID (Get-MsvcToolchainComponent), on Linux Podman or
+        Docker for the build container (T-264: clang and the rest are in the image). Returns problem messages. Reads only
+        (xcrun, vswhere, PATH).
     .PARAMETER VswherePath
         vswhere to ask; default the one of the Visual Studio Installer. The tests pass a stand-in script.
     #>
@@ -2974,6 +2997,12 @@ function Get-NativeToolchainProblems {
             $found = $LASTEXITCODE -eq 0
         }
         if (-not $found) { $problems.Add('Xcode Command Line Tools are missing (xcode-select --install). See docs/prerequisites.md.') }
+        return $problems.ToArray()
+    }
+    if ($HostOs -eq 'linux') {
+        if (-not (Get-LinuxContainerEngine)) {
+            $problems.Add('Neither Podman nor Docker is installed: the Linux release is built in the build container (build/linux/container.sh). See docs/prerequisites.md, section Linux.')
+        }
         return $problems.ToArray()
     }
     $vswhere = if ($VswherePath) { $VswherePath } else { Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio' 'Installer' 'vswhere.exe' }
@@ -4249,6 +4278,92 @@ function Get-SmokeNativeLoadErrors {
     @($Lines | Where-Object { $_ -match $pattern })
 }
 
+function Get-LinuxContainerEngine {
+    <#
+    .SYNOPSIS
+        The engine build/linux/container.sh uses (T-253): LAYERPEEK_CONTAINER_ENGINE when set, else podman, else docker;
+        $null when none is installed.
+    #>
+    $engine = $env:LAYERPEEK_CONTAINER_ENGINE
+    if ($engine) { return $engine }
+    foreach ($name in 'podman', 'docker') { if (Get-Command $name -CommandType Application -ErrorAction SilentlyContinue) { return $name } }
+    $null
+}
+
+function Get-LinuxContainerBuildCommands {
+    <#
+    .SYNOPSIS
+        Pure (T-264, user decision 2026-11-28: Linux release builds run in the build container): the commands of
+        release-build.ps1 on Linux, each the arguments of build/linux/container.sh (paths relative to the repository, which
+        is /work in the container): build and test of the solution in Release, and the Native AOT publish of each RID into
+        artifacts/release/<version>/publish/<rid>, exported back into the working copy (--export). The publish folder of
+        the container is deleted first, so that no file of an earlier build stays in it.
+    #>
+    param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [string[]] $Runtimes)
+    $commands = [System.Collections.Generic.List[object]]::new()
+    $commands.Add([pscustomobject]@{ Description = 'dotnet build (Release, build container)'; Arguments = @('dotnet', 'build', 'LayerPeek.slnx', '-c', 'Release', '-warnaserror') })
+    $commands.Add([pscustomobject]@{ Description = 'dotnet test (Release, build container)'; Arguments = @('dotnet', 'test', '--solution', 'LayerPeek.slnx', '-c', 'Release', '--no-build') })
+    foreach ($rid in $Runtimes) {
+        $folder = "artifacts/release/$Version/publish/$rid"
+        $commands.Add([pscustomobject]@{
+                Description = "dotnet publish $rid (Native AOT, build container)"
+                Runtime     = $rid
+                Arguments   = @('--export', $folder, '--', 'bash', '-c', "rm -rf '$folder' && dotnet publish src/LayerPeek.App/LayerPeek.App.csproj -c Release -r $rid -o '$folder' -warnaserror")
+            })
+    }
+    $commands.ToArray()
+}
+
+function Get-GlibcSymbolVersions {
+    <#
+    .SYNOPSIS
+        Pure: the glibc versions a file needs, from the output of objdump -T (its dynamic symbols, e.g.
+        '0000000000000000      DF *UND*  0000000000000000 (GLIBC_2.34) pthread_create'), as sorted distinct [version]s.
+        Only the references to glibc (*UND*) count; the versions a library defines itself (GLIBC_PRIVATE, GLIBC_2.2.5 of
+        libc itself) are not needed from the system.
+    #>
+    param([AllowEmptyCollection()] [string[]] $ObjdumpLines)
+    $versions = foreach ($line in $ObjdumpLines) {
+        if ($line -match '\*UND\*.*\(GLIBC_(\d+(?:\.\d+)+)\)') { [version] $Matches[1] }
+    }
+    @($versions | Sort-Object -Unique)
+}
+
+function Get-GlibcRequirementProblems {
+    <#
+    .SYNOPSIS
+        T-264: the files of a Linux publish folder (the executable and every .so) that need a glibc newer than Maximum
+        (default 2.39, Ubuntu 24.04, the oldest supported Linux); one message per file, none when all of them run there.
+        Also returns the newest version needed overall (Newest). Reads the files with objdump -T (binutils).
+    .PARAMETER Objdump
+        The objdump to run; the tests pass a stand-in script.
+    #>
+    param(
+        [Parameter(Mandatory)] [string] $Directory,
+        [version] $Maximum = $script:LinuxGlibcMaximum,
+        [string] $Objdump = 'objdump'
+    )
+    $problems = [System.Collections.Generic.List[string]]::new()
+    $newest = [version] '0.0'
+    $files = @(Get-ChildItem -LiteralPath $Directory -File -Force | Where-Object { $_.Name -ceq 'LayerPeek' -or $_.Name -match '\.so(\.\d+)*$' } | Sort-Object Name)
+    if ($files.Count -eq 0) { $problems.Add("No executable and no shared library in $Directory.") }
+    foreach ($file in $files) {
+        $lines = @(& $Objdump -T $file.FullName 2>&1)
+        if ($LASTEXITCODE -ne 0) {
+            $problems.Add("$Objdump -T $($file.Name) failed with exit code $($LASTEXITCODE): $($lines -join ' ')")
+            continue
+        }
+        $versions = @(Get-GlibcSymbolVersions -ObjdumpLines ([string[]] $lines))
+        if ($versions.Count -eq 0) { continue }
+        $needed = $versions[-1]
+        if ($needed -gt $newest) { $newest = $needed }
+        if ($needed -gt $Maximum) {
+            $problems.Add("$($file.Name) needs glibc $needed, newer than $Maximum (Ubuntu 24.04): build it in the build container (build/linux/container.sh).")
+        }
+    }
+    [pscustomobject]@{ Problems = $problems.ToArray(); Newest = $newest; Files = $files.Count }
+}
+
 function Get-SmokeProfile {
     <#
     .SYNOPSIS
@@ -4303,8 +4418,25 @@ function Get-SmokeProfile {
         $preferences = $null
         $defaults = $null
     }
+    elseif ($IsLinux) {
+        # T-264: the XDG base directories of the app (AppDataPaths, T-254): data, state (logs), settings and cache, each
+        # from its variable when that is absolute, else the default under the home folder.
+        $userHome = [Environment]::GetFolderPath('UserProfile')
+        $base = {
+            param($Variable, [string[]] $Default)
+            $value = [Environment]::GetEnvironmentVariable($Variable)
+            if ($value -and [System.IO.Path]::IsPathFullyQualified($value)) { $value } else { Join-Path $userHome @Default }
+        }
+        $folders = @(
+            (Join-Path (& $base 'XDG_DATA_HOME' '.local', 'share') 'LayerPeek'),
+            (Join-Path (& $base 'XDG_STATE_HOME' '.local', 'state') 'LayerPeek'),
+            (Join-Path (& $base 'XDG_CONFIG_HOME' '.config') 'LayerPeek'),
+            (Join-Path (& $base 'XDG_CACHE_HOME' '.cache') 'LayerPeek'))
+        $preferences = $null
+        $defaults = $null
+    }
     else {
-        throw 'The AOT smoke check runs on Windows and macOS only.'
+        throw 'The AOT smoke check runs on Windows, macOS and Linux only.'
     }
     $prefs = if ($preferences) { @($domains | ForEach-Object { [pscustomobject]@{ Domain = $_; Path = Join-Path $preferences "$_.plist" } }) } else { @() }
     [pscustomobject]@{ Folders = $folders; Preferences = $prefs; Defaults = $defaults; Journal = "$($folders[0]).aot-smoke-journal.json" }

@@ -4,7 +4,7 @@ Aplikace se publikuje jako **Native AOT** – výsledkem je jeden nativní spust
 
 > **Důležité:**
 > - Pro běžný vývoj (`dotnet build`, `dotnet run`, `dotnet test`, ladění F5 ve VS Code) stačí .NET SDK. Nativní toolchain je potřeba **jen pro `dotnet publish`** s AOT. **Výjimka: první `dotnet build` přeloží knihovny FFmpeg ze zdrojů, takže potřebuje toolchain platformy: na Windows MSYS2 s MinGW-w64 (T-202, `winget install MSYS2.MSYS2` a balíčky `make diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm`), na macOS Xcode Command Line Tools (T-026, `xcode-select --install`).** Bez něj build hned na začátku (nic nestahuje) skončí chybou s návodem (`MSYS2 with MinGW-w64 is not installed in C:\msys64 …` / `The Xcode Command Line Tools are not installed (or not selected). …`). Další buildy používají cache a toolchain už nepotřebují. Bez kamery jde vždy `dotnet build -p:LayerPeekFFmpegEnabled=false`.
-> - AOT nejde kompilovat napříč OS: Windows binárky se sestavují na Windows, macOS binárky na macOS, Linux (připravuje se, viz „Linux“) na Linuxu v kontejneru. Vydávané RID: `win-x64`, `win-arm64` a `osx-arm64` (rozhodnuto 2026-10-21, `win-arm64` rozhodnutím uživatele 2026-11-12): `win-arm64` se na Windows x64 křížově překládá a balí (T-224, T-225, T-226) a od prvního vydání po 1.0.0 se nahrává s `win-x64` (rozhodnutí uživatele 2026-11-16; ověření na zařízení ARM64 dodatečně v T-227).
+> - AOT nejde kompilovat napříč OS: Windows binárky se sestavují na Windows, macOS binárky na macOS, Linux (`linux-x64`, T-264; zatím se nevydává, viz „Linux“) na Linuxu v kontejneru. Vydávané RID: `win-x64`, `win-arm64` a `osx-arm64` (rozhodnuto 2026-10-21, `win-arm64` rozhodnutím uživatele 2026-11-12): `win-arm64` se na Windows x64 křížově překládá a balí (T-224, T-225, T-226) a od prvního vydání po 1.0.0 se nahrává s `win-x64` (rozhodnutí uživatele 2026-11-16; ověření na zařízení ARM64 dodatečně v T-227).
 > - CI (GitHub Actions, T-218) jen sestaví, otestuje a AOT publikuje na Windows i macOS (viz „CI (GitHub Actions)“). Nic nevydává: binárky pro vydání se dál sestavují lokálně skripty pro vydání (T-055, postup v [release.md](release.md)). Pro nahrání na GitHub je potřeba `gh` CLI (viz „Vydání“).
 
 ## Společné (obě platformy)
@@ -302,7 +302,8 @@ rozpadu, T-265). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a posledn
 | knihovny Avalonie | `fontconfig` (SkiaSharp, i pro UI testy), pro běh aplikace X11 (`libx11`, `libice`, `libsm`) a Wayland (`libwayland-client`, `libxkbcommon`); D-Bus sezení (`libdbus`) pro ikonu v oznamovací oblasti (T-256), klíčenku (T-258) a notifikace (T-259) |
 | **Podman** (doporučeno) nebo Docker | pro sdílený buildovací kontejner Ubuntu 24.04 (`build/linux/Containerfile`, `build/linux/container.sh`), ve kterém se sestavují binárky pro vydání (glibc 2.39), UI snímky (T-255), FFmpeg (T-262) a AOT publish (T-264). Pro běžný `dotnet build` / `dotnet test` na hostiteli není potřeba. Podman běží bez root práv; Docker potřebuje uživatele ve skupině `docker` |
 | **nástroje pro build FFmpeg** (T-262) | `clang`, `make`, `nasm`, `tar`, `xz`, `cmp` (diffutils) a `readelf` (binutils): první `dotnet build` z nich přeloží knihovny kamery (asi 30 s, jednou; oddíl „FFmpeg“ výše). Bez nich build skončí chybou s návodem; `-p:LayerPeekFFmpegEnabled=false` sestaví bez kamery. V kontejneru už jsou |
-| *(volitelně)* Native AOT publish | `clang`, `lld` a `zlib` (dev) – řeší T-264, v kontejneru už jsou |
+| *(volitelně)* Native AOT publish mimo kontejner | `clang`, `lld` a `zlib` (dev) podle [dokumentace .NET](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites): Ubuntu/Debian `sudo apt install clang lld zlib1g-dev`, Arch/CachyOS `sudo pacman -S --needed clang lld zlib`. Jen pro zkoušky na hostiteli (binárka pak potřebuje glibc hostitele); publish pro vydání běží v kontejneru (T-264, níže), kde už jsou |
+| *(volitelně)* **PowerShell 7** + **Pester 5+** | pro `scripts/release-build.ps1`, `scripts/aot-smoke.ps1` a testy skriptů (T-264). Jako dotnet global tool do `~/.dotnet/tools`: `dotnet tool install --global PowerShell --version 7.6.10` (spustit mimo repozitář, `global.json` jinak vybere jiné SDK). Verze 7.6.x potřebuje běhové prostředí .NET 10 ve stejném `DOTNET_ROOT`: `bash dotnet-install.sh --runtime dotnet --channel 10.0 --install-dir ~/.dotnet`. **PowerShell 7.7.0 jako dotnet tool na Linuxu nefunguje** (při startu hledá knihovnu ETW Windows `api-ms-win-eventing-provider-l1-1-0.dll`, ověřeno 2026-11-29). Do `PATH` přidat `~/.dotnet/tools`. Pester: `pwsh -NoProfile -Command "Install-Module Pester -Scope CurrentUser -MinimumVersion 5.0.0 -Force"`. Alternativa: balíček distribuce (Arch AUR `powershell-bin`, Ubuntu repozitář Microsoftu) |
 | *(volitelně)* `dbus-daemon` | soukromá sběrnice pro integrační testy D-Bus (T-261: falešný systemd-logind; systémové sběrnice se netknou); bez něj se ty testy přeskočí. Ubuntu/Debian balíček `dbus-daemon`, Arch `dbus`; v kontejneru už je |
 
 Balíčky (ověřené názvy pro Ubuntu 24.04; Debian a Arch podle stejných knihoven):
@@ -339,6 +340,38 @@ build/linux/container.sh --reset …             # bez výstupu předchozích bu
 build/linux/container.sh --export <cesta> …    # po příkazu zkopíruje <cesta> z kontejneru do pracovní kopie
 LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh …   # Docker místo Podmanu
 ```
+
+**Native AOT publish a sestavení vydání** (T-264, rozhodnutí uživatele 2026-11-28: vždy v kontejneru, minimální glibc
+2.39):
+
+```bash
+pwsh scripts/release-build.ps1 -SkipFeedSignature    # build, testy a publish linux-x64 v kontejneru, kontrola glibc, smoke test
+build/linux/container.sh --export artifacts/aot -- bash -c 'dotnet publish src/LayerPeek.App -c Release -r linux-x64 -o artifacts/aot'
+```
+
+`release-build.ps1` na Linuxu spustí v kontejneru `dotnet build` (Release, `-warnaserror`), `dotnet test` a `dotnet publish
+-r linux-x64` (`-warnaserror`: varování trimu nebo AOT build zastaví) a publish složku vrátí do
+`artifacts/release/<verze>/publish/linux-x64`. Pak ověří, že binárka ani žádná přibalená `.so` nepotřebuje glibc novější
+než 2.39 (`objdump -T`, `Get-GlibcRequirementProblems`; jinak build selže) a spustí smoke test na hostiteli (potřebuje
+přihlášenou plochu). Nic nebalí, nepodepisuje ani nenahrává (AppImage, feed aktualizací a nahrání: T-265), proto vždy
+`-SkipFeedSignature`; `release.ps1` a `release-upload.ps1` na Linuxu odmítnou běžet. Kontejner spouští příkazy s `--init`
+(jinak .NET jako PID 1 při ukončování podřízených procesů testů spadne s „Error while reaping child“).
+
+Nativní závislosti publikované aplikace (ověřeno 2026-11-29, publish z kontejneru spuštěný na CachyOS KDE Wayland):
+
+| Knihovna | Odkud | Poznámka |
+|---|---|---|
+| `libc.so.6`, `libm.so.6`, `ld-linux-x86-64.so.2` | systém (glibc ≥ 2.39) | jediné `NEEDED` spustitelného souboru `LayerPeek`; nejnovější potřebná verze symbolů 2.38 |
+| `libSkiaSharp.so`, `libHarfBuzzSharp.so` | přibalené (NuGet SkiaSharp / HarfBuzzSharp) | Skia potřebuje ze systému `libfontconfig.so.1` (a tím FreeType, Expat) |
+| `libavformat.so.63`, `libavcodec.so.63`, `libavutil.so.61`, `libswscale.so.10` | přibalené (vlastní build T-262) | jen glibc |
+| `libwayland-client`, `libwayland-cursor`, `libwayland-egl`, `libxkbcommon`, `libEGL` (+ ovladač Mesa / GPU) | systém, `dlopen` | backend Wayland (výchozí, T-256), vykreslování přes EGL |
+| `libX11`, `libX11-xcb`, `libxcb*`, `libICE`, `libSM` | systém, `dlopen` | volba X11 (T-256); `libX11` načítá i EGL Mesa |
+| `libicuuc`, `libicui18n`, `libicudata` | systém, `dlopen` | globalizace .NET (formáty a řazení v 8 jazycích) |
+| `libssl.so.3`, `libcrypto.so.3` | systém, `dlopen` | kryptografie .NET (např. HTTPS) |
+| `libz.so.1` | systém | |
+
+D-Bus (tray, klíčenka, notifikace, logind) jde přes spravovaný Tmds.DBus, bez `libdbus`. Publish složka obsahuje i
+`LayerPeek.dbg` (ladicí symboly, ~87 MB) a `*.pdb`; co z toho jde do AppImage, řeší T-265.
 
 **Referenční snímky UI testů Linuxu** (`tests/LayerPeek.App.UiTests/Snapshots/linux/`, T-255) vznikají jen v kontejneru
 (rozhodnutí uživatele 2026-11-28), aby nezávisely na distribuci hostitele:
@@ -401,7 +434,7 @@ Testy skriptů pro vydání (`scripts/ReleaseTools/ReleaseTools.Tests.ps1`, `Rel
 pwsh -NoProfile -Command "Install-Module Pester -Scope CurrentUser -MinimumVersion 5.0.0 -Force -SkipPublisherCheck"
 ```
 
-`-SkipPublisherCheck` je potřeba jen na Windows, kde starý Pester 3.4 má jiný podpis. Na macOS stačí `pwsh -NoProfile -Command "Install-Module Pester -Scope CurrentUser -MinimumVersion 5.0.0 -Force"` (modul se uloží do `~/.local/share/powershell/Modules`). Ověření: `pwsh -NoProfile -Command "Get-Module -ListAvailable Pester"` musí ukázat verzi 5 nebo vyšší. Bez `pwsh` nebo Pesteru 5+ se test `ScriptPesterTestsPass` v `dotnet test` přeskočí, neselže.
+`-SkipPublisherCheck` je potřeba jen na Windows, kde starý Pester 3.4 má jiný podpis. Na macOS a Linuxu stačí `pwsh -NoProfile -Command "Install-Module Pester -Scope CurrentUser -MinimumVersion 5.0.0 -Force"` (modul se uloží do `~/.local/share/powershell/Modules`). Ověření: `pwsh -NoProfile -Command "Get-Module -ListAvailable Pester"` musí ukázat verzi 5 nebo vyšší. Bez `pwsh` nebo Pesteru 5+ se test `ScriptPesterTestsPass` v `dotnet test` přeskočí, neselže.
 
 ## AOT smoke test
 
@@ -414,7 +447,7 @@ pwsh scripts/aot-smoke.ps1 -Seconds 15             # delší běh (Windows jen w
 
 Skript publikuje aplikaci (Release) do dočasné složky mimo repozitář, spustí ji a ověří, že po `-Seconds` sekundách (výchozí 10) stále běží. S parametrem `-PublishDir <složka>` místo publikování ověří už hotovou publish složku a nechá ji beze změny (používá `scripts/release-build.ps1`). Pak proces ukončí a dočasnou složku smaže (i při chybě). Při neúspěchu vrací nenulový exit code a vypíše výstup aplikace. Vyžaduje PowerShell 7.2+ a nativní toolchain popsaný výše.
 
-Release exe nemá testovací režim. Skript proto těsně před jeho spuštěním odsune složky dat, logů a mezipaměti aplikace (macOS `~/Library/Application Support/LayerPeek`, `~/Library/Logs/LayerPeek` a `~/Library/Caches/LayerPeek`, Windows `%APPDATA%\LayerPeek`, `%LOCALAPPDATA%\LayerPeek\logs` a `%LOCALAPPDATA%\LayerPeek\cache`, T-196; mezipaměti buildu FFmpeg `LayerPeek.Build` se nedotkne) vedle sebe jako `<složka>.aot-smoke-backup` a zapíše žurnál `<data>.aot-smoke-journal.json`. Na macOS stejně zálohuje i místa podle bundle identifikátoru (T-019): `~/Library/Saved Application State/<id>.savedState`, `~/Library/Caches/<id>`, `~/Library/HTTPStorages/<id>` a domény `defaults` `<id>` a `LayerPeek` (přes `defaults export/delete/import`, nikdy jako soubor, protože plist drží `cfprefsd`). Aplikace tak startuje s prázdným profilem. Po jejím ukončení skript smaže, co vytvořila, a zálohy vrátí (T-095). Když skript spadne nebo se přeruší, obnovu dokončí další běh, nebo ručně `pwsh scripts/aot-smoke.ps1 -RestoreOnly`.
+Release exe nemá testovací režim. Skript proto těsně před jeho spuštěním odsune složky dat, logů a mezipaměti aplikace (Linux `$XDG_DATA_HOME/LayerPeek`, `$XDG_STATE_HOME/LayerPeek` s logy, `$XDG_CONFIG_HOME/LayerPeek` a `$XDG_CACHE_HOME/LayerPeek`, T-264; macOS `~/Library/Application Support/LayerPeek`, `~/Library/Logs/LayerPeek` a `~/Library/Caches/LayerPeek`, Windows `%APPDATA%\LayerPeek`, `%LOCALAPPDATA%\LayerPeek\logs` a `%LOCALAPPDATA%\LayerPeek\cache`, T-196; mezipaměti buildu FFmpeg `LayerPeek.Build` se nedotkne) vedle sebe jako `<složka>.aot-smoke-backup` a zapíše žurnál `<data>.aot-smoke-journal.json`. Na macOS stejně zálohuje i místa podle bundle identifikátoru (T-019): `~/Library/Saved Application State/<id>.savedState`, `~/Library/Caches/<id>`, `~/Library/HTTPStorages/<id>` a domény `defaults` `<id>` a `LayerPeek` (přes `defaults export/delete/import`, nikdy jako soubor, protože plist drží `cfprefsd`). Aplikace tak startuje s prázdným profilem. Po jejím ukončení skript smaže, co vytvořila, a zálohy vrátí (T-095). Když skript spadne nebo se přeruší, obnovu dokončí další běh, nebo ručně `pwsh scripts/aot-smoke.ps1 -RestoreOnly`.
 
 Na macOS skript navíc ověří, že aplikace běží bez ikony v Docku (`lsappinfo`, typ `UIElement`). S `-PublishDir <LayerPeek.app>/Contents/MacOS` spustí exe uvnitř bundlu (tak to dělá `release-build.ps1` po podpisu) a registraci bundlu v LaunchServices, kterou spuštění vytvoří, po běhu zase odebere (`lsregister -u`, jen když bundle předtím registrovaný nebyl).
 

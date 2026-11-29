@@ -15,7 +15,8 @@
     %APPDATA%\LayerPeek, %LOCALAPPDATA%\LayerPeek\logs and %LOCALAPPDATA%\LayerPeek\cache, T-196; never the FFmpeg build
     cache LayerPeek.Build) and on macOS into what the system keeps under the bundle identifier (T-019:
     ~/Library/Saved Application State/<id>.savedState, ~/Library/Caches/<id>, ~/Library/HTTPStorages/<id> and the defaults
-    domains <id> and LayerPeek in ~/Library/Preferences). Right before the exe starts, the script writes a journal and moves
+    domains <id> and LayerPeek in ~/Library/Preferences; Linux, T-264: the XDG folders of the app $XDG_DATA_HOME/LayerPeek,
+    $XDG_STATE_HOME/LayerPeek with its logs, $XDG_CONFIG_HOME/LayerPeek and $XDG_CACHE_HOME/LayerPeek). Right before the exe starts, the script writes a journal and moves
     the existing folders aside (renamed to <folder>.aot-smoke-backup next to them, T-095) and exports and deletes the
     existing defaults domains (through defaults, never as files: cfprefsd owns them); afterwards it deletes what the exe
     created and moves or imports them back. The app therefore starts with an empty profile and the user's data is never
@@ -33,7 +34,7 @@
     display sleeps the app waits for one before its UI starts (T-096), so the run would check only that wait, not the UI.
 
 .PARAMETER Runtime
-    Runtime identifier (win-x64, win-arm64, osx-arm64). Defaults to the current OS/architecture. Windows RIDs that are
+    Runtime identifier (win-x64, win-arm64, osx-arm64, linux-x64). Defaults to the current OS/architecture. Windows RIDs that are
     not released (e.g. win-x86) are refused. win-arm64 runs on a Windows ARM64 device only (T-227): on Windows x64 the
     script says so and publishes and starts nothing (Windows on x64 cannot run ARM64 binaries); release-build.ps1 then
     records the smoke test of win-arm64 as not verified by running.
@@ -87,7 +88,7 @@ $ErrorActionPreference = 'Stop'
 $SmokeAppArguments = @('--layerpeek-smoke-skip-notification-center')
 
 if (-not $Runtime) {
-    $os = if ($IsWindows) { 'win' } elseif ($IsMacOS) { 'osx' } else { throw 'Unsupported OS; pass -Runtime explicitly.' }
+    $os = if ($IsWindows) { 'win' } elseif ($IsMacOS) { 'osx' } elseif ($IsLinux) { 'linux' } else { throw 'Unsupported OS; pass -Runtime explicitly.' }
     $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
     $Runtime = "$os-$arch"
 }
