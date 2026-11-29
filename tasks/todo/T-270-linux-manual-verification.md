@@ -91,6 +91,12 @@ X11), okno bez hostitele SNI (soukromá sběrnice `dbus-run-session`). Výsledky
 - [ ] **T-256** (autostart dřív než panel, až s T-266): přihlášení s autostartem → ikona se objeví (log: `A tray icon host
       appeared after … s`, nebo žádné čekání), žádné okno „nemá ikonu“.
 
+### Z T-257 (jediná instance, 2026-11-29)
+- [ ] **T-257** (krit. „Spojení od jiného UID je odmítnuté …“, skutečný druhý účet; testy ho ověřují simulovanou
+      protistranou): s běžící aplikací uživatele A jako uživatel B (`sudo -u B …`) zkusit `ls /run/user/<uid A>/LayerPeek`
+      (odepřeno) a spojení se socketem např. `socat - UNIX-CONNECT:/run/user/<uid A>/LayerPeek/instance.sock` jako root
+      (spojení přijaté jádrem, aplikace ho zavře bez čtení; v logu A `another user (uid 0…)`, žádný příkaz neproběhne).
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

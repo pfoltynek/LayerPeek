@@ -243,14 +243,24 @@ internal static partial class Program
             }
 
             AppBuilder builder = BuildAvaloniaApp(instanceCommands, environment, logging, crashes, early);
+            TerminationSignals? signals = null;
             if (OperatingSystem.IsLinux())
             {
                 // T-256: Wayland by default, X11 when asked for (switch, variable, setting) or without a Wayland session.
                 LinuxWindowingChoice backend = LinuxWindowing.Select(args, Environment.GetEnvironmentVariable, () => new JsonSettingsStore(environment.SettingsDirectory()).ReadUseX11());
-                builder = builder.UseLinuxWindowing(backend, log);
+                // T-257: SIGTERM / SIGINT / SIGHUP quit like the Quit item, once the UI thread's dispatcher exists.
+                builder = builder.UseLinuxWindowing(backend, log)
+                    .AfterSetup(_ => signals = TerminationSignals.Register(() => Dispatcher.UIThread.Post(QuitForSignal), log));
             }
 
-            return builder.StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
+            try
+            {
+                return builder.StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
+            }
+            finally
+            {
+                signals?.Dispose();
+            }
         }
         finally
         {
@@ -259,6 +269,19 @@ internal static partial class Program
             {
                 toastActivator?.Dispose();
             }
+        }
+    }
+
+    /// <summary>UI thread, Linux (T-257): a termination signal quits the app like the Quit item of the menu.</summary>
+    private static void QuitForSignal()
+    {
+        if (Avalonia.Application.Current is App app)
+        {
+            app.QuitForSignal();
+        }
+        else if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IControlledApplicationLifetime lifetime)
+        {
+            lifetime.Shutdown();
         }
     }
 

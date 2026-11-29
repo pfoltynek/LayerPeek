@@ -299,7 +299,7 @@ uživatele 2026-11-05): projekt `LayerPeek.PrusaConnect` je smazaný, menu tisk�
 první vydání vyjde až po dokončení celého rozpadu. Dnes se řešení na Linuxu sestaví a testy projdou (kromě chybějících
 referenčních snímků `Snapshots/linux/`, T-255); kamera je vypnutá, protože `build/FFmpeg.targets` nemá linuxovou větev.
 Composition root dnes na Linuxu volí náhradní implementace (`UnsupportedSecretStore`, `NullNotificationService`, bez
-autostartu, „vždy viditelný“ displej, bez událostí probuzení, jediná instance přes Unix socket bez kontrol z T-053).
+autostartu, „vždy viditelný“ displej, bez událostí probuzení); jediná instance má kontroly jako macOS (T-257, viz Cesty).
 Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávajícími rozhraními, pravidla vrstev beze změny):
 
 - **Podpora:** jen `linux-x64`; Ubuntu/Kubuntu LTS 24.04 a 26.04 a nejnovější ne-LTS, Debian stable, Arch/CachyOS, vždy
@@ -340,7 +340,18 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   `$XDG_STATE_HOME/LayerPeek/logs` (`~/.local/state`). Na Windows a macOS je složka nastavení dál datová složka.
   Výchozí složka nahrávek je složka videí z `$XDG_CONFIG_HOME/user-dirs.dirs` (`XDG_VIDEOS_DIR`, často lokalizovaná,
   např. `~/Videa`), jinak `~/Videos`, + `LayerPeek`. Testovací režim (`LAYERPEEK_TEST_DATA_DIR`) má vše v testovací
-  složce. Socket jediné instance v `$XDG_RUNTIME_DIR` (T-257).
+  složce.
+- **Jediná instance (T-257, hotovo):** zámek a socket v `$XDG_RUNTIME_DIR/LayerPeek/` (`instance.lock`, `instance.sock`;
+  per uživatel, tmpfs, při odhlášení zmizí – jedna instance na přihlášené sezení), složka vytvořená a přijatá jen jako
+  `0700` a vlastník = efektivní uživatel (`InstanceTransports.LinuxPaths`). Bez proměnné nebo s relativní hodnotou
+  datová složka, při dlouhé cestě soukromá `LayerPeek-<uid>` v dočasné složce (jako macOS); testovací režim má zámek
+  a socket v testovací složce. Kontroly stejné jako macOS T-053 (`UnixSocketInstanceTransport`): `LinuxUnixCredentials`
+  zjistí protistranu přes `SO_PEERCRED` (`Socket.GetRawSocketOption`, `struct ucred` má na všech architekturách stejné
+  rozložení) a vlastníka a druh složky přes `statx` z glibc (`Platform/Linux/LinuxUnixNative`, `[LibraryImport]`
+  `libc.so.6` jen ze systémových cest; `struct statx` má na rozdíl od `struct stat` jedno rozložení na všech
+  architekturách). Zámek je `flock` (.NET `FileShare.None`), obsazený zámek hlásí `EWOULDBLOCK` = 11.
+  `SIGTERM` (odhlášení, vypnutí), `SIGINT` a `SIGHUP` ukončí aplikaci jako položka Quit (`Platform/Linux/TerminationSignals`
+  → `App.QuitForSignal`), druhý signál během ukončování proces ukončí hned.
 - **Kamera:** vždy vlastní minimální LGPL build FFmpeg ze zdrojů, nikdy knihovny distribuce (vazby `FFmpeg.AutoGen`
   9.0.1.1 jsou vázané na ABI FFmpeg 9); dekódování zatím jen softwarové (T-262, T-263).
 - **Build a vydání:** Native AOT i FFmpeg se sestavují v kontejneru Ubuntu 24.04 (glibc 2.39; Podman/Docker), lokálně

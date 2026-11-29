@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.MacOS;
 
 namespace LayerPeek.App.SingleInstance;
@@ -14,7 +15,35 @@ internal enum UnixEntryKind
 }
 
 /// <summary>An existing path: its kind, permission bits and owner.</summary>
-internal readonly record struct UnixEntry(UnixEntryKind Kind, UnixFileMode Mode, uint OwnerId);
+internal readonly record struct UnixEntry(UnixEntryKind Kind, UnixFileMode Mode, uint OwnerId)
+{
+    // S_IFMT and its values from <sys/stat.h> (the same on macOS and Linux).
+    private const uint TypeMask = 0xF000;
+    private const uint TypeDirectory = 0x4000;
+    private const uint TypeSymbolicLink = 0xA000;
+    private const uint PermissionMask = 0x0FFF;
+
+    /// <summary>The entry of a whole <c>st_mode</c> (file type and permission bits) and its owner.</summary>
+    public static UnixEntry FromStatMode(uint mode, uint ownerId)
+    {
+        UnixEntryKind kind = (mode & TypeMask) switch
+        {
+            TypeDirectory => UnixEntryKind.Directory,
+            TypeSymbolicLink => UnixEntryKind.SymbolicLink,
+            _ => UnixEntryKind.Other,
+        };
+        return new UnixEntry(kind, (UnixFileMode)(mode & PermissionMask), ownerId);
+    }
+}
+
+/// <summary>The real credentials of the current OS (T-053 macOS, T-257 Linux); <see langword="null"/> on Windows.</summary>
+internal static class UnixCredentials
+{
+    public static IUnixCredentials? ForCurrentPlatform() =>
+        OperatingSystem.IsMacOS() ? MacUnixCredentials.Current
+        : OperatingSystem.IsLinux() ? LinuxUnixCredentials.Current
+        : null;
+}
 
 /// <summary>
 /// Who this process is and who is on the other end of its socket or owns its folder (T-053, finding L2). The seam of the
@@ -43,12 +72,6 @@ internal interface IUnixCredentials
 [SupportedOSPlatform("macos")]
 internal sealed class MacUnixCredentials : IUnixCredentials
 {
-    // S_IFMT and its values from <sys/stat.h>.
-    private const uint TypeMask = 0xF000;
-    private const uint TypeDirectory = 0x4000;
-    private const uint TypeSymbolicLink = 0xA000;
-    private const uint PermissionMask = 0x0FFF;
-
     private MacUnixCredentials()
     {
         EffectiveUserId = MacUnixNative.EffectiveUserId();
@@ -78,12 +101,70 @@ internal sealed class MacUnixCredentials : IUnixCredentials
             throw new IOException($"The path '{path}' cannot be examined (errno {error}).", error);
         }
 
-        UnixEntryKind kind = (mode & TypeMask) switch
+        return UnixEntry.FromStatMode(mode, ownerId);
+    }
+}
+
+/// <summary>
+/// The real credentials on Linux (T-257): <c>geteuid</c> and <c>statx</c> from glibc (<see cref="LinuxUnixNative"/>) and the
+/// peer of a Unix domain socket from <c>SO_PEERCRED</c>, read with <see cref="Socket.GetRawSocketOption"/>: its
+/// <c>struct ucred</c> (<c>pid_t pid; uid_t uid; gid_t gid</c>, three 32-bit values) has the same layout on every Linux
+/// architecture, so no native call is needed for it.
+/// </summary>
+[SupportedOSPlatform("linux")]
+internal sealed class LinuxUnixCredentials : IUnixCredentials
+{
+    // <asm-generic/socket.h>: SOL_SOCKET and SO_PEERCRED of x64 and arm64.
+    private const int SolSocket = 1;
+    private const int SoPeerCred = 17;
+    private const int UcredBytes = 12;
+    private const int UcredUidOffset = 4;
+
+    private LinuxUnixCredentials()
+    {
+        EffectiveUserId = LinuxUnixNative.EffectiveUserId();
+    }
+
+    public static LinuxUnixCredentials Current { get; } = new();
+
+    public uint EffectiveUserId { get; }
+
+    public bool TryGetPeerUserId(Socket socket, out uint userId)
+    {
+        ArgumentNullException.ThrowIfNull(socket);
+        Span<byte> credentials = stackalloc byte[UcredBytes];
+        try
         {
-            TypeDirectory => UnixEntryKind.Directory,
-            TypeSymbolicLink => UnixEntryKind.SymbolicLink,
-            _ => UnixEntryKind.Other,
-        };
-        return new UnixEntry(kind, (UnixFileMode)(mode & PermissionMask), ownerId);
+            if (socket.GetRawSocketOption(SolSocket, SoPeerCred, credentials) != UcredBytes)
+            {
+                userId = 0;
+                return false;
+            }
+        }
+        catch (SocketException)
+        {
+            userId = 0;
+            return false;
+        }
+
+        userId = BitConverter.ToUInt32(credentials[UcredUidOffset..]);
+        return true;
+    }
+
+    public UnixEntry? GetEntry(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        int error = LinuxUnixNative.LStat(path, out uint mode, out uint ownerId);
+        if (error is LinuxUnixNative.NoSuchFile)
+        {
+            return null;
+        }
+
+        if (error != 0)
+        {
+            throw new IOException($"The path '{path}' cannot be examined (errno {error}).", error);
+        }
+
+        return UnixEntry.FromStatMode(mode, ownerId);
     }
 }

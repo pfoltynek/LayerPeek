@@ -378,7 +378,7 @@ ruční ověření T-270 a skript T-271.
 | T-254 | Linux – umístění nastavení, dat, logů a mezipaměti (XDG Base Directory) (hotovo) | linux | core-dev | P2 | T-253 |
 | T-255 | Linux – písmo Inter a referenční snímky UI testů (`Snapshots/linux/`) z buildovacího kontejneru (hotovo) | linux | ui-designer + ui-dev | P2 | T-253 |
 | T-256 | Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem) (hotovo) | linux | ui-dev | P2 | T-253 |
-| T-257 | Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky) | linux | core-dev | P2 | T-253, T-254 |
+| T-257 | Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky) (hotovo) | linux | core-dev | P2 | T-253, T-254 |
 | T-258 | Linux – úložiště tajných údajů (Secret Service / klíčenka sezení) | linux | core-dev | P2 | T-253 |
 | T-259 | Linux – notifikace (Desktop Notifications přes D-Bus) | linux | ui-dev | P2 | T-256, T-258 |
 | T-260 | Linux – pomocná okna a okno kamery na Waylandu a X11 (popředí, monitory, vždy navrchu, celá obrazovka, DPI, odkazy) | linux | ui-dev | P2 | T-256 |

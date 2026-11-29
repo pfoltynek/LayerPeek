@@ -449,6 +449,21 @@ public partial class App : Application, ITrayAppCommands
         _aboutWindow.ShowOrActivate(() => (windows.About(host.CreateAboutViewModel()), null));
     }
 
+    /// <summary>
+    /// Linux (T-257): a termination signal (logout, shutdown, <c>kill</c>) quits like the Quit item of the menu; while the
+    /// host is still starting the lifetime ends at once, and <see cref="StartHost"/> stops the host when it is ready.
+    /// </summary>
+    internal void QuitForSignal()
+    {
+        if (_quit is not null)
+        {
+            ((ITrayAppCommands)this).Quit();
+            return;
+        }
+
+        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+    }
+
     async void ITrayAppCommands.Quit()
     {
         if (_quit is not null)
