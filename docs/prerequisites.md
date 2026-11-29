@@ -288,6 +288,24 @@ dotnet publish src/LayerPeek.App -c Release -r osx-arm64   # Apple Silicon
 
 Podporuje se jen Apple Silicon (`osx-arm64`), Intel Macy (`osx-x64`) ani universal binary se nevydávají (rozhodnuto 2026-10-21). Vydání má jen ad-hoc podpis bez Apple Developer ID a notarizace (T-019).
 
+## Linux (osnova, plán T-254; doplní T-255, T-256, T-266)
+
+> Podpora Linuxu je zatím **plán** (série T-254 až T-270). Tento oddíl je osnova; konkrétní balíčky a ověřené příkazy
+> doplní T-255 (build, testy, AOT), T-256 (FFmpeg) a T-266 (prostředí buildu vydání). Úkoly `platform: linux` se
+> implementují jen na Linuxu (počítač nebo VM).
+
+| Co | Poznámka (osnova) |
+|---|---|
+| .NET SDK 11 | podle `global.json`, stejně jako na ostatních OS |
+| **clang** (a `zlib1g-dev` / `zlib-devel`) | Native AOT `linux-x64` / `linux-arm64`: https://learn.microsoft.com/dotnet/core/deploying/native-aot/ (Ubuntu `sudo apt-get install clang`, Fedora `sudo dnf install clang`); křížový překlad na arm64: https://learn.microsoft.com/dotnet/core/deploying/native-aot/cross-compile (T-254 otázka 2) |
+| toolchain pro FFmpeg | `gcc` nebo `clang`, `make`, `nasm` (x64), `pkg-config`, `diffutils` – první `dotnet build` (T-256); únik `-p:LayerPeekFFmpegEnabled=false` |
+| prostředí buildu vydání | Ubuntu 22.04 (glibc 2.35) – kontejner nebo VM (T-266) |
+| běhové knihovny | glibc ≥ 2.35, ICU, fontconfig, knihovny X11 (Avalonia), `libsecret-1` (T-257); přesný seznam z `ldd` v T-255 |
+| plocha pro ruční běh | hostitel tray (StatusNotifierItem), notifikační démon, Secret Service, `xdg-desktop-portal` (dialogy souborů) |
+| *(volitelně)* PowerShell 7 + Pester 5 | skripty vydání a jejich testy (`pwsh` pro Linux) |
+| *(volitelně)* Microsoft Edge pro Linux | E2E testy webu přes proxy (`tests/LayerPeek.E2E.Tests`); bez Edge se přeskočí |
+| *(volitelně)* `vpk`, nástroje balení | AppImage (T-266), deb / rpm / AUR (T-267), `flatpak-builder` (T-268) |
+
 ## Vydání (GitHub CLI)
 
 Pro nahrání vydání na GitHub (`scripts/release-upload.ps1`, `scripts/release-publish.ps1`, postup v [release.md](release.md)) je potřeba **GitHub CLI** `gh`, přihlášené k účtu s právem zápisu do repozitáře. Samotné sestavení (`scripts/release-build.ps1`) ho nepotřebuje. Skripty používají `gh release list --json` (kontrola dvou konceptů, T-200); ověřeno s `gh` 2.105.0, starší verzi aktualizuj (`winget upgrade GitHub.cli` / `brew upgrade gh`).

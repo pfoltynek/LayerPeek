@@ -22,7 +22,10 @@ Přesun mezi složkami vždy přes `git mv`, aby zůstala historie. Hodnota `sta
   - `all` – nezávislé na platformě (Core, klienti PrusaLink/Prusa Connect, sdílené Avalonia UI fungující na obou OS); implementuje se a ověřuje na OS, na kterém se právě vyvíjí
   - `windows` – kód nebo ověření specifické pro Windows; implementuje se jen na Windows
   - `macos` – kód nebo ověření specifické pro macOS; **implementuje je uživatel později, až bude pracovat na Macu**. Žádný úkol `all` ani `windows` na úkolu `macos` nezávisí.
-- `depends_on` – seznam ID, které musí být v `done/`; úkoly `macos` závisí na svém sdíleném / Windows protějšku
+  - `linux` – kód nebo ověření specifické pro Linux (rozhodnutí uživatele 2026-11-29, série T-254 až T-270);
+    **implementuje a ověřuje se jen na počítači nebo ve VM s Linuxem**, obdobně jako `macos` jen na Macu. Žádný úkol
+    `all`, `windows` ani `macos` na úkolu `linux` nezávisí; úkoly `linux` smí záviset na úkolech `all` a na sobě navzájem.
+- `depends_on` – seznam ID, které musí být v `done/`; úkoly `macos` a `linux` závisí na svém sdíleném / Windows protějšku
 - `## Otevřené otázky` – co musí rozhodnout uživatel. Úkol s nezodpovězenou otázkou, která blokuje implementaci, se neimplementuje.
 
 ## Zamítnuté úkoly (rozhodnutí uživatele 2026-11-01)
@@ -68,6 +71,15 @@ sběrného úkolu **T-227 „Windows ARM64 – ověření na zařízení ARM64�
 T-227“; v T-227 bod se zaškrtávacím polem, původním úkolem, kritériem a postupem). Ověřuje se na vlastním nebo
 zapůjčeném zařízení ARM64, bez CI a cloudu. Přesunout nejde nedokončená práce ani kritérium blokované otevřenou otázkou.
 
+## Sběrný ověřovací úkol Linux (rozhodnutí uživatele 2026-11-29)
+
+Kritérium úkolu `linux`, které potřebuje ruční ověření uživatelem nebo běh na konkrétní distribuci, ploše nebo na
+Raspberry Pi, se přesouvá do sběrného úkolu **T-270 „Linux – ověření na referenční sadě“** stejným způsobem jako do
+T-125 / T-127 („→ přesunuto do T-270“; v T-270 bod se zaškrtávacím polem, původním úkolem, kritériem a postupem).
+Referenční sada před každým vydáním: Debian 13 KDE, Ubuntu 24.04 GNOME (s AppIndicator), Fedora KDE, Pop!_OS COSMIC,
+Raspberry Pi OS 64bit (Pi 4 / Pi 5); ostatní distribuce a plochy jsou „best effort“ (chyby se opravují, netestuje se).
+Přesunout nejde nedokončená práce ani kritérium blokované otevřenou otázkou.
+
 ## Větve (Gitflow)
 
 - Každý úkol má vlastní větev `feature/T-XXX-kratky-nazev` (stejný název jako soubor úkolu), založenou z `develop`.
@@ -81,7 +93,7 @@ Napiš ho ručně podle šablony, nebo požádej Clauda např.: *„Použij agen
 
 ## Přehled
 
-Pořadí: nejdřív společné úkoly (`all`), pak Windows, nakonec macOS. Úkoly `macos` se dělají jen na Macu (uživatel je bude implementovat postupně později) a neblokují Windows.
+Pořadí: nejdřív společné úkoly (`all`), pak Windows, macOS a Linux. Úkoly `macos` se dělají jen na Macu (uživatel je bude implementovat postupně později) a neblokují Windows; úkoly `linux` se dělají jen na Linuxu a neblokují Windows ani macOS.
 
 ### Společné (`all`)
 
@@ -243,6 +255,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, nakonec macOS. Úkol
 | T-251 | Malý náhled kamery – štítek se skutečným a nastaveným fps v levém horním rohu (volitelný) | all | ui-dev | P2 | T-185 |
 | T-252 | Okno kamery – po startu aplikace znovu otevřít okna otevřená při ukončení, pokud tiskárna tiskne | all | core-dev | P2 | T-150, T-151 |
 | T-253 | Okno kamery – automaticky otevřít náhled, když tiskárna začne tisknout (volitelné) | all | architect | P3 | T-252 |
+| T-254 | Linux – plán podpory, rozhodnutí o rozsahu a platformní vrstva (série T-254 až T-270) | all | architect | P2 | – |
 | T-075 | Podpora projektu (GitHub Sponsors, Ko-fi) a financování podpisových certifikátů (blokováno 2026-11-22) | all | architect | P3 | – |
 
 ### Windows (`windows`)
@@ -345,3 +358,24 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, nakonec macOS. Úkol
 | T-240 | macOS – ⌘⇧[ s českým rozložením klávesnice nepřepne na předchozí záložku Nastavení (T-100 otázka 1) (hotovo) | macos | ui-dev | P2 | T-100, T-216 |
 | T-241 | macOS – menu ikony v Docku nevypisuje okna aplikace (Nastavení, okno kamery) (T-102) (hotovo) | macos | ui-dev | P3 | T-102, T-215 |
 | T-243 | macOS – panel „Exportovat timelapse do JPEG…“ dovolí vybrat i jiný soubor než .mp4 (⌘⇧G) (T-165 / T-213) (hotovo) | macos | ui-dev | P3 | T-165, T-213 |
+
+### Linux (`linux`) – jen na Linuxu (rozhodnutí uživatele 2026-11-29, plán T-254)
+
+| ID | Název | Platforma | Owner | Priorita | Závisí na |
+|---|---|---|---|---|---|
+| T-255 | Linux – zelený build a testy, Native AOT publish `linux-x64` bez FFmpeg a cesty dat podle XDG (přípravný úkol, první na Linuxu) | linux | qa-reviewer | P2 | – |
+| T-256 | Linux – vlastní LGPL build FFmpeg ze zdrojů pro `linux-x64` a `linux-arm64` (načítání `.so`, licence, zdroj u vydání) | linux | core-dev | P2 | T-254, T-255 |
+| T-257 | Linux – úložiště hesel v Secret Service (GNOME Keyring, KWallet, KeePassXC; portál ve Flatpaku) | linux | core-dev | P2 | T-254, T-255 |
+| T-258 | Linux – systémové notifikace přes `org.freedesktop.Notifications` (klik, akce „Falešný poplach“, obrázek) | linux | ui-dev | P2 | T-254, T-255 |
+| T-259 | Linux – spouštění po přihlášení (XDG autostart, ve Flatpaku Background portal) | linux | ui-dev | P3 | T-254, T-255 |
+| T-260 | Linux – tray ikona (StatusNotifierItem, DBusMenu), chybějící hostitel tray, okna na X11 / XWayland a písmo | linux | ui-dev + ui-designer | P2 | T-254, T-255 |
+| T-261 | Linux – zabezpečení socketu jediné instance (`SO_PEERCRED`, soukromá složka socketu) | linux | core-dev | P2 | T-255 |
+| T-262 | Linux – systémové události: probuzení ze spánku, zamčení a vypnutý displej (pauza kamery, obnovení sledování) | linux | ui-dev | P3 | T-254, T-255, T-256 |
+| T-263 | Linux – hardwarové dekódování H.264 (VAAPI) a výkon kamery na Raspberry Pi 4 / 5 | linux | core-dev | P3 | T-256 |
+| T-264 | Linux – kontrola a instalace aktualizací (`ReleaseOs.Linux`, `SHA256SUMS-linux.txt`, Velopack AppImage, kanály balíčků) | linux | ui-dev | P2 | T-255 |
+| T-265 | CI – job Linux v GitHub Actions (build, testy bez E2E, Native AOT publish `linux-x64` a `linux-arm64`) | linux | qa-reviewer | P2 | T-254, T-255, T-256 |
+| T-266 | Linux – vydání: build v prostředí glibc 2.35, AppImage přes Velopack a skripty vydání (`linux-x64`, `linux-arm64`) | linux | qa-reviewer | P2 | T-256, T-257, T-258, T-259, T-260, T-261, T-264 |
+| T-267 | Linux – balíčky `.deb` a `.rpm` u GitHub vydání a AUR PKGBUILD | linux | qa-reviewer | P3 | T-259, T-266 |
+| T-268 | Linux – Flathub (manifest, offline zdroje NuGet a FFmpeg, oprávnění sandboxu, AppStream) | linux | qa-reviewer + ui-dev | P3 | T-257, T-258, T-259, T-262, T-264, T-266 |
+| T-269 | Linux – příručky ve všech 8 jazycích a README.md / README.cz.md (instalace, GNOME AppIndicator, omezení) | linux | architect | P2 | T-257, T-258, T-259, T-260, T-264, T-266 |
+| T-270 | Linux – ověření na referenční sadě (sběrný úkol: Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit) | linux | qa-reviewer | P2 | T-255, T-266 |
