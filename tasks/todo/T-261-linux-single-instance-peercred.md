@@ -22,9 +22,10 @@ podvrhnout jiný uživatel – stejná úroveň ochrany jako na macOS od T-053.
   přijatém socketu (server) i na připojeném (klient kontroluje, že server patří stejnému uživateli); `uid` musí být
   `geteuid()`. Hodnoty konstant pro Linux (`SOL_SOCKET = 1`, `SO_PEERCRED = 17`) – ověřit v hlavičkách glibc pro
   x86-64 i aarch64. Cizí peer = spojení zavřít, záznam do logu (bez obsahu zprávy).
-- **Složka socketu (otázka 1):** návrh `$XDG_RUNTIME_DIR/LayerPeek/` (podle XDG Base Directory vlastní uživatel, práva
-  `0700`, mizí po odhlášení); kontrola vlastníka a práv složky (`lstat`, ne symlink) jako na macOS; náhrada, když
-  `XDG_RUNTIME_DIR` chybí. Ve Flatpaku je `XDG_RUNTIME_DIR` sandboxu jiný než mimo něj – dvě instance (Flatpak +
+- **Složka socketu** (rozhodnuto 2026-11-29): `$XDG_RUNTIME_DIR/LayerPeek/` (podle XDG Base Directory vlastní
+  uživatel, práva `0700`, mizí po odhlášení); když `XDG_RUNTIME_DIR` chybí nebo je neplatná, **náhrada = dnešní složka
+  podle uživatele v dočasné složce** (`InstanceTransports`, varianta s `userId`). V obou případech kontrola vlastníka
+  a práv složky (`lstat`, ne symlink) jako na macOS. Abstraktní jmenný prostor socketů se nepoužije. Ve Flatpaku je `XDG_RUNTIME_DIR` sandboxu jiný než mimo něj – dvě instance (Flatpak +
   AppImage) se neuvidí; zapsat jako známé omezení.
 - **Testy:** `InstanceTransportTests` na Linuxu: peer jiného uživatele nejde v testu snadno vytvořit – test kontroly
   přes vstřikovaný zdroj přihlašovacích údajů (jako macOS), skutečné `SO_PEERCRED` s vlastním uid; složka s cizími
@@ -33,15 +34,15 @@ podvrhnout jiný uživatel – stejná úroveň ochrany jako na macOS od T-053.
 
 ## Akceptační kritéria
 - [ ] Server i klient na Linuxu ověří uid peera přes `SO_PEERCRED`; cizí uid = odmítnutí (test se vstřikovaným zdrojem)
-- [ ] Socket ve složce podle otázky 1 s kontrolou vlastníka, práv a symlinku (testy)
+- [ ] Socket v `$XDG_RUNTIME_DIR/LayerPeek/`, bez `XDG_RUNTIME_DIR` v dnešní složce podle uživatele v dočasné složce;
+      kontrola vlastníka, práv a symlinku v obou případech (testy)
 - [ ] Druhé spuštění aplikace na Linuxu vytáhne otevřené okno / pošle příkaz první instanci (ručně → T-270)
 - [ ] Windows a macOS beze změny chování (stávající testy zelené)
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
-1. **Umístění socketu:** `$XDG_RUNTIME_DIR/LayerPeek/` (návrh), nebo dnešní složka podle uživatele v dočasné složce
-   (`InstanceTransports`, varianta pro Linux s `userId`), nebo abstraktní jmenný prostor socketů Linuxu (bez souboru,
-   ale viditelný pro všechny v síťovém jmenném prostoru – jen s kontrolou `SO_PEERCRED`)?
+1. ~~Umístění socketu~~ → `$XDG_RUNTIME_DIR/LayerPeek/` (náhrada: dnešní složka podle uživatele v dočasné složce)
+   + kontrola `SO_PEERCRED` (rozhodnuto 2026-11-29).
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

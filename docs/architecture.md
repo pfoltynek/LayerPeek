@@ -369,23 +369,48 @@ běží, ale hesla neuloží.
 **Vrstvy:** platformní kód Linuxu patří do `src/LayerPeek.App/Platform/Linux/` za stávající rozhraní Core
 (`ISecretStore`, `INotificationService`, `IAutostart`, `IDisplayActivityService`, `ISystemResumeEvents`) a registruje se
 explicitně v `Composition/AppServices` podle OS (Native AOT, žádné skenování). Core ani Detection nic o D-Bus, libsecret
-ani XDG neví; výjimkou jsou cesty dat v `Core/Settings/AppDataPaths` (už dnes podle OS, T-255). Nativní volání jen přes
-`[LibraryImport]`; knihovna pro D-Bus je otevřená otázka T-254 (Avalonia 12.1.6 už tranzitivně táhne
-Tmds.DBus.Protocol 0.94.1, MIT).
+ani XDG neví; výjimkou jsou cesty dat v `Core/Settings/AppDataPaths` (už dnes podle OS, T-255). Nativní volání (libc:
+`SO_PEERCRED`, `lstat`) jen přes `[LibraryImport]`.
+
+**D-Bus (rozhodnuto 2026-11-29):** všechna volání D-Bus (Secret Service, notifikace a portál notifikací, Background
+portal, `StatusNotifierWatcher`, logind) jdou přes **Tmds.DBus.Protocol** (MIT, https://github.com/tmds/Tmds.DBus,
+`IsTrimmable`, bez reflexe), který v AOT binárce už je přes `Avalonia.FreeDesktop` 12.1.6 (verze 0.94.1). Explicitní
+`PackageReference` jen v `LayerPeek.App`; `PackageVersion` v `Directory.Packages.props` musí být **stejná jako verze,
+kterou vyžaduje `Avalonia.FreeDesktop`** – hlídá ji automatická kontrola (test nebo MSBuild cíl), takže aktualizace
+Avalonie bez úpravy verze selže. Sdílené připojení k sběrnici relace / systému je v `src/LayerPeek.App/Platform/Linux/`;
+žádná nativní libsecret, libnotify ani CLI (`notify-send`, `gdbus`).
+
+**Cesty dat (rozhodnuto 2026-11-29, T-255):** podle XDG Base Directory – nastavení `$XDG_CONFIG_HOME/LayerPeek`
+(`~/.config/LayerPeek`), logy `$XDG_STATE_HOME/LayerPeek/logs` (`~/.local/state/LayerPeek/logs`), cache `$XDG_CACHE_HOME/LayerPeek`
+(`~/.cache/LayerPeek`); prázdná nebo relativní proměnná = výchozí cesta. Ve Flatpaku je runtime přesměruje do
+`~/.var/app/io.github.pfoltynek.LayerPeek/`.
+
+**ID aplikace (rozhodnuto 2026-11-29):** `io.github.pfoltynek.LayerPeek` – soubor `.desktop`, `StartupWMClass`, hint
+`desktop-entry` notifikací, ID Flatpaku a AppStream; balíček a binárka `layerpeek`.
+
+**Kanál distribuce (T-264):** čistá funkce rozpozná AppImage od Velopacku, Flatpak (`FLATPAK_ID`), balíček deb / rpm /
+AUR (`/usr/lib/layerpeek/` + značka balíčku) a `.tar.gz` / vývoj; podle kanálu se řídí aktualizace (T-264), výchozí
+autostart (T-259) a cesta notifikací (T-258).
+
+**Build (rozhodnuto 2026-11-29, T-254):** jeden kontejner Ubuntu 22.04 (glibc 2.35, `build/linux/Dockerfile`, T-256)
+v Docker Desktop s backendem WSL2 na Windows; `linux-x64` nativně, `linux-arm64` křížově se sysroot arm64 (Native AOT
+i FFmpeg přes `aarch64-linux-gnu-gcc`). V něm se sestavují vydání (T-266) a stejný obraz používá CI na `ubuntu-24.04`
+(T-265). VM a Raspberry Pi 5 slouží jen k testování (T-270).
 
 | Oblast | Plán pro Linux | Úkol |
 |---|---|---|
-| Ikona a menu | Avalonia `TrayIcon` = D-Bus StatusNotifierItem + `com.canonical.dbusmenu`; detekce chybějícího hostitele (`org.kde.StatusNotifierWatcher`) s informací pro uživatele; omezení (tooltip, obrázky v menu, levý klik) podle plochy | T-260 |
-| Okna | X11 nebo XWayland; na Waylandu se okno neumí samo umístit ani držet navrchu – omezení okna kamery (T-035, T-037, T-252) se zdokumentují / zakážou; písmo (Inter vs. systémové) otevřené | T-260 |
-| Notifikace | `org.freedesktop.Notifications` (akce, obrázek, `ActionInvoked`); ve Flatpaku případně portál | T-258 |
-| Tajné údaje | Secret Service (libsecret přes `[LibraryImport]` nebo D-Bus – otevřené); ve Flatpaku portál Secret | T-257 |
-| Autostart | `$XDG_CONFIG_HOME/autostart/<app-id>.desktop`; ve Flatpaku `org.freedesktop.portal.Background` | T-259 |
-| Jediná instance | Unix socket s kontrolou `SO_PEERCRED` a soukromé složky (obdoba T-053) | T-261 |
-| Systémové události | logind `PrepareForSleep`, zamčení relace / spořič → pauza a obnovení kamery a sledování | T-262 |
-| FFmpeg | `build/linux/build-ffmpeg.sh`, stejný tarball a sada funkcí, `.so` se sonamy (`libavformat.so.63`…), resolver načítá jen ze složky aplikace; VAAPI a Raspberry Pi v T-263 | T-256, T-263 |
-| Aktualizace a balení | `ReleaseOs.Linux`, `SHA256SUMS-linux.txt`; AppImage přes Velopack (podepsaný feed `releases.linux-<arch>.json`), `.deb` / `.rpm` u vydání, AUR, Flathub; chování kontroly aktualizací mimo AppImage otevřené | T-264, T-266, T-267, T-268 |
-| CI | job Linux x64 (+ arm64) v `.github/workflows/ci.yml` | T-265 |
-| Ověřování | ruční referenční sada před vydáním (Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit), sběrný úkol T-270 | T-270 |
+| Ikona a menu | Avalonia `TrayIcon` = D-Bus StatusNotifierItem + `com.canonical.dbusmenu`; barevné ikony jako na Windows; detekce chybějícího hostitele (`org.kde.StatusNotifierWatcher`) → malé okno s vysvětlením, návodem (AppIndicator), odkazem do příručky a tlačítky Nastavení / Konec, sledování a notifikace běží dál, po objevení hostitele se okno zavře; omezení (tooltip, obrázky v menu, levý klik) podle plochy; COSMIC / labwc bez SNI = „best effort“ | T-260 |
+| Okna | vždy X11 / XWayland (bez volby uživatele, žádný nativní Wayland backend); spolehlivě rozpoznané nefunkční volby okna kamery (T-035, T-037, T-252) se v Nastavení zakážou s vysvětlením, ostatní omezení popíše příručka; písmo Inter jako na macOS | T-260 |
+| Notifikace | mimo sandbox `org.freedesktop.Notifications` (akce, obrázek, `ActionInvoked`); ve Flatpaku portál `org.freedesktop.portal.Notification`; tlačítko nastavení oznámení OS se na Linuxu skryje | T-258 |
+| Tajné údaje | Secret Service přímo přes D-Bus (Tmds.DBus.Protocol, bez libsecret), jen relace `plain` (sběrnice relace patří jen uživateli; kdo ji umí číst, může se Secret Service zeptat přímo); ve Flatpaku stejný kód přes `--talk-name=org.freedesktop.secrets`; bez služby hláška u pole hesla v Nastavení + řádek v Diagnostice s odkazem do příručky | T-257, T-268 |
+| Autostart | `$XDG_CONFIG_HOME/autostart/io.github.pfoltynek.LayerPeek.desktop` jen pro uživatele (žádné `/etc/xdg/autostart`); ve Flatpaku `org.freedesktop.portal.Background`; výchozí zapnutý u AppImage / deb / rpm / AUR / Flatpaku (při prvním spuštění), `.tar.gz` ne; přesunutý AppImage opraví `Exec` při startu | T-259 |
+| Jediná instance | Unix socket v `$XDG_RUNTIME_DIR/LayerPeek/` (náhrada: složka podle uživatele v dočasné složce) s kontrolou `SO_PEERCRED`, vlastníka, práv a symlinku (obdoba T-053) | T-261 |
+| Systémové události | logind `PrepareForSleep` a zamčení relace (`LockedHint` / `Lock` / `Unlock`, spořič) → pauza a obnovení kamery a sledování; vypnutý displej bez zamčení se neřeší | T-262 |
+| FFmpeg | `build/linux/build-ffmpeg.sh`, stejný tarball a sada funkcí, `.so` se sonamy (`libavformat.so.63`…), resolver načítá jen ze složky aplikace; arm64 křížově a jen při `-r linux-arm64`; jeden archiv zdroje `ffmpeg-source-<verze>-linux.tar.xz` | T-256 |
+| Hardwarové dekódování | fáze 1 jen software (bez libva, volba zakázaná s vysvětlením), měření na Raspberry Pi 5 (Pi 4 „best effort“); VAAPI jako druhý krok: libva (MIT) přibalená v AppImage a `.tar.gz` (resolver ze složky aplikace), závislost balíčků deb / rpm / AUR, ve Flatpaku z runtime; výchozí „Automaticky“, bez ovladače VAAPI / GPU software; žádné `h264_v4l2m2m` | T-263 |
+| Aktualizace a balení | `ReleaseOs.Linux`, jeden `SHA256SUMS-linux.txt` pro x64 i arm64 (nahraný poslední); AppImage přes Velopack (podepsaný feed `releases.linux-<arch>.json`); `.tar.gz`, `.deb` / `.rpm` (nfpm, bez GPG podpisu) a AUR `layerpeek-bin` jen upozorní s odkazem na stránku vydání; Flathub (`org.freedesktop.Platform`) kontrolu vypne; Linux v nejbližším řádném vydání po sérii, do průchodu T-270 jako beta | T-264, T-266, T-267, T-268 |
+| CI | job Linux na `ubuntu-24.04` ve stejném obrazu Ubuntu 22.04 jako vydání; křížový publish `linux-arm64` s kontrolou ELF; integrační testy D-Bus pod `dbus-run-session` s `gnome-keyring` | T-265 |
+| Ověřování | ruční referenční sada před vydáním (Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit na Raspberry Pi 5; Pi 4 „best effort“, COSMIC „best effort“, pokud nepoběží použitelně ve VM) podle `docs/linux-manual-testing.md`; VM Hyper-V / VirtualBox (x64), UTM / Parallels na Macu (arm64), Raspberry Pi 5; sběrný úkol T-270 | T-270 |
 
 ## Nastavení GC a Native AOT (T-191, měření)
 
@@ -476,7 +501,7 @@ NV12 dál přes `BgraConverter` / `GrayscaleConverter`) ušetří 45–63 % inst
 
 Aplikace loguje přes `Microsoft.Extensions.Logging` a `[LoggerMessage]`; jediný provider je vlastní souborový `FileLogProvider` (T-024, `App/Logging`, bez NuGet balíčku, kompatibilní s Native AOT).
 
-- **Umístění:** Windows `%LOCALAPPDATA%\LayerPeek\logs`, macOS `~/Library/Logs/LayerPeek` (`AppDataPaths.GetDefaultLogDirectory`, vystavené jedním místem `AppEnvironment.LogDirectory()`). Testovací režim T-044 zapisuje do `logs` v testovací datové složce. Bez složky pro logy (OS ji neposkytne) aplikace běží dál, jen bez logu.
+- **Umístění:** Windows `%LOCALAPPDATA%\LayerPeek\logs`, macOS `~/Library/Logs/LayerPeek`, Linux (plán T-255) `$XDG_STATE_HOME/LayerPeek/logs` (`~/.local/state/LayerPeek/logs`) (`AppDataPaths.GetDefaultLogDirectory`, vystavené jedním místem `AppEnvironment.LogDirectory()`). Testovací režim T-044 zapisuje do `logs` v testovací datové složce. Bez složky pro logy (OS ji neposkytne) aplikace běží dál, jen bez logu.
 - **Formát:** `2026-10-21 14:03:12.345 +02:00 INF [pid 12345] Kategorie: zpráva`, úrovně `TRC DBG INF WRN ERR CRT`. Výjimka celá (`ToString()`, se stack trace) a další řádky zprávy pokračují na řádcích odsazených čtyřmi mezerami, takže každý neodsazený řádek je začátek záznamu. UTF-8 bez BOM, konce řádků `\n`.
 - **Úroveň:** výchozí `Information`, v testovacím režimu `Debug`. Rozhoduje jen `LogLevelSwitch` (čtený při každém volání), takže úroveň jde přepnout za běhu bez nové factory. Volbu „Podrobné logování (Debug)“ v nastavení (T-047, `AppSettings.DebugLogging`) uplatňuje `DebugLoggingObserver`: načtené nastavení a každé uložení přepne úroveň na `Debug` / `Information` a změnu zaloguje. Do načtení nastavení a vždy u druhého spuštění platí `Information`, testovací režim zůstává na `Debug`.
 - **Zápis:** volající jen naformátuje záznam a vloží ho do omezené fronty (10 000 záznamů); jedno vlákno na pozadí (ne thread pool) ji zapisuje po dávkách. Plná fronta nové záznamy zahodí. Když zápis dávky selže (plný disk, práva, druhý proces drží zámek souboru déle než 2 s), dávka se ztratí, ale aplikaci to neshodí. Počet ztracených záznamů uvede log v další úspěšné dávce. Smazaná složka se vytvoří znovu. `Flush(timeout)` počká na vše dosud zalogované (ukončení, T-046).
