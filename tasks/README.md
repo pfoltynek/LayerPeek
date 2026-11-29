@@ -380,7 +380,7 @@ ruční ověření T-270 a skript T-271.
 | T-256 | Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem) (hotovo) | linux | ui-dev | P2 | T-253 |
 | T-257 | Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky) (hotovo) | linux | core-dev | P2 | T-253, T-254 |
 | T-258 | Linux – úložiště tajných údajů (Secret Service / klíčenka sezení) (hotovo) | linux | core-dev | P2 | T-253 |
-| T-259 | Linux – notifikace (Desktop Notifications přes D-Bus) | linux | ui-dev | P2 | T-256, T-258 |
+| T-259 | Linux – notifikace (Desktop Notifications přes D-Bus) (hotovo) | linux | ui-dev | P2 | T-256, T-258 |
 | T-260 | Linux – pomocná okna a okno kamery na Waylandu a X11 (popředí, monitory, vždy navrchu, celá obrazovka, DPI, odkazy) | linux | ui-dev | P2 | T-256 |
 | T-261 | Linux – zamčení obrazovky a probuzení ze spánku (systemd-logind) | linux | ui-dev | P3 | T-256, T-258 |
 | T-262 | Linux – kamera přes FFmpeg (vlastní minimální LGPL build pro `linux-x64`) | linux | core-dev | P2 | T-253 |

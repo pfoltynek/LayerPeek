@@ -214,12 +214,25 @@ internal static partial class AppServices
         // Debug switch of T-067 toasts of the test app with a shortcut of its own.
         // macOS (T-020): the notification center Program.Main opened for exactly the allowed bundle, or none.
         IUserNotificationCenter? userNotifications = !windows && OperatingSystem.IsMacOS() ? macNotifications ?? (OperatingSystem.IsMacOS() ? MacUserNotificationCenter.Shared : null) : null;
-        services.AddSingleton(sp => userNotifications is not null
-            ? new UserNotificationService(userNotifications, UiLanguage.CurrentTextCulture, sp.GetRequiredService<ILogger<UserNotificationService>>())
-            {
-                AlarmImages = sp.GetRequiredService<AlarmNotificationImages>(),
-            }
-            : CreateNotificationService(sp, windows, env));
+        // Linux (T-259): the notification server of the desktop; a click goes to the router like a toast's (any thread). The
+        // test mode shows none, unless its Debug switch of T-067 asks for real notifications.
+        bool linuxNotifications = !windows && OperatingSystem.IsLinux() && ShowsLinuxNotifications(env);
+        services.AddSingleton(static sp =>
+        {
+            LinuxNotificationCenter center = new(sp.GetRequiredService<ILogger<LinuxNotificationCenter>>());
+            center.AttachClickHandler(argument => _ = sp.GetRequiredService<ToastActivationRouter>().ActivateAsync(argument));
+            return center;
+        });
+        services.AddSingleton(sp =>
+        {
+            IUserNotificationCenter? center = userNotifications ?? (linuxNotifications ? sp.GetRequiredService<LinuxNotificationCenter>() : null);
+            return center is not null
+                ? new UserNotificationService(center, UiLanguage.CurrentTextCulture, sp.GetRequiredService<ILogger<UserNotificationService>>())
+                {
+                    AlarmImages = sp.GetRequiredService<AlarmNotificationImages>(),
+                }
+                : CreateNotificationService(sp, windows, env);
+        });
         // The warning "turned off in macOS / Windows" of the settings window, its button and the test notification (T-020,
         // T-101); the test mode never opens System Settings or Settings. Windows: only with the toasts of this run (none in the
         // test mode without toasts).
@@ -369,12 +382,33 @@ internal static partial class AppServices
     }
 
     /// <summary>The OS notification settings of the settings window (T-020 macOS, T-101 Windows), or none.</summary>
+    /// <summary>Linux (T-259): real notifications outside the test mode, and in it only with the Debug switch of T-067.</summary>
+    private static bool ShowsLinuxNotifications(AppEnvironment environment)
+    {
+        if (!environment.IsIsolated)
+        {
+            return true;
+        }
+
+#if DEBUG
+        return environment.TestToasts;
+#else
+        return false;
+#endif
+    }
+
     private static ISystemNotificationSettings? CreateSystemNotificationSettings(IServiceProvider services, IUserNotificationCenter? macCenter, AppEnvironment environment)
     {
         if (macCenter is not null)
         {
             ILogger<MacNotificationSettings> logger = services.GetRequiredService<ILogger<MacNotificationSettings>>();
             return new MacNotificationSettings(macCenter, OpenSystemSettings(environment, logger), UiLanguage.CurrentTextCulture, logger);
+        }
+
+        if (services.GetRequiredService<INotificationService>() is UserNotificationService { Center: LinuxNotificationCenter linux })
+        {
+            // T-259: no state to read and nothing to open; the test notification goes to the server.
+            return new LinuxNotificationSettings(linux, UiLanguage.CurrentTextCulture, services.GetRequiredService<ILogger<LinuxNotificationSettings>>());
         }
 
         if (services.GetRequiredService<INotificationService>() is ToastNotificationService toasts)
