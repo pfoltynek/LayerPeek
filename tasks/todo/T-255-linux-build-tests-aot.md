@@ -32,9 +32,10 @@ vypnutá (FFmpeg pro Linux je T-256).
 - **Testy:** `dotnet test` celého řešení na Linuxu. Očekávané úpravy:
   - E2E skutečné aplikace (`tests/LayerPeek.App.E2E.Tests`, FlaUI) se mimo Windows přeskočí se `SkipReason` (ověřit,
     že se nespouští a nepadají);
-  - headless UI testy (`tests/LayerPeek.App.UiTests`, `LayerPeek.App.UiTests.SystemFont`) mají na Linuxu běžet; testy
-    se systémovým písmem a porovnání snímků proti Windows / macOS předlohám – zjistit, co na Linuxu selže, a navrhnout
-    (otázka 2);
+  - headless UI testy (`tests/LayerPeek.App.UiTests`, `LayerPeek.App.UiTests.SystemFont`) na Linuxu běží
+    **s přibaleným Inter** (rozhodnuto 2026-11-29, písmo Inter na Linuxu podle T-260): testy rozložení (přetékání,
+    velikosti, všech 8 jazyků) běží; **porovnání pixelů / snímků proti předlohám (`SnapshotAssert`) se na Linuxu
+    přeskočí** se `SkipReason` („snímky jen Windows / macOS“), vlastní sada předloh pro Linux nevzniká;
   - testy webu přes proxy (`tests/LayerPeek.E2E.Tests`) s Microsoft Edge pro Linux (`microsoft-edge-stable`), bez Edge
     se přeskočí;
   - Pester testy skriptů (`pwsh` na Linuxu, `tests/LayerPeek.Scripts.Tests`) – opravit předpoklady cest a OS;
@@ -44,9 +45,16 @@ vypnutá (FFmpeg pro Linux je T-256).
   XWayland) a na GNOME s AppIndicator: ikona v tray, menu, okno Nastavení a Diagnostika se otevřou, přidání tiskárny
   ze simulátoru (`tools/PrusaSimulator`, bez hesla – hesla až T-257). Chyby nad rámec zapsat jako body do T-260 nebo jako
   nové úkoly.
-- **Cesty dat (otázka 1):** dnes `AppDataPaths` na Linuxu: nastavení `SpecialFolder.ApplicationData` = `~/.config/LayerPeek`,
-  logy `SpecialFolder.LocalApplicationData` = `~/.local/share/LayerPeek/logs`, cache `~/.local/share/LayerPeek/cache`.
-  Podle rozhodnutí upravit (Core, `AppDataPaths`, s testy) a zapsat do `docs/architecture.md`.
+- **Cesty dat podle XDG Base Directory** (rozhodnuto 2026-11-29, https://specifications.freedesktop.org/basedir-spec/latest/):
+  dnes `AppDataPaths` na Linuxu: nastavení `SpecialFolder.ApplicationData` = `~/.config/LayerPeek`, logy
+  `SpecialFolder.LocalApplicationData` = `~/.local/share/LayerPeek/logs`, cache `~/.local/share/LayerPeek/cache`. Nově:
+  - nastavení `$XDG_CONFIG_HOME/LayerPeek` (výchozí `~/.config/LayerPeek`),
+  - logy `$XDG_STATE_HOME/LayerPeek/logs` (výchozí `~/.local/state/LayerPeek/logs`, podsložka `logs` jako na Windows),
+  - cache `$XDG_CACHE_HOME/LayerPeek` (výchozí `~/.cache/LayerPeek`).
+  Proměnné `XDG_*` se respektují (prázdná nebo relativní hodnota = výchozí cesta, jak říká specifikace); ve Flatpaku je
+  runtime přesměruje do `~/.var/app/io.github.pfoltynek.LayerPeek/` (T-268). Úprava v Core (`AppDataPaths`, čistá
+  funkce s vstřikovaným prostředím, s testy), Windows a macOS beze změny; zapsat do `docs/architecture.md` (oddíl Linux
+  a Logy). Migrace ze starých cest není potřeba (Linux zatím nebyl podporovaný).
 - **Dokumentace:** `docs/prerequisites.md` – oddíl Linux (osnova z T-254) doplnit o skutečné balíčky pro Ubuntu/Debian
   a Fedoru a o ověřovací příkazy.
 
@@ -58,18 +66,18 @@ vypnutá (FFmpeg pro Linux je T-256).
       knihoven z `ldd` a nejvyšší verze `GLIBC_` v poznámkách a v `docs/prerequisites.md`
 - [ ] AOT binárka se spustí na KDE Plasma (XWayland) a GNOME s AppIndicator: tray ikona, menu, Nastavení, Diagnostika,
       tiskárna ze simulátoru se sleduje (ručně → přesunout do T-270, pokud agent nemá přístup k ploše)
-- [ ] Cesty dat podle odpovědi na otázku 1, s testy v `LayerPeek.Core.Tests`
+- [ ] Cesty dat podle XDG (`~/.config/LayerPeek`, `~/.local/state/LayerPeek/logs`, `~/.cache/LayerPeek`, respektují
+      `XDG_CONFIG_HOME` / `XDG_STATE_HOME` / `XDG_CACHE_HOME`), s testy v `LayerPeek.Core.Tests`
+- [ ] Headless testy rozložení na Linuxu běží s Inter; porovnání snímků se na Linuxu přeskočí se `SkipReason`
 - [ ] `docs/prerequisites.md` – oddíl Linux s balíčky a ověřením
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování (na Linuxu; Windows build se nezmění)
 
 ## Otevřené otázky
-1. **Složky dat na Linuxu:** ponechat dnešní mapování .NET (`~/.config/LayerPeek` nastavení, `~/.local/share/LayerPeek/logs`
-   a `.../cache`), nebo se držet XDG Base Directory (https://specifications.freedesktop.org/basedir-spec/latest/):
-   logy do `$XDG_STATE_HOME/LayerPeek/logs` (`~/.local/state`), cache do `$XDG_CACHE_HOME/LayerPeek` (`~/.cache`)?
-   (Ve Flatpaku se `XDG_*` přesměrují do `~/.var/app/<id>/`, T-268.)
-2. **Headless UI testy se snímky na Linuxu:** pokud se snímky / rozložení se systémovým písmem na Linuxu liší, mají se
-   (a) přeskočit mimo Windows / macOS, (b) mít vlastní předlohy pro Linux, nebo (c) běžet jen s přibaleným Inter
-   (souvisí s otázkou písma v T-260)?
+1. ~~Složky dat na Linuxu: dnešní mapování .NET, nebo XDG Base Directory?~~ → **XDG**: nastavení `~/.config/LayerPeek`,
+   logy `~/.local/state/LayerPeek/logs` (podsložka `logs` jako na Windows, upřesněno 2026-11-29), cache
+   `~/.cache/LayerPeek`, respektovat `XDG_CONFIG_HOME` / `XDG_STATE_HOME` / `XDG_CACHE_HOME` (rozhodnuto 2026-11-29).
+2. ~~Headless UI testy se snímky na Linuxu~~ → testy rozložení běží na Linuxu s Inter, porovnání pixelů / snímků se na
+   Linuxu přeskočí (rozhodnuto 2026-11-29).
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

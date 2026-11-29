@@ -17,31 +17,34 @@ a Debug, `dotnet test` bez `tests/LayerPeek.E2E.Tests` s odděleným krokem alok
 a publish `linux-arm64` s kontrolou architektury; `CI result` na nich závisí.
 
 ## Rozsah
-- **Runner x64:** `ubuntu-22.04` (glibc 2.35 = cílová minimální verze, T-254) nebo `ubuntu-24.04` s kontejnerem Ubuntu
-  22.04 – otázka 1. Instalace prerekvizit z `docs/prerequisites.md` (clang, toolchain FFmpeg, `pwsh`, Pester 5);
+- **Runner x64** (rozhodnuto 2026-11-29): `ubuntu-24.04` a job běží **ve stejném obrazu kontejneru Ubuntu 22.04 jako
+  build vydání** (`build/linux/Dockerfile` z T-256, rozšíření z T-266; `container:` v jobu nebo `docker run` s obrazem
+  sestaveným z `Dockerfile`, s cache vrstev). Prerekvizity jsou v obrazu (clang, toolchain FFmpeg, křížový toolchain
+  a sysroot arm64, `pwsh`, Pester 5);
   cache FFmpeg (`actions/cache` s klíčem z hashe tarballu, skriptu a toolchainu, jako Windows / macOS).
-- **arm64:** podle rozhodnutí T-254 otázka 2 – buď nativní běžec `ubuntu-24.04-arm` / `ubuntu-22.04-arm` (build, testy
-  i AOT publish), nebo křížový publish na x64 s kontrolou architektury ELF (AArch64) bez spuštění (obdoba T-236).
+- **arm64** (T-254 otázka 2, rozhodnuto 2026-11-29): **křížový publish** `linux-arm64` ve stejném kontejneru na x64
+  s kontrolou architektury ELF (AArch64) binárky i `.so` FFmpeg, bez spuštění (obdoba T-236); žádný nativní běžec arm64.
 - **UI testy bez displeje:** headless Avalonia nepotřebuje X server; testy, které by ho potřebovaly, spouštět pod
   `xvfb-run`, nebo je přeskočit se `SkipReason` (zjistit v T-255).
-- **Secret Service a D-Bus testy:** integrační testy T-257 / T-258 v CI pod `dbus-run-session` s `gnome-keyring`, nebo
-  skip – otázka 2.
+- **Secret Service a D-Bus testy** (rozhodnuto 2026-11-29): integrační testy T-257 / T-258 v CI **běží** pod
+  `dbus-run-session` s `gnome-keyring` (a testovacím notifikačním démonem) v kontejneru; balíčky patří do obrazu.
 - **Filtr změn (`Changes`)** a povinná kontrola `CI result`: přidat nový job; limity času podle studeného / teplého běhu.
 - **Dokumentace:** `docs/prerequisites.md`, oddíl „CI (GitHub Actions)“ – tabulka jobů.
 
 ## Akceptační kritéria
 - [ ] Job Linux x64 na GitHubu zelený: build Release + Debug, testy (bez E2E prohlížeče, alokační zvlášť), AOT publish
       `linux-x64` s FFmpeg
-- [ ] arm64 podle T-254 otázka 2: publish `linux-arm64` + kontrola architektury (a testy, pokud nativní běžec)
+- [ ] Job běží na `ubuntu-24.04` v obrazu kontejneru Ubuntu 22.04 shodném s buildem vydání
+- [ ] Křížový publish `linux-arm64` + kontrola architektury ELF (AArch64) binárky i `.so`
+- [ ] Integrační testy Secret Service a notifikací běží pod `dbus-run-session` s `gnome-keyring` (ne skip)
 - [ ] `CI result` závisí na nových jobech; studený a teplý čas běhu v poznámkách
 - [ ] `docs/prerequisites.md` – oddíl CI aktuální
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování (lokálně na Linuxu)
 
 ## Otevřené otázky
-1. **Runner x64:** `ubuntu-22.04` přímo (glibc 2.35 i v CI, runner ale GitHub časem vyřadí), nebo `ubuntu-24.04`
-   s kontejnerem `ubuntu:22.04` (stejné prostředí jako build vydání, T-266)?
-2. **Integrační testy Secret Service / notifikací v CI:** spouštět pod `dbus-run-session` s `gnome-keyring`, nebo v CI
-   přeskočit a ověřovat jen lokálně?
+1. ~~Runner x64~~ → `ubuntu-24.04` se stejným obrazem kontejneru Ubuntu 22.04 jako vydání (rozhodnuto 2026-11-29).
+2. ~~Integrační testy Secret Service / notifikací v CI~~ → spouštět pod `dbus-run-session` (+ `gnome-keyring`
+   v kontejneru) (rozhodnuto 2026-11-29).
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

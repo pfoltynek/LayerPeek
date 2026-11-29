@@ -77,7 +77,9 @@ Kritérium úkolu `linux`, které potřebuje ruční ověření uživatelem nebo
 Raspberry Pi, se přesouvá do sběrného úkolu **T-270 „Linux – ověření na referenční sadě“** stejným způsobem jako do
 T-125 / T-127 („→ přesunuto do T-270“; v T-270 bod se zaškrtávacím polem, původním úkolem, kritériem a postupem).
 Referenční sada před každým vydáním: Debian 13 KDE, Ubuntu 24.04 GNOME (s AppIndicator), Fedora KDE, Pop!_OS COSMIC,
-Raspberry Pi OS 64bit (Pi 4 / Pi 5); ostatní distribuce a plochy jsou „best effort“ (chyby se opravují, netestuje se).
+Raspberry Pi OS 64bit na Raspberry Pi 5; ostatní distribuce, plochy a Raspberry Pi 4 jsou „best effort“ (chyby se
+opravují, netestuje se). Pop!_OS COSMIC se ověřuje ve VM; pokud tam nepoběží použitelně, stane se „best effort“
+(rozhodnuto 2026-11-29).
 Přesunout nejde nedokončená práce ani kritérium blokované otevřenou otázkou.
 
 ## Větve (Gitflow)
@@ -365,16 +367,16 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, macOS a Linux. Úkol
 |---|---|---|---|---|---|
 | T-255 | Linux – zelený build a testy, Native AOT publish `linux-x64` bez FFmpeg a cesty dat podle XDG (přípravný úkol, první na Linuxu) | linux | qa-reviewer | P2 | – |
 | T-256 | Linux – vlastní LGPL build FFmpeg ze zdrojů pro `linux-x64` a `linux-arm64` (načítání `.so`, licence, zdroj u vydání) | linux | core-dev | P2 | T-254, T-255 |
-| T-257 | Linux – úložiště hesel v Secret Service (GNOME Keyring, KWallet, KeePassXC; portál ve Flatpaku) | linux | core-dev | P2 | T-254, T-255 |
-| T-258 | Linux – systémové notifikace přes `org.freedesktop.Notifications` (klik, akce „Falešný poplach“, obrázek) | linux | ui-dev | P2 | T-254, T-255 |
-| T-259 | Linux – spouštění po přihlášení (XDG autostart, ve Flatpaku Background portal) | linux | ui-dev | P3 | T-254, T-255 |
+| T-257 | Linux – úložiště hesel v Secret Service přes D-Bus (GNOME Keyring, KWallet, KeePassXC) | linux | core-dev | P2 | T-254, T-255 |
+| T-258 | Linux – systémové notifikace přes `org.freedesktop.Notifications`, ve Flatpaku portál (klik, akce „Falešný poplach“, obrázek) | linux | ui-dev | P2 | T-254, T-255 |
+| T-259 | Linux – spouštění po přihlášení (XDG autostart, ve Flatpaku Background portal) | linux | ui-dev | P3 | T-254, T-255, T-264 |
 | T-260 | Linux – tray ikona (StatusNotifierItem, DBusMenu), chybějící hostitel tray, okna na X11 / XWayland a písmo | linux | ui-dev + ui-designer | P2 | T-254, T-255 |
 | T-261 | Linux – zabezpečení socketu jediné instance (`SO_PEERCRED`, soukromá složka socketu) | linux | core-dev | P2 | T-255 |
-| T-262 | Linux – systémové události: probuzení ze spánku, zamčení a vypnutý displej (pauza kamery, obnovení sledování) | linux | ui-dev | P3 | T-254, T-255, T-256 |
-| T-263 | Linux – hardwarové dekódování H.264 (VAAPI) a výkon kamery na Raspberry Pi 4 / 5 | linux | core-dev | P3 | T-256 |
+| T-262 | Linux – systémové události: probuzení ze spánku a zamčení obrazovky (pauza kamery, obnovení sledování) | linux | ui-dev | P3 | T-254, T-255, T-256 |
+| T-263 | Linux – výkon kamery na Raspberry Pi 5 a hardwarové dekódování H.264 (VAAPI) jako druhý krok | linux | core-dev | P3 | T-256 |
 | T-264 | Linux – kontrola a instalace aktualizací (`ReleaseOs.Linux`, `SHA256SUMS-linux.txt`, Velopack AppImage, kanály balíčků) | linux | ui-dev | P2 | T-255 |
 | T-265 | CI – job Linux v GitHub Actions (build, testy bez E2E, Native AOT publish `linux-x64` a `linux-arm64`) | linux | qa-reviewer | P2 | T-254, T-255, T-256 |
-| T-266 | Linux – vydání: build v prostředí glibc 2.35, AppImage přes Velopack a skripty vydání (`linux-x64`, `linux-arm64`) | linux | qa-reviewer | P2 | T-256, T-257, T-258, T-259, T-260, T-261, T-264 |
+| T-266 | Linux – vydání: build v kontejneru Ubuntu 22.04 (glibc 2.35), AppImage přes Velopack, `.tar.gz` a skripty vydání (`linux-x64`, `linux-arm64`) | linux | qa-reviewer | P2 | T-256, T-257, T-258, T-259, T-260, T-261, T-264 |
 | T-267 | Linux – balíčky `.deb` a `.rpm` u GitHub vydání a AUR PKGBUILD | linux | qa-reviewer | P3 | T-259, T-266 |
 | T-268 | Linux – Flathub (manifest, offline zdroje NuGet a FFmpeg, oprávnění sandboxu, AppStream) | linux | qa-reviewer + ui-dev | P3 | T-257, T-258, T-259, T-262, T-264, T-266 |
 | T-269 | Linux – příručky ve všech 8 jazycích a README.md / README.cz.md (instalace, GNOME AppIndicator, omezení) | linux | architect | P2 | T-257, T-258, T-259, T-260, T-264, T-266 |

@@ -26,7 +26,7 @@ série.
 | Architektury | `linux-x64` a `linux-arm64` – **obě už ve fázi 1** (kvůli Raspberry Pi OS 64bit) |
 | Prostředí plochy | KDE Plasma, XFCE, Cinnamon, COSMIC, plocha Raspberry Pi OS (labwc) a GNOME. **GNOME jen s rozšířením AppIndicator**: příručka popíše jeho instalaci, aplikace pozná chybějícího hostitele tray ikony a řekne to uživateli |
 | Minimální glibc | **2.35** (sestavení v kontejneru / prostředí Ubuntu 22.04) |
-| Testování před vydáním | ruční referenční sada před každým vydáním: **Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit (Pi 4 / Pi 5)**; vše ostatní „best effort“ (chyby se opravují, netestuje se) |
+| Testování před vydáním | ruční referenční sada před každým vydáním: **Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit na Raspberry Pi 5**; vše ostatní „best effort“ (chyby se opravují, netestuje se). Raspberry Pi 4 je od 2026-11-29 „best effort“; Pop!_OS COSMIC se ověřuje ve VM, a pokud tam nepoběží použitelně, stane se „best effort“ (pravidlo v T-270) |
 | Balení | všechny čtyři cesty: **AppImage přes Velopack** (automatické aktualizace jako na Windows / macOS), **AUR PKGBUILD**, **.deb a .rpm** přiložené k GitHub Release (bez vlastního repozitáře apt/dnf), **Flathub** |
 | Nepodporováno | 32bitové systémy, plochy bez hostitele tray ikony, čistý Wayland bez XWayland, systémy bez úložiště Secret Service (aplikace běží, ale hesla neuloží) |
 
@@ -41,15 +41,15 @@ série.
 | T-255 | zelený build a testy na Linuxu, Native AOT publish `linux-x64` (bez FFmpeg), cesty dat podle XDG | qa-reviewer |
 | T-256 | FFmpeg ze zdrojů pro `linux-x64` a `linux-arm64` (načítání `.so`, licence, zdroj u vydání) | core-dev |
 | T-257 | úložiště hesel Secret Service | core-dev |
-| T-258 | notifikace přes `org.freedesktop.Notifications` | ui-dev |
+| T-258 | notifikace přes `org.freedesktop.Notifications`, ve Flatpaku portál | ui-dev |
 | T-259 | autostart (XDG autostart, Flatpak Background portal) | ui-dev |
 | T-260 | tray ikona a okna: chybějící hostitel tray, DBusMenu, XWayland, omezení Waylandu, písmo | ui-dev + ui-designer |
 | T-261 | zabezpečení socketu jediné instance (`SO_PEERCRED`, složka) | core-dev |
-| T-262 | systémové události: probuzení, zamčení, spořič / vypnutý displej (pauza kamery) | ui-dev |
-| T-263 | hardwarové dekódování VAAPI a výkon na Raspberry Pi | core-dev |
+| T-262 | systémové události: probuzení, zamčení (pauza kamery); vypnutý displej bez zamčení se neřeší | ui-dev |
+| T-263 | výkon kamery na Raspberry Pi 5 (fáze 1 jen software), VAAPI jako druhý krok | core-dev |
 | T-264 | aktualizace: `ReleaseOs.Linux`, `SHA256SUMS-linux.txt`, Velopack AppImage, kanály balíčků | ui-dev |
-| T-265 | CI – job Linux x64 (+ arm64) | qa-reviewer |
-| T-266 | vydání: build v prostředí glibc 2.35, AppImage přes Velopack, skripty vydání | qa-reviewer |
+| T-265 | CI – job Linux x64 v kontejneru Ubuntu 22.04 + křížový publish arm64 | qa-reviewer |
+| T-266 | vydání: build v kontejneru Ubuntu 22.04 (glibc 2.35), AppImage přes Velopack, `.tar.gz`, skripty vydání | qa-reviewer |
 | T-267 | balíčky `.deb` / `.rpm` a AUR PKGBUILD | qa-reviewer |
 | T-268 | Flathub (manifest, offline zdroje, oprávnění sandboxu) | qa-reviewer + ui-dev |
 | T-269 | příručky ve všech 8 jazycích, README.md / README.cz.md | architect |
@@ -57,7 +57,7 @@ série.
 
 - **`docs/architecture.md`:** oddíl „Linux (plán T-254 až T-270)“ – platformní služby, jejich rozhraní v Core
   a umístění implementací v App (`src/LayerPeek.App/Platform/Linux/`), D-Bus, XWayland, balíčkové kanály (hotovo jako
-  plán; po odpovědích na otázky 1–2 doplnit).
+  plán, doplněno o rozhodnutí 2026-11-29).
 - **`docs/prerequisites.md`:** osnova oddílu „Linux“ (hotovo jako osnova; konkrétní balíčky doplní T-255, T-256, T-266).
 - Po odpovědích uživatele zapsat rozhodnutí do tohoto úkolu, do dotčených úkolů série a do `docs/architecture.md`.
 
@@ -67,28 +67,61 @@ série.
 - [x] Úkoly T-255 až T-270 založené s `depends_on`, ownerem a akceptačními kritérii
 - [x] `docs/architecture.md` – oddíl Linux (plán)
 - [x] `docs/prerequisites.md` – osnova oddílu Linux
-- [ ] Otázky 1 a 2 rozhodnuté uživatelem, rozhodnutí zapsané zde, v dotčených úkolech a v `docs/architecture.md`
+- [x] Otázky 1 a 2 rozhodnuté uživatelem, rozhodnutí zapsané zde, v dotčených úkolech a v `docs/architecture.md`
+
+## Průřezová rozhodnutí série (uživatel 2026-11-29, druhé kolo)
+
+Odpovědi uživatele na otevřené otázky T-254 až T-270 (všechny 2026-11-29); podrobnosti jsou v jednotlivých úkolech.
+
+| Oblast | Rozhodnutí | Úkoly |
+|---|---|---|
+| Knihovna D-Bus | **Tmds.DBus.Protocol přímo** (MIT, `IsTrimmable`, v AOT binárce už je přes `Avalonia.FreeDesktop` 12.1.6 → 0.94.1); explicitní `PackageReference` + `PackageVersion` v `Directory.Packages.props` **sladěná s verzí, kterou táhne Avalonia**, hlídaná automatickou kontrolou | T-257, T-258, T-259, T-260, T-262 |
+| Prostředí buildu | **jeden kontejner Ubuntu 22.04** (glibc 2.35) v Docker Desktop s backendem WSL2 na Windows (licence Docker Personal, potvrzeno uživatelem); `linux-x64` nativně, `linux-arm64` **křížově** se sysroot arm64 (AOT i FFmpeg přes `aarch64-linux-gnu-gcc`); vydání se sestavují v něm. VM a Raspberry Pi 5 jen na testování | T-256, T-265, T-266, T-267 |
+| Cesty dat | XDG: nastavení `~/.config/LayerPeek`, logy `~/.local/state/LayerPeek/logs`, cache `~/.cache/LayerPeek`; respektují `XDG_CONFIG_HOME` / `XDG_STATE_HOME` / `XDG_CACHE_HOME` | T-255 |
+| ID aplikace | `io.github.pfoltynek.LayerPeek` (soubor `.desktop`, notifikace, Flatpak, AppStream); balíček a binárka `layerpeek` | T-258, T-259, T-266, T-267, T-268 |
+| Okna a písmo | vždy X11 / XWayland (bez volby uživatele); spolehlivě rozpoznané nefunkční volby zakázané s vysvětlením, zbytek v příručce; písmo Inter; barevné ikony tray jako na Windows | T-255, T-260 |
+| Bez hostitele tray | malé okno s vysvětlením, návodem (rozšíření AppIndicator), odkazem do příručky a tlačítky Nastavení a Konec; sledování a notifikace běží dál | T-260 |
+| Notifikace | Flatpak portál `org.freedesktop.portal.Notification`, ostatní kanály přímo `org.freedesktop.Notifications`; tlačítko nastavení oznámení OS se na Linuxu skryje | T-258 |
+| Hesla | Secret Service přímo přes D-Bus (bez libsecret), jen relace `plain`; ve Flatpaku stejný kód přes `--talk-name=org.freedesktop.secrets`; chybějící služba = hláška u pole hesla v Nastavení + řádek v Diagnostice s odkazem do příručky; bez migrace | T-257, T-268 |
+| Autostart | jako instalátor Windows: výchozí zapnuto u AppImage / deb / rpm / AUR / Flatpak, jen pro uživatele (`~/.config/autostart`, žádné `/etc/xdg/autostart`); `.tar.gz` bez autostartu; přesunutý AppImage tiše opraví cestu při startu | T-259 |
+| Aktualizace | AppImage přes Velopack; deb / rpm / AUR / `.tar.gz` jen upozornění s odkazem na stránku vydání; Flathub kontrola vypnutá; jeden `SHA256SUMS-linux.txt` pro obě architektury, nahraný poslední | T-264, T-266 |
+| Kamera | fáze 1 jen softwarové dekódování (bez libva); VAAPI jako druhý krok v T-263, pak výchozí „Automaticky“ s náhradou softwarem; libva (MIT) přibalená v AppImage a `.tar.gz`, závislost balíčků deb / rpm / AUR, ve Flatpaku z runtime; bez ovladače VAAPI software; bez `h264_v4l2m2m` | T-263 |
+| Vydání | Linux v nejbližším řádném vydání po dokončení série (žádné samostatné předběžné vydání); README a příručky označí Linux jako beta, dokud neprojde referenční sada (T-270); i `.tar.gz` | T-266, T-269 |
+| Balení | nfpm (MIT, jen nástroj buildu, nepřibaluje se); deb / rpm bez GPG podpisu (ověření přes `SHA256SUMS-linux.txt`); AUR `layerpeek-bin` z vydaného `.tar.gz`, účet AUR uživatele, PKGBUILD generuje skript vydání; Flathub runtime `org.freedesktop.Platform`, vydavatel uživatel přes GitHub, žádost o ověření vývojáře | T-266, T-267, T-268 |
+| CI | `ubuntu-24.04` se stejným obrazem kontejneru Ubuntu 22.04 jako vydání; integrační testy Secret Service a notifikací pod `dbus-run-session` (+ `gnome-keyring` v kontejneru) | T-265 |
+| Ověřování | jen ruční postup `docs/linux-manual-testing.md` (bez `tools/linux-verify.ps1`); VM Hyper-V / VirtualBox na Windows (referenční sada x64), VM UTM / Parallels na Macu (`linux-arm64`), Raspberry Pi 5 s Raspberry Pi OS 64bit; Raspberry Pi OS zůstává v referenční sadě, jen na Pi 5 (Pi 4 „best effort“); COSMIC ve VM, při nepoužitelném běhu „best effort“ | T-270 |
+| Systémové události | jen spánek / probuzení (logind) a zamčení obrazovky; vypnutý displej bez zamčení se neřeší | T-262 |
+| Jediná instance | socket v `$XDG_RUNTIME_DIR/LayerPeek/` (náhrada: dnešní složka podle uživatele v dočasné složce) + kontrola `SO_PEERCRED` | T-261 |
+
+**Pravidlo pro Tmds.DBus.Protocol** (potvrzeno uživatelem 2026-11-29): `PackageReference` a `PackageVersion` přidá ten z úkolů T-257, T-258, T-259,
+T-260, T-262, který se implementuje jako první, spolu se sdíleným připojením k sběrnici v
+`src/LayerPeek.App/Platform/Linux/` a automatickou kontrolou (test nebo MSBuild cíl), která selže, když se
+`PackageVersion` rozejde s verzí, kterou vyžaduje `Avalonia.FreeDesktop` (např. po aktualizaci Avalonie). Ostatní úkoly
+je použijí. V poznámkách uvést licenci (MIT) a kompatibilitu s AOT / trimováním (`IsTrimmable`, bez reflexe; generátor
+`Tmds.DBus.Generator` se nepoužije, pokud ho uživatel neschválí).
+
+**Kontejner buildu** (potvrzeno uživatelem 2026-11-29): definici obrazu (`build/linux/Dockerfile`: Ubuntu 22.04, .NET SDK podle `global.json`, clang,
+toolchain FFmpeg, `gcc-aarch64-linux-gnu` a sysroot arm64) založí T-256 (křížový překlad FFmpeg a AOT `linux-arm64`),
+T-265 ho použije v CI a T-266 / T-267 ho rozšíří o `pwsh`, `vpk` a nfpm.
 
 ## Otevřené otázky
-1. **Knihovna pro D-Bus** (notifikace T-258, Background portal T-259, detekce hostitele tray T-260, systémové události
-   T-262, případně Secret Service T-257): zjištěno 2026-11-29, že `Avalonia.FreeDesktop` 12.1.6 (součást
-   `Avalonia.Desktop`) už závisí na **Tmds.DBus.Protocol 0.94.1** (MIT, https://github.com/tmds/Tmds.DBus). Možnosti:
-   - (a) používat **Tmds.DBus.Protocol přímo** (explicitní `PackageReference` + `PackageVersion` sladěná s verzí,
-     kterou táhne Avalonia; kompatibilitu s Native AOT a trimováním ověřit – nízkoúrovňové API bez reflexe, generátor
-     `Tmds.DBus.Generator` by byl další nástroj);
-   - (b) vlastní minimální klient D-Bus nad Unix socketem (bez závislosti, víc vlastního kódu a testů);
-   - (c) nativní knihovny přes `[LibraryImport]` (libnotify LGPL-2.1+, libdbus AFL/GPL-2) nebo nástroje
-     (`notify-send`, `gdbus`) – další běhové závislosti, akce notifikací přes CLI nejdou spolehlivě.
-2. **Sestavení `linux-arm64`** (AOT i FFmpeg; T-256, T-265, T-266) při minimální glibc 2.35:
-   - (a) křížový překlad na x64 v kontejneru Ubuntu 22.04 se sysroot arm64 (Native AOT křížový překlad pro Linux
-     popisuje https://learn.microsoft.com/dotnet/core/deploying/native-aot/cross-compile ; FFmpeg s
-     `--enable-cross-compile --arch=aarch64` a `aarch64-linux-gnu-gcc`);
-   - (b) nativní build na arm64 (Raspberry Pi 5, VM arm64 nebo běžec GitHub Actions `ubuntu-24.04-arm` / `ubuntu-22.04-arm`
-     – pro veřejné repozitáře zdarma; vydání se ale sestavují lokálně);
-   - (c) emulace `qemu-user` v kontejneru arm64 (pomalé, hlavně FFmpeg).
-   Kde se mají sestavovat vydání pro Linux (vlastní počítač s Linuxem, VM na Windows/Macu, WSL2)?
+1. ~~Knihovna pro D-Bus~~ → **Tmds.DBus.Protocol přímo**, `PackageVersion` sladěná s verzí z `Avalonia.FreeDesktop`
+   a hlídaná automatickou kontrolou (rozhodnuto 2026-11-29).
+2. ~~Sestavení `linux-arm64` a místo buildu vydání~~ → **varianta (a)**: jeden kontejner Ubuntu 22.04 v Docker Desktop
+   (WSL2) na Windows, `linux-x64` nativně, `linux-arm64` křížově se sysroot arm64 (AOT i FFmpeg); vydání se sestavují
+   tam, VM a Raspberry Pi 5 jen na testování (rozhodnuto 2026-11-29).
+
+Blokující otázky T-254 jsou rozhodnuté; úkol zůstává v `todo/` jako plán série.
 
 ## Poznámky k implementaci
 2026-11-29 (architect): založena série T-255 až T-270, pravidlo `platform: linux` v `tasks/README.md`, oddíl Linux
 v `docs/architecture.md` (plán) a osnova v `docs/prerequisites.md`. Úkol zůstává v `todo/`, dokud uživatel nerozhodne
 otázky 1 a 2.
+2026-11-29 (architect): zapsané odpovědi uživatele na otázky celé série (oddíl „Průřezová rozhodnutí série“),
+rozhodnutí promítnutá do T-255 až T-270, `docs/architecture.md` a `docs/prerequisites.md`. Blokující otázky jsou
+rozhodnuté, úkol zůstává v `todo/` jako plán. T-259 nově závisí na T-264 (rozpoznání kanálu pro výchozí stav
+autostartu).
+2026-11-29 (architect, třetí kolo): uživatel rozhodl doplňující otázky T-257 (4, 5), T-263 (4), T-270 (3, 4), složku
+logů `~/.local/state/LayerPeek/logs` a potvrdil strukturální návrhy (Dockerfile v T-256, pravidlo pro
+Tmds.DBus.Protocol, závislost T-259 na T-264, zakázané volby s vysvětlením u HW dekódování ve fázi 1 a u aktualizací ve
+Flatpaku). V sérii nezůstává žádná otevřená otázka.

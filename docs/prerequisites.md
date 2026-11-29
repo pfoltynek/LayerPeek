@@ -291,20 +291,27 @@ Podporuje se jen Apple Silicon (`osx-arm64`), Intel Macy (`osx-x64`) ani univers
 ## Linux (osnova, plán T-254; doplní T-255, T-256, T-266)
 
 > Podpora Linuxu je zatím **plán** (série T-254 až T-270). Tento oddíl je osnova; konkrétní balíčky a ověřené příkazy
-> doplní T-255 (build, testy, AOT), T-256 (FFmpeg) a T-266 (prostředí buildu vydání). Úkoly `platform: linux` se
-> implementují jen na Linuxu (počítač nebo VM).
+> doplní T-255 (build, testy, AOT), T-256 (FFmpeg, kontejner) a T-266 (build vydání). Úkoly `platform: linux` se
+> implementují jen na Linuxu (počítač, VM nebo kontejner).
+>
+> **Rozhodnuto 2026-11-29 (T-254):** vydání a křížový build `linux-arm64` běží v **jednom kontejneru Ubuntu 22.04**
+> (glibc 2.35, `build/linux/Dockerfile` z T-256) v **Docker Desktop s backendem WSL2** na Windows (licence Docker
+> Personal). VM (Hyper-V / VirtualBox na Windows, UTM / Parallels na Macu) a Raspberry Pi 5 jsou jen na testování.
 
 | Co | Poznámka (osnova) |
 |---|---|
 | .NET SDK 11 | podle `global.json`, stejně jako na ostatních OS |
-| **clang** (a `zlib1g-dev` / `zlib-devel`) | Native AOT `linux-x64` / `linux-arm64`: https://learn.microsoft.com/dotnet/core/deploying/native-aot/ (Ubuntu `sudo apt-get install clang`, Fedora `sudo dnf install clang`); křížový překlad na arm64: https://learn.microsoft.com/dotnet/core/deploying/native-aot/cross-compile (T-254 otázka 2) |
-| toolchain pro FFmpeg | `gcc` nebo `clang`, `make`, `nasm` (x64), `pkg-config`, `diffutils` – první `dotnet build` (T-256); únik `-p:LayerPeekFFmpegEnabled=false` |
-| prostředí buildu vydání | Ubuntu 22.04 (glibc 2.35) – kontejner nebo VM (T-266) |
-| běhové knihovny | glibc ≥ 2.35, ICU, fontconfig, knihovny X11 (Avalonia), `libsecret-1` (T-257); přesný seznam z `ldd` v T-255 |
-| plocha pro ruční běh | hostitel tray (StatusNotifierItem), notifikační démon, Secret Service, `xdg-desktop-portal` (dialogy souborů) |
+| **Docker Desktop** (Windows, backend WSL2) | kontejner buildu Ubuntu 22.04 pro vydání a `linux-arm64` (T-256, T-266); používá se s licencí Docker Personal. Na vlastním Linuxu jde build `linux-x64` i bez kontejneru |
+| **clang** (a `zlib1g-dev` / `zlib-devel`) | Native AOT `linux-x64` / `linux-arm64`: https://learn.microsoft.com/dotnet/core/deploying/native-aot/ (Ubuntu `sudo apt-get install clang`, Fedora `sudo dnf install clang`); křížový překlad `linux-arm64` se sysroot arm64 v kontejneru: https://learn.microsoft.com/dotnet/core/deploying/native-aot/cross-compile |
+| toolchain pro FFmpeg | `gcc` nebo `clang`, `make`, `nasm` (x64), `pkg-config`, `diffutils` – první `dotnet build` (T-256); pro `linux-arm64` `gcc-aarch64-linux-gnu` + sysroot arm64 (jen v kontejneru, překládá se jen s `-r linux-arm64`); únik `-p:LayerPeekFFmpegEnabled=false` |
+| prostředí buildu vydání | kontejner Ubuntu 22.04 (glibc 2.35) z `build/linux/Dockerfile`, rozšířený o `pwsh`, `vpk` a nfpm (T-266, T-267); stejný obraz používá CI (T-265) |
+| běhové knihovny | glibc ≥ 2.35, ICU, fontconfig, knihovny X11 (Avalonia; aplikace běží vždy na X11 / XWayland); bez libsecret (Secret Service přes D-Bus, T-257) ve fázi 1 bez libva, po kroku 2 T-263 libva (přibalená v AppImage / `.tar.gz`, závislost deb / rpm / AUR); přesný seznam z `ldd` v T-255 |
+| cesty dat | nastavení `~/.config/LayerPeek`, logy `~/.local/state/LayerPeek/logs`, cache `~/.cache/LayerPeek` (respektují `XDG_CONFIG_HOME` / `XDG_STATE_HOME` / `XDG_CACHE_HOME`, T-255) |
+| plocha pro ruční běh | hostitel tray (StatusNotifierItem; na GNOME rozšíření AppIndicator), notifikační démon, Secret Service, `xdg-desktop-portal` (dialogy souborů) |
+| testy D-Bus | `dbus` (`dbus-run-session`), `gnome-keyring` – integrační testy Secret Service a notifikací lokálně i v CI (T-257, T-258, T-265) |
 | *(volitelně)* PowerShell 7 + Pester 5 | skripty vydání a jejich testy (`pwsh` pro Linux) |
 | *(volitelně)* Microsoft Edge pro Linux | E2E testy webu přes proxy (`tests/LayerPeek.E2E.Tests`); bez Edge se přeskočí |
-| *(volitelně)* `vpk`, nástroje balení | AppImage (T-266), deb / rpm / AUR (T-267), `flatpak-builder` (T-268) |
+| *(volitelně)* `vpk`, nástroje balení | AppImage (T-266), deb / rpm přes **nfpm** (MIT, jen nástroj buildu, nepřibaluje se) a PKGBUILD pro AUR `layerpeek-bin` (T-267), `flatpak-builder` (T-268) |
 
 ## Vydání (GitHub CLI)
 
