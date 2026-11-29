@@ -186,9 +186,10 @@ Describe 'Version and tag' {
 }
 
 Describe 'Runtimes' {
-    It 'builds win-x64 and win-arm64 on Windows and osx-arm64 on macOS by default (T-226)' {
+    It 'builds win-x64 and win-arm64 on Windows, osx-arm64 on macOS and linux-x64 on Linux by default (T-226, T-264)' {
         Resolve-ReleaseRuntimes -HostOs windows | Should -BeExactly @('win-x64', 'win-arm64')
         Resolve-ReleaseRuntimes -HostOs macos | Should -BeExactly @('osx-arm64')
+        Resolve-ReleaseRuntimes -HostOs linux | Should -BeExactly @('linux-x64')
     }
     It 'validates, normalizes and de-duplicates explicit runtimes' {
         Resolve-ReleaseRuntimes -Requested 'win-x64', 'WIN-X64', 'win-x64' -HostOs windows | Should -BeExactly @('win-x64')
@@ -200,26 +201,45 @@ Describe 'Runtimes' {
     It 'refuses a runtime of the other OS with a clear message' {
         Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'osx-arm64' -HostOs windows } "'osx-arm64' cannot be built on windows: Native AOT does not compile across operating systems"
         Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'win-x64' -HostOs macos } 'cannot be built on macos'
+        Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'linux-x64' -HostOs windows } "'linux-x64' cannot be built on windows"
+        Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'osx-arm64' -HostOs linux } "'osx-arm64' cannot be built on linux"
     }
     It 'refuses unknown runtimes (osx-x64 is not released)' {
         Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'osx-x64' -HostOs macos } "Unknown runtime 'osx-x64'"
-        Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'linux-x64' -HostOs windows } 'Unknown runtime'
+        Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'linux-arm64' -HostOs linux } "Unknown runtime 'linux-arm64'"
     }
     It 'builds win-arm64 on Windows only, alone or with win-x64 (T-226)' {
         Resolve-ReleaseRuntimes -Requested 'win-arm64' -HostOs windows | Should -BeExactly @('win-arm64')
         Resolve-ReleaseRuntimes -Requested 'win-arm64,win-x64' -HostOs windows | Should -BeExactly @('win-arm64', 'win-x64')
         Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'win-arm64' -HostOs macos } "'win-arm64' cannot be built on macos"
-        Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'win-x86' -HostOs windows } "Unknown runtime 'win-x86'. Released runtimes: win-x64, win-arm64, osx-arm64\."
+        Assert-ThrowsMatching { Resolve-ReleaseRuntimes -Requested 'win-x86' -HostOs windows } "Unknown runtime 'win-x86'. Released runtimes: win-x64, win-arm64, osx-arm64, linux-x64\."
     }
     It 'releases win-x64, win-arm64 and osx-arm64, all built by default and uploadable (win-arm64 since the user decision 2026-11-16)' {
         $config = Get-ReleaseRuntimeConfig
-        @($config.Keys) | Should -BeExactly @('win-x64', 'win-arm64', 'osx-arm64')
-        foreach ($rid in $config.Keys) {
+        @($config.Keys) | Should -BeExactly @('win-x64', 'win-arm64', 'osx-arm64', 'linux-x64')
+        foreach ($rid in @($config.Keys | Where-Object { $_ -cne 'linux-x64' })) {
             $config[$rid].Default | Should -BeTrue -Because $rid
             $config[$rid].Uploadable | Should -BeTrue -Because $rid
             $config[$rid].BlockedReason | Should -BeNullOrEmpty -Because $rid
         }
         $config['win-arm64'].Os | Should -BeExactly 'windows'
+    }
+    It 'builds linux-x64 by default on Linux but never uploads it until the Linux release exists (T-264, T-265)' {
+        $linux = (Get-ReleaseRuntimeConfig)['linux-x64']
+        $linux.Os | Should -BeExactly 'linux'
+        $linux.Default | Should -BeTrue
+        $linux.Uploadable | Should -BeFalse
+        $linux.BlockedReason | Should -Match 'T-265'
+        @(Get-UploadableReleaseRuntimes -HostOs linux) | Should -BeNullOrEmpty
+        Assert-ThrowsMatching { Get-ReleaseBuildRuntimeArguments -Os linux } 'No runtime of linux may be uploaded'
+    }
+    It 'releases nothing from Linux: release.ps1 and release-upload.ps1 refuse it (T-264)' {
+        { Assert-ReleaseHostOs -HostOs windows -Script 'release.ps1' } | Should -Not -Throw
+        { Assert-ReleaseHostOs -HostOs macos -Script 'release.ps1' } | Should -Not -Throw
+        Assert-ThrowsMatching { Assert-ReleaseHostOs -HostOs linux -Script 'release-upload.ps1' } 'release-upload\.ps1 runs on Windows and macOS only: Linux is not released yet.*T-265.*release-build\.ps1 -SkipFeedSignature'
+        foreach ($name in 'release.ps1', 'release-upload.ps1') {
+            [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'scripts' $name)) | Should -Match ([regex]::Escape("Assert-ReleaseHostOs -HostOs (Get-HostOs) -Script '$name'"))
+        }
     }
     It 'lists the RIDs a release build of an OS may upload, and the -Runtime it needs for that (T-226)' {
         Get-UploadableReleaseRuntimes -HostOs windows | Should -BeExactly @('win-x64', 'win-arm64')
@@ -244,8 +264,9 @@ Describe 'Runtimes' {
         Get-HostRuntime -HostOs windows -HostArchitecture x64 | Should -BeExactly 'win-x64'
         Get-HostRuntime -HostOs windows -HostArchitecture arm64 | Should -BeExactly 'win-arm64'
         Get-HostRuntime -HostOs macos -HostArchitecture arm64 | Should -BeExactly 'osx-arm64'
+        Get-HostRuntime -HostOs linux -HostArchitecture x64 | Should -BeExactly 'linux-x64'
         Assert-ThrowsMatching { Get-HostRuntime -HostOs windows -HostArchitecture x86 } 'No runtime for windows x86'
-        if ($IsWindows -or $IsMacOS) { Get-HostRuntime | Should -BeExactly (Get-HostRuntime -HostOs (Get-HostOs) -HostArchitecture (Get-HostArchitecture)) }
+        Get-HostRuntime | Should -BeExactly (Get-HostRuntime -HostOs (Get-HostOs) -HostArchitecture (Get-HostArchitecture))
     }
     It 'smoke-tests only the RID of this OS and architecture' {
         Test-RuntimeRunnable -Runtime win-x64 -HostOs windows -HostArchitecture x64 | Should -BeTrue
@@ -254,12 +275,81 @@ Describe 'Runtimes' {
         Test-RuntimeRunnable -Runtime win-arm64 -HostOs windows -HostArchitecture x64 | Should -BeFalse
         Test-RuntimeRunnable -Runtime osx-arm64 -HostOs macos -HostArchitecture arm64 | Should -BeTrue
         Test-RuntimeRunnable -Runtime win-x64 -HostOs macos -HostArchitecture x64 | Should -BeFalse
+        Test-RuntimeRunnable -Runtime linux-x64 -HostOs linux -HostArchitecture x64 | Should -BeTrue
+        Test-RuntimeRunnable -Runtime linux-x64 -HostOs linux -HostArchitecture arm64 | Should -BeFalse
+        Test-RuntimeRunnable -Runtime linux-x64 -HostOs windows -HostArchitecture x64 | Should -BeFalse
+    }
+    It 'builds, tests and publishes Linux in the build container and exports the publish folder (T-264)' {
+        $commands = @(Get-LinuxContainerBuildCommands -Version 1.2.3 -Runtimes linux-x64)
+        $commands.Count | Should -Be 3
+        $commands[0].Arguments | Should -BeExactly @('dotnet', 'build', 'LayerPeek.slnx', '-c', 'Release', '-warnaserror')
+        $commands[1].Arguments | Should -BeExactly @('dotnet', 'test', '--solution', 'LayerPeek.slnx', '-c', 'Release', '--no-build')
+        $commands[2].Runtime | Should -BeExactly 'linux-x64'
+        $commands[2].Arguments[0..3] | Should -BeExactly @('--export', 'artifacts/release/1.2.3/publish/linux-x64', '--', 'bash')
+        $commands[2].Arguments[-1] | Should -BeExactly "rm -rf 'artifacts/release/1.2.3/publish/linux-x64' && dotnet publish src/LayerPeek.App/LayerPeek.App.csproj -c Release -r linux-x64 -o 'artifacts/release/1.2.3/publish/linux-x64' -warnaserror"
+        $script = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'scripts' 'release-build.ps1'))
+        $script | Should -Match ([regex]::Escape('Get-LinuxContainerBuildCommands -Version $version -Runtimes $runtimes'))
+        $script | Should -Match ([regex]::Escape('Get-GlibcRequirementProblems -Directory $publishDir'))
+    }
+    It 'asks for Podman or Docker before a Linux build (T-264)' {
+        $saved = $env:LAYERPEEK_CONTAINER_ENGINE
+        try {
+            $env:LAYERPEEK_CONTAINER_ENGINE = 'docker'
+            Get-LinuxContainerEngine | Should -BeExactly 'docker'
+            @(Get-NativeToolchainProblems -Runtimes linux-x64 -HostOs linux) | Should -BeNullOrEmpty
+        }
+        finally { $env:LAYERPEEK_CONTAINER_ENGINE = $saved }
     }
     It 'names the archives and checksum files' {
         Get-ArchiveFileName -Version 0.1.0 -Runtime win-x64 | Should -BeExactly 'LayerPeek-0.1.0-win-x64.zip'
         Get-ArchiveFileName -Version 0.1.0 -Runtime win-arm64 | Should -BeExactly 'LayerPeek-0.1.0-win-arm64.zip'
         Get-ArchiveFileName -Version 0.1.0 -Runtime osx-arm64 | Should -BeExactly 'LayerPeek-0.1.0-osx-arm64.tar.gz'
         Get-ChecksumFileName windows | Should -BeExactly 'SHA256SUMS-windows.txt'
+        Get-ChecksumFileName linux | Should -BeExactly 'SHA256SUMS-linux.txt'
+    }
+}
+
+Describe 'glibc of a Linux publish (T-264)' {
+    BeforeAll {
+        # objdump -T lines: references (*UND*) to glibc, a definition of the library itself and other libraries.
+        $script:ObjdumpLines = @(
+            'LayerPeek:     file format elf64-x86-64',
+            'DYNAMIC SYMBOL TABLE:',
+            '0000000000000000      DF *UND*  0000000000000000 (GLIBC_2.2.5) malloc',
+            '0000000000000000      DF *UND*  0000000000000000 (GLIBC_2.34) pthread_create',
+            '0000000000000000      DF *UND*  0000000000000000 (GLIBC_2.17) clock_gettime',
+            '0000000000000000  w   D  *UND*  0000000000000000 (GLIBC_2.38) __isoc23_strtol',
+            '0000000000000000      DF *UND*  0000000000000000  Base        hb_blob_create',
+            '00000000000a1b20 g    DF .text  0000000000000040 (GLIBC_2.99) a_definition_not_a_need',
+            '0000000000000000      DF *UND*  0000000000000000 (GLIBC_PRIVATE) __libc_private')
+    }
+    It 'reads the glibc versions a file needs, only from its undefined symbols' {
+        Get-GlibcSymbolVersions -ObjdumpLines $script:ObjdumpLines | Should -Be @([version] '2.2.5', [version] '2.17', [version] '2.34', [version] '2.38')
+        @(Get-GlibcSymbolVersions -ObjdumpLines @()) | Should -BeNullOrEmpty
+    }
+    It 'accepts a publish folder that needs glibc 2.39 at most and names every file that needs a newer one' {
+        $folder = Join-Path $TestDrive 'glibc-publish'
+        $null = New-Item -ItemType Directory -Path $folder
+        foreach ($name in 'LayerPeek', 'libSkiaSharp.so', 'libavcodec.so.63', 'LayerPeek.dbg', 'README.txt') { Set-Content -LiteralPath (Join-Path $folder $name) -Value $name }
+        # The stand-in objdump: the file name decides the newest version it needs.
+        $standIn = Join-Path $TestDrive 'objdump-standin.ps1'
+        Set-Content -LiteralPath $standIn -Value @'
+# objdump -T <file>: the file is the last argument ($args, so that -T is no parameter of this script).
+$version = switch -Wildcard (Split-Path -Leaf $args[-1]) { 'LayerPeek' { '2.34' } 'libSkiaSharp.so' { '2.39' } 'libavcodec.so.63' { '2.41' } default { throw "unexpected $($args[-1])" } }
+"0000000000000000      DF *UND*  0000000000000000 (GLIBC_$version) something"
+$global:LASTEXITCODE = 0
+'@
+        $result = Get-GlibcRequirementProblems -Directory $folder -Objdump $standIn
+        $result.Files | Should -Be 3
+        $result.Newest | Should -Be ([version] '2.41')
+        $result.Problems | Should -HaveCount 1
+        $result.Problems[0] | Should -Match '^libavcodec\.so\.63 needs glibc 2\.41, newer than 2\.39 \(Ubuntu 24\.04\)'
+        (Get-GlibcRequirementProblems -Directory $folder -Objdump $standIn -Maximum '2.41').Problems | Should -BeNullOrEmpty
+    }
+    It 'refuses a folder without the executable and libraries' {
+        $empty = Join-Path $TestDrive 'glibc-empty'
+        $null = New-Item -ItemType Directory -Path $empty
+        (Get-GlibcRequirementProblems -Directory $empty).Problems | Should -Match 'No executable and no shared library'
     }
 }
 
@@ -1682,6 +1772,8 @@ Describe 'macOS packaging (T-019)' {
             # Elsewhere a file with the Mach-O magic is enough (nothing is signed there).
             if ($machO) { Copy-Item -LiteralPath $machO -Destination $target }
             else { [System.IO.File]::WriteAllBytes($target, [byte[]](0xCF, 0xFA, 0xED, 0xFE, 0x0C, 0x00)) }
+            # Executable like a real publish (Linux, T-264: the copy must keep the bit).
+            if (-not $IsWindows) { [System.IO.File]::SetUnixFileMode($target, [System.IO.UnixFileMode]'UserRead, UserWrite, UserExecute, GroupRead, GroupExecute, OtherRead, OtherExecute') }
         }
         New-StandInFile (Join-Path $script:MacPublish 'LayerPeek.Core.pdb') 'pdb'
         New-StandInFile (Join-Path $script:MacPublish 'LayerPeek.dSYM' 'Contents' 'Info.plist') 'dsym'
@@ -2850,6 +2942,19 @@ Describe 'AOT smoke backup of the data and log folders' {
                 (Join-Path $library 'Caches' 'LayerPeek'))
             @($smokeProfile.Preferences | ForEach-Object Domain) | Should -BeExactly @($id, 'LayerPeek')
             @($smokeProfile.Preferences | ForEach-Object Path) | Should -BeExactly @((Join-Path $library 'Preferences' "$id.plist"), (Join-Path $library 'Preferences' 'LayerPeek.plist'))
+        }
+        elseif ($IsLinux) {
+            # T-264: the XDG folders of the app (AppDataPaths, T-254): data, state with the logs, settings, cache.
+            $userHome = [Environment]::GetFolderPath('UserProfile')
+            $xdg = { param($Variable, [string[]] $Default) $v = [Environment]::GetEnvironmentVariable($Variable); if ($v -and [System.IO.Path]::IsPathFullyQualified($v)) { $v } else { Join-Path $userHome @Default } }
+            $smokeProfile.Folders | Should -BeExactly @(
+                (Join-Path (& $xdg 'XDG_DATA_HOME' '.local', 'share') 'LayerPeek'),
+                (Join-Path (& $xdg 'XDG_STATE_HOME' '.local', 'state') 'LayerPeek'),
+                (Join-Path (& $xdg 'XDG_CONFIG_HOME' '.config') 'LayerPeek'),
+                (Join-Path (& $xdg 'XDG_CACHE_HOME' '.cache') 'LayerPeek'))
+            @($smokeProfile.Preferences).Count | Should -Be 0
+            # Never the build cache of FFmpeg next to the cache of the app.
+            $smokeProfile.Folders | Should -Not -Contain (Join-Path (& $xdg 'XDG_CACHE_HOME' '.cache') 'LayerPeek.Build')
         }
         else {
             $smokeProfile.Folders.Count | Should -Be 3

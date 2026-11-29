@@ -105,17 +105,18 @@ volumes=(-v "$work_volume:/work" -v "$nuget_volume:/home/build/.nuget")
     rsync -a --delete --filter="P bin/" --filter="P obj/" --filter="P artifacts/" "$stage/" /work/
     rm -rf "$stage"'
 
-# 2) The command, interactive when the terminal is.
+# 2) The command, interactive when the terminal is. --init (T-264): a small init process is PID 1 and reaps orphaned
+# processes; .NET as PID 1 fails fast with "Error while reaping child" when the test hosts end their children.
 tty_args=()
 if [[ -t 0 && -t 1 ]]; then
     tty_args=(-it)
 fi
 
 if [[ ${#exports[@]} -eq 0 ]]; then
-    exec "$engine" run --rm "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
+    exec "$engine" run --rm --init "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
 fi
 
-"$engine" run --rm "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
+"$engine" run --rm --init "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
 
 # 3) Export: the requested paths back into the working copy, written by the host user.
 for path in "${exports[@]}"; do

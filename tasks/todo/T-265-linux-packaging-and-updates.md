@@ -41,6 +41,11 @@ nabídky aplikací Velopack nedělá.
   (`docs/velopack.md`).
 - Obsah AppDir: soubor `.desktop` (název, ikona, `Categories`, `StartupWMClass` = app-id z T-256/T-260,
   `X-GNOME-UsesNotifications`), ikony (PNG 16–512 + SVG; ui-designer ověří vykreslení).
+- **Ikona oken na Waylandu** (zjištěno 2026-11-29 v T-264: okna i položka na hlavním panelu mají jen výchozí ikonu
+  Waylandu; Avalonia 12.1.6 `Window.Icon` na Waylandu ignoruje, KWin i GNOME Shell berou ikonu z `.desktop` podle app-id
+  okna): kromě `LayerPeek.desktop` nainstalovat i skrytý `LayerPeek.MiniPreview.desktop` (`NoDisplay=true`, stejné
+  `Icon=`) pro malý náhled s vlastním app-id z T-260; ověřit ikonu v záhlaví a na panelu u všech oken (KDE i GNOME,
+  Wayland i X11).
 - **Integrace do prostředí** (Velopack ji nedělá): při prvním spuštění z AppImage nabídnout přidání do nabídky aplikací
   (`~/.local/share/applications/<id>.desktop` a ikony v `~/.local/share/icons/hicolor`), aktualizace `Exec` po přesunu
   AppImage; spolu s nabídkou autostartu z T-266 (jeden dialog / krok prvního spuštění – návrh ui-designer). Lokalizované
