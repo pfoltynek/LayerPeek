@@ -284,7 +284,7 @@ uživatele 2026-11-05): projekt `LayerPeek.PrusaConnect` je smazaný, menu tisk�
 
 | Oblast | Windows | macOS |
 |---|---|---|
-| Ikona | oznamovací oblast, barevná ikona kreslená za běhu (`ITrayIconSet`) – T-007 | menu bar, monochromatická „template“ ikona kreslená za běhu (`TemplateTrayIconSet`, `MacOSProperties.SetIsTemplateIcon`), výběr sady podle OS v `TrayIconSets` – T-018 (`docs/design/macos-tray-icons.md`) |
+| Ikona | oznamovací oblast, barevná ikona kreslená za běhu (`ITrayIconSet`) – T-007 | menu bar, monochromatická „template“ ikona kreslená za běhu (`TemplateTrayIconSet`, `MacOSProperties.SetIsTemplateIcon`), výběr sady podle OS v `TrayIconSets` – T-018 (`docs/design/macos-tray-icons.md`). Linux: barevná sada Windows jako jedna 32px bitmapa přes StatusNotifierItem, bez hostitele SNI zpráva a konec (T-256), viz odstavec Linux níže |
 | Notifikace | toast přes vlastní WinRT interop, AppUserModelID přes zástupce ve Start menu uživatele – T-010; poplach detekce s obrázkem ze souboru (uložený snímek nebo dočasná kopie) a tlačítkem „Falešný poplach“ (akce toastu s aktivací v popředí) – T-154 | `UNUserNotificationCenter` přes vlastní interop na Objective-C runtime; jen ve vlastním `.app` s povoleným bundle identifikátorem, mimo dočasnou složku – T-020; poplach detekce s přílohou `UNNotificationAttachment` (vždy kopie, systém soubor přesune) a akcí kategorie `UNNotificationCategory` – T-154 |
 | Skrytí z docku/taskbaru | bez hlavního okna automaticky | `LSUIElement` v `Info.plist` (`build/macos/Info.plist`) a `MacOSPlatformOptions.ShowInDock = false` (Avalonia by jinak při startu nastavila běžnou aplikaci s ikonou v Docku); pomocná okna z menu baru přivedou aplikaci do popředí (`MacAppActivation`, `[NSApp activate]`) – T-019 |
 | Vytažení otevřeného okna do popředí (tray menu, druhý start) | `WindowsWindowActivator` → `ForegroundRaiser` (`[LibraryImport]` do `user32`): na dobu volání `AttachThreadInput` k vláknu okna v popředí, `BringWindowToTop` + `SetForegroundWindow`; odmítne-li Windows popředí (např. připojení k vláknu VMware odmítnuto), aspoň `SetWindowPos(HWND_TOP)` bez aktivace – okno je pak hned pod oknem v popředí, nad všemi ostatními; `Topmost` se nemění – T-119 | beze změny: `Window.Activate()` a aktivace aplikace (`MacAppActivation`) – T-019 |
@@ -309,14 +309,25 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   stejný vzhled na všech distribucích a prostředích a shoda s referenčními snímky; znaky mimo Inter z fallbacku
   fontconfig. Snímky UI testů sady `tests/LayerPeek.App.UiTests/Snapshots/linux/` vznikají jen v buildovacím kontejneru
   (`build/linux/container.sh`), postup v [prerequisites.md](prerequisites.md), oddíl „Linux“.
-- **Okna:** výchozí nativní backend Avalonie pro Wayland (`Avalonia.Wayland` 12.1.6, stejná verze jako Avalonia),
-  X11/XWayland jako volba na záložce Obecné v Nastavení a nouzově přepínačem `--x11` (T-256). Na Waylandu se pozice oken
+- **Okna (výběr backendu T-256, hotovo):** výchozí nativní backend Avalonie pro Wayland (`Avalonia.Wayland` 12.1.6,
+  stejná verze jako Avalonia; MIT, závislost `NWayland` 0.11.0 MIT). `Platform/Linux/LinuxWindowing` vybírá backend před
+  startem UI v tomto pořadí: přepínač `--x11`, proměnná `LAYERPEEK_X11=1` (obojí nouzová cesta, má přednost před
+  nastavením), sezení bez `WAYLAND_DISPLAY`, volba „Používat X11 (XWayland) místo Waylandu“ na záložce Obecné
+  (`AppSettings.UseX11`, `useX11` v `settings.json`; čte se synchronně `JsonSettingsStore.ReadUseX11` před startem, platí
+  po restartu), jinak Wayland. Backend Wayland, který nenastartuje, přejde na X11. Použitý backend a důvod jsou v logu.
+  Volba je jen na Linuxu (`SettingsViewModel.ShowsUseX11`); záložka Obecné se s ní při návrhové velikosti 780 × 532
+  o řádek posouvá (výjimka z T-033, rozhodnutí uživatele 2026-11-29). Na Waylandu se pozice oken
   kamery nenastavuje ani neukládá a „vždy navrchu“ malého náhledu zajišťuje pravidlo okna KWin podle stabilního app-id /
   titulku (případně tagu `xdg-toplevel-tag-v1` od KWin 6.7; na Plasma 5 jen ručně vytvořené pravidlo); experimentální
   protokol `xx-pip-v1` / `xdg-pip` se jen sleduje (T-260).
   Monitor podle EDID, náhradně název výstupu. Písmo Inter jako na macOS (T-255).
-- **Tray:** StatusNotifierItem/DBusMenu přes Avalonii, barevná ikona jako na Windows; bez hostitele SNI aplikace zobrazí
-  zprávu a skončí (T-256).
+- **Tray (T-256, hotovo):** StatusNotifierItem/DBusMenu přes `Avalonia.FreeDesktop` na obou backendech; barevná ikona
+  jako na Windows jako jedna bitmapa 32 px (`TrayIconSets`; SNI z Avalonie posílá jen jeden pixmap, panel si ji
+  zmenší); obrázky tiskáren v menu jako `icon-data` DBusMenu (32 px pro 16 logických px při 200 %,
+  `PrinterMenuIconSize.Linux`). Po startu `TrayHostWait` čeká až 30 s na hostitele (`org.kde.StatusNotifierWatcher`,
+  `IsStatusNotifierHostRegistered`, dotaz přes `Tmds.DBus.Protocol` v `StatusNotifierHostProbe`), protože panel může
+  přijít po aplikaci spuštěné z autostartu; bez hostitele nebo bez sběrnice sezení okno `TrayUnavailableWindow`
+  vysvětlí proč (GNOME: rozšíření AppIndicator) s odkazem do příručky a jeho zavření aplikaci ukončí.
 - **D-Bus:** jedna knihovna `Tmds.DBus.Protocol` (MIT) pro Secret Service (`ISecretStore`, T-258; bez služby se heslo drží
   jen v paměti do ukončení aplikace, s vysvětlením v Nastavení, nikdy na disku), `org.freedesktop.Notifications` (T-259; bez varování „notifikace vypnuté“)
   a systemd-logind jen pro zamčení a probuzení (T-261; bez logind vypnuto; vypnutí displeje a zakrytí okna se na Linuxu

@@ -66,6 +66,31 @@ v `tasks/README.md` (obdoba `mac.X`).
       Engine (uživatel ve skupině `docker`) `LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh --reset dotnet test`
       → stejný výsledek jako na hostiteli (jen selhání snímků do T-255).
 
+### Z T-256 (Wayland, X11 a tray, 2026-11-29)
+Ověřeno v T-256 na M5 KDE (CachyOS, KDE Plasma 6.8.3, Wayland i X11/XWayland): registrace ikony u hostitele SNI, celé menu
+přes DBusMenu (podmenu tiskáren, zakázané položky, oddělovače, akcelerátory `_`), obrázky tiskáren v menu (`icon-data`
+PNG 32 × 32), výběr backendu (`--x11`, `LAYERPEEK_X11=1`, volba v Nastavení, bez `WAYLAND_DISPLAY`, nefunkční Wayland →
+X11), okno bez hostitele SNI (soukromá sběrnice `dbus-run-session`). Výsledky v poznámkách T-256.
+- [ ] **T-256** (krit. „Ikona se stavem a průběhem a celé menu fungují na všech kombinacích matice z T-270 (oba backendy)“):
+      na M1–M4 (GNOME i KDE) a M5 GNOME, vždy na Waylandu i s volbou X11, a na M5 KDE vizuálně s volbou X11 (Wayland
+      na M5 KDE ověřen ručně v T-256): ikona je v panelu vidět a překreslí se při změně
+      stavu a průběhu tisku (simulátor `--speed 20`); pravý klik otevře menu (levý klik nedělá nic, jako na Windows:
+      Avalonia hlásí `ItemIsMenu=false`); podmenu tiskáren, zakázané položky, zaškrtávací položky, obrázky tiskáren
+      v menu a jejich ostrost, podtržené akcelerátory (KDE je ukazuje až po Alt); šipka podmenu se po novém otevření menu
+      nedotýká popisku s průběhem (při otevřeném menu se popisek prodlužuje, Plasma šířku nepřepočítá); tooltip (text ze `Title`, viz T-275); ikona se vrátí po restartu
+      panelu (Plasma: `plasmashell --replace`; GNOME: vypnout a zapnout rozšíření AppIndicator). Výsledek zapsat jako
+      tabulku řádek matice × backend.
+- [ ] **T-256** (krit. „Ikony tiskáren v menu mají na Linuxu správnou velikost“): na obrazovce se škálováním 100 % a 200 %
+      (KDE i GNOME) mají obrázky tiskáren v menu velikost ikon menu a nejsou rozmazané.
+- [ ] **T-256** (sada ikon, čitelnost): barevná ikona je čitelná na světlém i tmavém panelu (KDE Breeze světlý / tmavý,
+      GNOME světlý / tmavý režim) a při škálování 200 % (32px bitmapa se v panelu zvětšuje – rozmazání zapsat; případná
+      větší sada ikon pro Linux = nový úkol).
+- [ ] **T-256** (bez hostitele SNI): GNOME bez rozšíření AppIndicator (M4 GNOME před doinstalováním, nebo s vypnutým
+      rozšířením) → po 30 s okno „LayerPeek nemá ikonu v oznamovací oblasti“, „Otevřít příručku“ otevře příručku, Ukončit
+      i zavření okna aplikaci ukončí (log: `No tray icon host … Missing after 30 s`).
+- [ ] **T-256** (autostart dřív než panel, až s T-266): přihlášení s autostartem → ikona se objeví (log: `A tray icon host
+      appeared after … s`, nebo žádné čekání), žádné okno „nemá ikonu“.
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

@@ -86,7 +86,8 @@ internal sealed class SettingsWindowHarness
         LayerPeek.App.Updates.IUpdateFeedRejections? feedRejections = null,
         LayerPeek.App.Tests.Tray.Menu.FakeUrlLauncher? urlLauncher = null,
         Uri? securityHelp = null,
-        bool hardwareDecodingSoftwareNote = false)
+        bool hardwareDecodingSoftwareNote = false,
+        bool showsUseX11 = false)
     {
         ArgumentNullException.ThrowIfNull(scope);
         AuxiliaryWindowSlot slot = new();
@@ -98,6 +99,8 @@ internal sealed class SettingsWindowHarness
             UsesMacTerms = macTerms,
             // T-204: the note that "Automatic" hardware decoding is still software (Windows), off unless a test shows it.
             ShowsHardwareDecodingSoftwareNote = hardwareDecodingSoftwareNote,
+            // T-256: the Linux option "Use X11", off unless a test shows it (the reference snapshots are of Windows and macOS).
+            ShowsUseX11 = showsUseX11,
             ShowsPrereleaseOption = true,
             CheckForUpdatesNow = checkForUpdatesNow ?? UpToDate,
             ShowsMoveToApplications = showsMoveToApplications,

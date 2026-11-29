@@ -903,6 +903,9 @@
   <data name="LicensesComponentDotNet" xml:space="preserve">
     <value>Behové prostredie .NET (Native AOT, skompilované do aplikácie)</value>
   </data>
+  <data name="LicensesComponentNWayland" xml:space="preserve">
+    <value>NWayland (iba Linux)</value>
+  </data>
   <data name="LicensesComponentTmdsDBus" xml:space="preserve">
     <value>Tmds.DBus.Protocol (iba Linux)</value>
   </data>
@@ -2043,5 +2046,23 @@
   </data>
   <data name="TextBoxSelectAll" xml:space="preserve">
     <value>Vybrať _všetko</value>
+  </data>
+  <data name="SettingsUseX11" xml:space="preserve">
+    <value>Používať X11 (XWayland) namiesto Waylandu</value>
+  </data>
+  <data name="SettingsUseX11Hint" xml:space="preserve">
+    <value>Platí po reštarte. Zapnite len vtedy, keď okná na Waylande nefungujú správne.</value>
+  </data>
+  <data name="TrayUnavailableTitle" xml:space="preserve">
+    <value>LayerPeek nemá ikonu v oblasti oznámení</value>
+  </data>
+  <data name="TrayUnavailableMessage" xml:space="preserve">
+    <value>LayerPeek beží v oblasti oznámení, ale toto prostredie ikony v oblasti oznámení nezobrazuje (StatusNotifierItem). V GNOME nainštalujte a zapnite rozšírenie AppIndicator a spustite LayerPeek znova. Postup opisuje príručka.</value>
+  </data>
+  <data name="TrayUnavailableOpenManual" xml:space="preserve">
+    <value>Otvoriť príručku</value>
+  </data>
+  <data name="TrayUnavailableQuit" xml:space="preserve">
+    <value>Ukončiť</value>
   </data>
 </root>

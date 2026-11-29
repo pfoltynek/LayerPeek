@@ -207,7 +207,7 @@ public sealed partial class ThirdPartyLicensesTests
     {
         // User decision 2026-10-19: descriptions are translated, product names stay; licence texts stay English.
         List<ThirdPartyComponent> described = [.. ThirdPartyLicenses.All.Where(static c => c.DisplayNameKey is not null)];
-        Assert.Equal(5, described.Count);
+        Assert.Equal(6, described.Count);
         foreach (ThirdPartyComponent component in described)
         {
             foreach (string code in Core.Settings.AppLanguages.Supported)

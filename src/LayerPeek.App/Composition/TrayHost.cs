@@ -123,7 +123,8 @@ internal sealed partial class TrayHost : IAsyncDisposable
         {
             if (trayIcon is not null)
             {
-                // Windows: coloured multi-size icons (T-007); macOS: menu bar template icons (T-018).
+                // Windows: coloured multi-size icons (T-007); macOS: menu bar template icons (T-018); Linux: the coloured
+                // icons as one bitmap (T-256, user decision 2026-11-28), which the panel scales to its size.
                 iconSet = TrayIconSets.ForCurrentPlatform();
                 TrayIconSets.Prepare(trayIcon, iconSet);
                 iconPresenter = new TrayIconPresenter<WindowIcon>(
@@ -131,7 +132,7 @@ internal sealed partial class TrayHost : IAsyncDisposable
                     services.GetRequiredService<TrayStatusViewModel>(),
                     iconSet.GetIcon,
                     services.GetRequiredService<ILogger<TrayIconPresenter<WindowIcon>>>());
-                // Printer icons (T-039 Windows, T-116 macOS), sized for the platform's menu and display scaling.
+                // Printer icons (T-039 Windows, T-116 macOS, T-256 Linux), sized for the platform's menu and display scaling.
                 menuIcons = services.GetRequiredService<TrayMenuOptions>().PrinterIcons ? new PrinterMenuIcons(MenuIconSize()) : null;
                 menuPresenter = new TrayMenuPresenter(
                     new TrayMenuTarget(new AvaloniaNativeTrayMenu(trayIcon, menuIcons)),
@@ -315,10 +316,11 @@ internal sealed partial class TrayHost : IAsyncDisposable
 
     /// <summary>
     /// Size of the tray menu icons. Windows: the system scaling, the menu opens as a new popup, so its monitor is not known
-    /// in advance. macOS: the NSMenu image size of Avalonia.Native for the menu font, at the highest display scaling.
+    /// in advance. macOS: the NSMenu image size of Avalonia.Native for the menu font, at the highest display scaling. Linux:
+    /// the DBusMenu icon size of the panels at 200 % (T-256).
     /// </summary>
     private static PrinterMenuIconSize MenuIconSize() =>
         OperatingSystem.IsWindows() ? PrinterMenuIconSize.Windows(SystemDpiNative.GetScaling())
         : OperatingSystem.IsMacOS() ? PrinterMenuIconSize.MacOS(MacMenuMetrics.MenuFontPointSize(), MacMenuMetrics.HighestBackingScaleFactor())
-        : PrinterMenuIconSize.Windows(1.0);
+        : PrinterMenuIconSize.Linux();
 }

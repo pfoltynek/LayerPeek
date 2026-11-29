@@ -39,6 +39,12 @@ aktualizace, odinstalaci, kde jsou data a logy, omezení (Wayland, GNOME bez App
 - [ ] CHANGELOG.md má položku
 - [ ] `dotnet build` a `dotnet test` bez chyb a varování (testy kontrolující příručky/odkazy, pokud existují)
 
+> **Poznámka z T-256 (2026-11-29):** příručka má popsat volbu „Používat X11 (XWayland) místo Waylandu“ (Nastavení →
+> Obecné, platí po restartu), nouzový přepínač `--x11` a proměnnou `LAYERPEEK_X11=1` (když aplikace na Waylandu
+> nenastartuje) a pro GNOME instalaci rozšíření AppIndicator. Okno „LayerPeek nemá ikonu v oznamovací oblasti“ odkazuje
+> zatím na začátek příručky (`UserManual.UriFor`); po napsání kapitoly ho přesměrovat na její kotvu (obdoba
+> `UserManual.SecurityChapterUriFor`).
+
 ## Otevřené otázky
 - (žádné vlastní; obsah závisí na rozhodnutích v T-253, T-254, T-256, T-258, T-260, T-262, T-265, T-266)
 

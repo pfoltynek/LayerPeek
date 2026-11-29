@@ -213,7 +213,8 @@ internal sealed class TrayMenuEntryList : IReadOnlyList<TrayMenuEntry>, IEquatab
 /// </param>
 /// <param name="PrinterIcons">
 /// Printer items show the printer's picture (T-039): on Windows, where Avalonia draws the menu itself, and in the native
-/// NSMenu on macOS (T-116, after the user decision on T-018 of 2026-10-30), sized by <see cref="PrinterMenuIconSize"/>.
+/// NSMenu on macOS (T-116, after the user decision on T-018 of 2026-10-30) and as the <c>icon-data</c> of the DBusMenu on
+/// Linux (T-256), sized by <see cref="PrinterMenuIconSize"/>.
 /// </param>
 /// <param name="CameraToFront">
 /// A printer with an open camera window also has "Bring camera to front" (<see cref="TrayMenuCommand.CameraToFront"/>, T-102): on
@@ -225,6 +226,6 @@ internal sealed record TrayMenuOptions(bool SettingsAvailable, bool DiagnosticsA
     /// <summary>Both auxiliary windows exist: settings (T-015) and diagnostics (T-011); no printer icons.</summary>
     public static TrayMenuOptions Default { get; } = new(SettingsAvailable: true, DiagnosticsAvailable: true);
 
-    /// <summary><see cref="Default"/> with printer icons (Windows and macOS) and "Bring camera to front" for open camera windows (both OSes).</summary>
-    public static TrayMenuOptions ForCurrentPlatform { get; } = Default with { PrinterIcons = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), CameraToFront = true };
+    /// <summary><see cref="Default"/> with printer icons and "Bring camera to front" for open camera windows (every OS).</summary>
+    public static TrayMenuOptions ForCurrentPlatform { get; } = Default with { PrinterIcons = true, CameraToFront = true };
 }
