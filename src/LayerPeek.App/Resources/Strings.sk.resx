@@ -2078,10 +2078,10 @@
     <value>Presuňte súbor AppImage LayerPeek do priečinka, do ktorého môžete zapisovať, napríklad ~/Applications, potom sa bude aktualizovať sám.</value>
   </data>
   <data name="AppMenuOfferTitle" xml:space="preserve">
-    <value>Pridať LayerPeek do ponuky aplikácií?</value>
+    <value>Nastaviť LayerPeek</value>
   </data>
   <data name="AppMenuOfferMessage" xml:space="preserve">
-    <value>LayerPeek beží zo súboru {0}. Z ponuky aplikácií ho spustíte ako každú inú aplikáciu a jeho okná a oznámenia budú mať ikonu LayerPeek. Neskôr to môžete zmeniť v Nastaveniach, Štart a aktualizácie.</value>
+    <value>LayerPeek beží zo súboru {0}. Vyberte, čo nastaviť; neskôr to môžete zmeniť v Nastaveniach, Štart a aktualizácie.</value>
   </data>
   <data name="AppMenuOfferAdd" xml:space="preserve">
     <value>Pridať do ponuky</value>
@@ -2121,5 +2121,17 @@
   </data>
   <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
     <value>AppImage runtime (na začiatku súboru AppImage, len Linux)</value>
+  </data>
+  <data name="SettingsStartAfterLogin" xml:space="preserve">
+    <value>Spúšťať po prihlásení</value>
+  </data>
+  <data name="SettingsNeedsAppImage" xml:space="preserve">
+    <value>Len keď LayerPeek beží zo svojho súboru AppImage, nie vo vývojovej zostave.</value>
+  </data>
+  <data name="AppMenuOfferMenuOption" xml:space="preserve">
+    <value>Pridať do ponuky aplikácií (okná a oznámenia potom budú mať aj ikonu LayerPeek)</value>
+  </data>
+  <data name="AppMenuOfferApply" xml:space="preserve">
+    <value>Použiť</value>
   </data>
 </root>

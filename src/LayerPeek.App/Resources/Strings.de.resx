@@ -2078,10 +2078,10 @@
     <value>Verschieben Sie das LayerPeek-AppImage in einen Ordner, in den Sie schreiben dürfen, zum Beispiel ~/Applications; dann kann es sich selbst aktualisieren.</value>
   </data>
   <data name="AppMenuOfferTitle" xml:space="preserve">
-    <value>LayerPeek zum Anwendungsmenü hinzufügen?</value>
+    <value>LayerPeek einrichten</value>
   </data>
   <data name="AppMenuOfferMessage" xml:space="preserve">
-    <value>LayerPeek läuft aus der Datei {0}. Über das Anwendungsmenü starten Sie es wie jede andere Anwendung, und seine Fenster und Benachrichtigungen zeigen das LayerPeek-Symbol. Sie können das später unter Einstellungen, Autostart und Updates ändern.</value>
+    <value>LayerPeek läuft aus der Datei {0}. Wählen Sie, was eingerichtet werden soll; Sie können es später unter Einstellungen, Autostart und Updates ändern.</value>
   </data>
   <data name="AppMenuOfferAdd" xml:space="preserve">
     <value>Zum Menü hinzufügen</value>
@@ -2121,5 +2121,17 @@
   </data>
   <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
     <value>AppImage runtime (am Anfang des AppImage, nur Linux)</value>
+  </data>
+  <data name="SettingsStartAfterLogin" xml:space="preserve">
+    <value>Nach der Anmeldung starten</value>
+  </data>
+  <data name="SettingsNeedsAppImage" xml:space="preserve">
+    <value>Nur verfügbar, wenn LayerPeek aus seiner AppImage-Datei läuft, nicht in einem Entwicklungs-Build.</value>
+  </data>
+  <data name="AppMenuOfferMenuOption" xml:space="preserve">
+    <value>Zum Anwendungsmenü hinzufügen (Fenster und Benachrichtigungen erhalten dann auch das LayerPeek-Symbol)</value>
+  </data>
+  <data name="AppMenuOfferApply" xml:space="preserve">
+    <value>Übernehmen</value>
   </data>
 </root>

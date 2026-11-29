@@ -8,8 +8,10 @@ using LayerPeek.App.Resources;
 namespace LayerPeek.App.Windows;
 
 /// <summary>
-/// Linux (T-265): the offer of the first start from the AppImage to add LayerPeek to the application menu. "Add to menu"
-/// calls <see cref="AddToMenu"/> and closes; "Not now" and closing only close. The caller records the offer either way.
+/// Linux (T-265, T-266): the offer of the first start from the AppImage: the entry in the application menu and the start after
+/// login, both checked. "Apply" calls <see cref="AddToMenu"/> and <see cref="EnableAutostart"/> for the checked options and
+/// closes; "Not now" and closing only close. Without <see cref="EnableAutostart"/> (no autostart in this run) its check box is
+/// hidden. The caller records the offer either way.
 /// </summary>
 public sealed partial class AppMenuOfferWindow : Window
 {
@@ -32,9 +34,29 @@ public sealed partial class AppMenuOfferWindow : Window
     /// <summary>Adds the entry (set by the caller).</summary>
     internal Action? AddToMenu { get; init; }
 
-    private void OnAdd(object? sender, RoutedEventArgs e)
+    /// <summary>Switches the start after login on (set by the caller); <see langword="null"/>: the option is not offered.</summary>
+    internal Action? EnableAutostart
     {
-        AddToMenu?.Invoke();
+        get;
+        init
+        {
+            field = value;
+            AutostartCheckBox.IsVisible = value is not null;
+        }
+    }
+
+    private void OnApply(object? sender, RoutedEventArgs e)
+    {
+        if (MenuCheckBox.IsChecked == true)
+        {
+            AddToMenu?.Invoke();
+        }
+
+        if (AutostartCheckBox.IsVisible && AutostartCheckBox.IsChecked == true)
+        {
+            EnableAutostart?.Invoke();
+        }
+
         Close();
     }
 

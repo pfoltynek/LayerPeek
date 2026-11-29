@@ -11,7 +11,7 @@ using LayerPeek.Core.Settings;
 namespace LayerPeek.App.UiTests.Windows;
 
 /// <summary>
-/// Linux AppImage (T-265): the offer of the application menu at the first start and the uninstall window. In every language
+/// Linux AppImage (T-265, T-266): the offer of the application menu and the start after login at the first start and the uninstall window. In every language
 /// with a long path they fit the smallest supported screen (T-033: 780 × 508) with no button text cut; their buttons do
 /// what they say and Enter never uninstalls.
 /// </summary>
@@ -27,8 +27,10 @@ public sealed class AppMenuWindowsUiTests(HeadlessSession session)
         session.RunAsync(async scope =>
         {
             Assert.True(new UiLanguage().Apply(language));
-            AppMenuOfferWindow window = Show(scope, new AppMenuOfferWindow { AppImage = LongPath });
+            AppMenuOfferWindow window = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, EnableAutostart = static () => { } });
 
+            Assert.Equal(Strings.AppMenuOfferMenuOption, ((TextBlock)window.Find<CheckBox>("AppMenuOfferMenuOption").Content!).Text);
+            Assert.Equal(Strings.SettingsStartAfterLogin, ((TextBlock)window.Find<CheckBox>("AppMenuOfferAutostartOption").Content!).Text);
             Assert.Contains(LongPath, window.Find<TextBlock>("AppMenuOfferMessage").Text, StringComparison.Ordinal);
             AssertFits(window, language);
             await Task.CompletedTask;
@@ -49,24 +51,40 @@ public sealed class AppMenuWindowsUiTests(HeadlessSession session)
         });
 
     [Fact]
-    public Task AddToMenuAddsAndClosesNotNowOnlyCloses() =>
+    public Task ApplyDoesTheCheckedOptionsAndNotNowOnlyCloses() =>
         session.RunAsync(async scope =>
         {
             int added = 0;
-            AppMenuOfferWindow add = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, AddToMenu = () => added++ });
+            int autostarts = 0;
+            // T-266: both options are checked; Apply does both and closes.
+            AppMenuOfferWindow both = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, AddToMenu = () => added++, EnableAutostart = () => autostarts++ });
+            Assert.True(both.Find<CheckBox>("AppMenuOfferMenuOption").IsChecked);
+            Assert.True(both.Find<CheckBox>("AppMenuOfferAutostartOption").IsChecked);
             bool closed = false;
-            add.Closed += (_, _) => closed = true;
-            add.Click(add.Find<Button>("AppMenuOfferAdd"));
-            add.Settle();
-            Assert.Equal(1, added);
+            both.Closed += (_, _) => closed = true;
+            both.Click(both.Find<Button>("AppMenuOfferApply"));
+            both.Settle();
+            Assert.Equal((1, 1), (added, autostarts));
             Assert.True(closed);
 
-            AppMenuOfferWindow notNow = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, AddToMenu = () => added++ });
+            // Only the menu entry: the unchecked autostart is left alone.
+            AppMenuOfferWindow menuOnly = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, AddToMenu = () => added++, EnableAutostart = () => autostarts++ });
+            menuOnly.Click(menuOnly.Find<CheckBox>("AppMenuOfferAutostartOption"));
+            menuOnly.Click(menuOnly.Find<Button>("AppMenuOfferApply"));
+            menuOnly.Settle();
+            Assert.Equal((2, 1), (added, autostarts));
+
+            // No autostart in this run: its option is not there.
+            AppMenuOfferWindow noAutostart = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, AddToMenu = () => added++ });
+            Assert.False(noAutostart.Find<CheckBox>("AppMenuOfferAutostartOption").IsVisible);
+            noAutostart.Close();
+
+            AppMenuOfferWindow notNow = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, AddToMenu = () => added++, EnableAutostart = () => autostarts++ });
             closed = false;
             notNow.Closed += (_, _) => closed = true;
             notNow.Click(notNow.Find<Button>("AppMenuOfferNotNow"));
             notNow.Settle();
-            Assert.Equal(1, added);
+            Assert.Equal((2, 1), (added, autostarts));
             Assert.True(closed);
             await Task.CompletedTask;
         });
@@ -114,7 +132,15 @@ public sealed class AppMenuWindowsUiTests(HeadlessSession session)
     {
         Size size = window.ClientSize;
         Assert.True(size.Width <= 780 && size.Height <= 508, $"{language}: {size} does not fit 780 × 508.");
-        foreach (Button button in window.GetVisualDescendants().OfType<Button>())
+        // Check boxes wrap their text: nothing of it may be cut off at the bottom.
+        foreach (CheckBox box in window.GetVisualDescendants().OfType<CheckBox>().Where(static b => b.IsEffectivelyVisible))
+        {
+            TextBlock text = (TextBlock)box.Content!;
+            Assert.True(text.TextLayout.Height <= text.Bounds.Height + 0.5, $"{language}: '{text.Text}' is cut off at the bottom.");
+            Assert.True(text.Bounds.Width <= window.ClientSize.Width, $"{language}: '{text.Text}' is wider than the window.");
+        }
+
+        foreach (Button button in window.GetVisualDescendants().OfType<Button>().Where(static b => b is not Avalonia.Controls.Primitives.ToggleButton))
         {
             foreach (TextBlock block in button.GetVisualDescendants().OfType<TextBlock>().Where(static t => !string.IsNullOrEmpty(t.Text)))
             {

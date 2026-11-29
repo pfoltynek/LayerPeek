@@ -261,8 +261,9 @@ public partial class App : Application, ITrayAppCommands
     }
 
     /// <summary>
-    /// Linux AppImage (T-265, user decision 2026-11-28): an existing menu entry follows the AppImage when it was moved; the
-    /// first start without an entry offers it once (<see cref="AppMenuOfferWindow"/>). Nothing outside an AppImage.
+    /// Linux AppImage (T-265, T-266, user decisions 2026-11-28): the menu entry and the start after login follow the AppImage
+    /// when it was moved; the first start without a menu entry offers both once (<see cref="AppMenuOfferWindow"/>). Nothing
+    /// outside an AppImage.
     /// </summary>
     private void StartAppMenu(TrayHost host)
     {
@@ -272,6 +273,8 @@ public partial class App : Application, ITrayAppCommands
             return;
         }
 
+        XdgAutostart? autostart = host.Autostart.Autostart as XdgAutostart;
+        autostart?.UpdateIfMoved();
         if (integration.IsAdded)
         {
             integration.UpdateIfMoved();
@@ -284,12 +287,27 @@ public partial class App : Application, ITrayAppCommands
         }
 
         integration.MarkOffered();
+        Microsoft.Extensions.Logging.ILogger log = host.CreateLogger<App>();
         AppMenuOfferWindow window = new()
         {
             AppImage = integration.AppImage,
             AddToMenu = () => integration.Add(),
+            EnableAutostart = autostart is null ? null : () => SwitchAutostart(autostart, enabled: true, log),
         };
         window.Show();
+    }
+
+    /// <summary>Switches the start after login; a refused change is logged (the settings show the state when opened).</summary>
+    private static void SwitchAutostart(XdgAutostart autostart, bool enabled, Microsoft.Extensions.Logging.ILogger log)
+    {
+        try
+        {
+            autostart.SetEnabled(enabled);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogAutostartFailed(log, enabled, ex.Message);
+        }
     }
 
     /// <summary>"Uninstall…" of the settings (T-265): removes the menu entry and quits; the user deletes the AppImage.</summary>
@@ -307,6 +325,12 @@ public partial class App : Application, ITrayAppCommands
             Uninstall = () =>
             {
                 menu.Remove();
+                // T-266: the start after login goes with the menu entry.
+                if (host.Autostart.Autostart is XdgAutostart autostart)
+                {
+                    SwitchAutostart(autostart, enabled: false, host.CreateLogger<App>());
+                }
+
                 ((ITrayAppCommands)this).Quit();
             },
         };
@@ -574,4 +598,7 @@ public partial class App : Application, ITrayAppCommands
 
     [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Debug, Message = "The instance command {Kind} reached the menu bar app.")]
     private static partial void LogInstanceCommandReachedUi(Microsoft.Extensions.Logging.ILogger logger, InstanceCommandKind kind);
+
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Warning, Message = "The start after login could not be switched {Enabled}: {Reason}")]
+    private static partial void LogAutostartFailed(Microsoft.Extensions.Logging.ILogger logger, bool enabled, string reason);
 }

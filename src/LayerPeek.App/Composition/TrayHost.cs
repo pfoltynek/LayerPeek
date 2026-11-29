@@ -205,6 +205,9 @@ internal sealed partial class TrayHost : IAsyncDisposable
     /// <summary>Opens a folder in the file manager (T-265: the folder of the AppImage in the uninstall window).</summary>
     internal IFolderLauncher FolderLauncher => _services.GetRequiredService<IFolderLauncher>();
 
+    /// <summary>The start after login of this run (T-266: the first-start offer, "Uninstall" and the moved AppImage on Linux).</summary>
+    internal AutostartOption Autostart => _services.GetRequiredService<AutostartOption>();
+
     /// <summary>Content of a new About window with the support actions (T-048). Valid until <see cref="StopAsync"/>.</summary>
     public AboutViewModel CreateAboutViewModel() => new(UrlLauncher, AppServices.CreateSupportActions(_services, _core.SupportLog));
 

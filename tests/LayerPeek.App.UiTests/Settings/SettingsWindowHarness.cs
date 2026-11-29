@@ -91,7 +91,8 @@ internal sealed class SettingsWindowHarness
         bool showsWaylandWindowHint = false,
         LayerPeek.App.Platform.IAppMenuEntry? appMenu = null,
         Action? showUninstall = null,
-        bool showsMoveAppImage = false)
+        bool showsMoveAppImage = false,
+        bool linuxTerms = false)
     {
         ArgumentNullException.ThrowIfNull(scope);
         AuxiliaryWindowSlot slot = new();
@@ -101,6 +102,8 @@ internal sealed class SettingsWindowHarness
             // T-019: the texts of macOS ("Open at Login"). T-058: the pre-release option on every OS (Q3 a), "Check now" (Q4 a,
             // by default "up to date") and the macOS hint to move the app first (Q8 a).
             UsesMacTerms = macTerms,
+            // T-266: the Linux texts of the autostart ("Start after I log in", only from the AppImage).
+            UsesLinuxTerms = linuxTerms,
             // T-204: the note that "Automatic" hardware decoding is still software (Windows), off unless a test shows it.
             ShowsHardwareDecodingSoftwareNote = hardwareDecodingSoftwareNote,
             // T-256: the Linux option "Use X11", off unless a test shows it (the reference snapshots are of Windows and macOS).

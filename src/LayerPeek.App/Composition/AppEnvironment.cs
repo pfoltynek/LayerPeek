@@ -124,6 +124,16 @@ internal sealed class AppEnvironment
     internal const string TestDesktopFolderName = "desktop";
 
     /// <summary>
+    /// Linux (T-266): the autostart folder (<c>~/.config/autostart</c>); in the test mode the
+    /// <see cref="TestAutostartFolderName"/> folder of the test data folder, so that a test never makes the user's login start
+    /// a test build.
+    /// </summary>
+    public string AutostartDirectory() => _dataDirectory is null ? AppDataPaths.GetDefaultAutostartDirectory() : Path.Combine(_dataDirectory, TestAutostartFolderName);
+
+    /// <summary>The stand-in for the autostart folder inside the test data folder.</summary>
+    internal const string TestAutostartFolderName = "autostart";
+
+    /// <summary>
     /// The autostart shortcut (T-017, Windows): <c>LayerPeek.lnk</c> in the user's Startup folder, in the test mode in the
     /// <see cref="TestStartupFolderName"/> folder of the test data folder, so that a test never makes the user's login start
     /// a test build.

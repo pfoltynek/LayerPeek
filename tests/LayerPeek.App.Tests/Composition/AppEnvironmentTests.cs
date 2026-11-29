@@ -269,6 +269,8 @@ public sealed class AppEnvironmentTests
             (@"AppDataPaths\.GetDefaultLogDirectory", ["Composition/AppEnvironment.cs"]),
             // T-265: the XDG data home of the application menu entry of the AppImage (the test mode has a folder of its own).
             (@"AppDataPaths\.GetDefaultDesktopDataHome", ["Composition/AppEnvironment.cs"]),
+            // T-266: the autostart folder of Linux (the test mode has a folder of its own).
+            (@"AppDataPaths\.GetDefaultAutostartDirectory", ["Composition/AppEnvironment.cs"]),
             (@"\.CreateDefault\(", []),
             // The Start menu folder of the toast shortcut: only reached through toasts, which the test mode switches off (or, with
             // the Debug switch of T-067, to the test shortcut of its own).

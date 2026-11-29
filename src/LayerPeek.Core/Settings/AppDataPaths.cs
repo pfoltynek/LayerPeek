@@ -90,6 +90,14 @@ public static class AppDataPaths
     public static string GetDefaultDesktopDataHome() =>
         XdgDirectories.BaseDirectory(XdgDirectories.DataHome, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 
+    /// <summary>
+    /// Linux (T-266): the autostart folder of the Desktop Application Autostart Specification, <c>$XDG_CONFIG_HOME/autostart</c>
+    /// (<c>~/.config/autostart</c>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The home folder is not available.</exception>
+    public static string GetDefaultAutostartDirectory() =>
+        Path.Combine(XdgDirectories.BaseDirectory(XdgDirectories.ConfigHome, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), "autostart");
+
     /// <summary>The folder of the app under an XDG base directory of this process (<see cref="LinuxDirectory"/>).</summary>
     private static string Linux(string variable) =>
         LinuxDirectory(variable, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));

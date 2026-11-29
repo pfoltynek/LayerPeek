@@ -2078,10 +2078,10 @@
     <value>Déplacez l’AppImage de LayerPeek dans un dossier où vous pouvez écrire, par exemple ~/Applications ; il pourra alors se mettre à jour.</value>
   </data>
   <data name="AppMenuOfferTitle" xml:space="preserve">
-    <value>Ajouter LayerPeek au menu des applications ?</value>
+    <value>Configurer LayerPeek</value>
   </data>
   <data name="AppMenuOfferMessage" xml:space="preserve">
-    <value>LayerPeek s’exécute depuis le fichier {0}. Depuis le menu des applications, vous le lancez comme toute autre application, et ses fenêtres et notifications affichent l’icône de LayerPeek. Vous pourrez le modifier plus tard dans Paramètres, Démarrage, MàJ.</value>
+    <value>LayerPeek s’exécute depuis le fichier {0}. Choisissez ce qu’il faut configurer ; vous pourrez le modifier plus tard dans Paramètres, Démarrage, MàJ.</value>
   </data>
   <data name="AppMenuOfferAdd" xml:space="preserve">
     <value>Ajouter au menu</value>
@@ -2121,5 +2121,17 @@
   </data>
   <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
     <value>AppImage runtime (au début de l’AppImage, Linux uniquement)</value>
+  </data>
+  <data name="SettingsStartAfterLogin" xml:space="preserve">
+    <value>Démarrer à l’ouverture de session</value>
+  </data>
+  <data name="SettingsNeedsAppImage" xml:space="preserve">
+    <value>Disponible uniquement si LayerPeek s’exécute depuis son fichier AppImage, pas dans une version de développement.</value>
+  </data>
+  <data name="AppMenuOfferMenuOption" xml:space="preserve">
+    <value>Ajouter au menu des applications (ses fenêtres et notifications affichent alors aussi l’icône de LayerPeek)</value>
+  </data>
+  <data name="AppMenuOfferApply" xml:space="preserve">
+    <value>Appliquer</value>
   </data>
 </root>
