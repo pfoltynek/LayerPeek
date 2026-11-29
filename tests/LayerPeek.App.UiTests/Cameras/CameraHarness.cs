@@ -63,8 +63,9 @@ internal sealed class CameraHarness : IAsyncDisposable
     /// <param name="activator">Activates the windows (T-119, a fake); <see langword="null"/>: <c>Window.Activate</c>.</param>
     /// <param name="recordings">The camera recordings (T-146, a fake); <see langword="null"/>: none (no record button).</param>
     /// <param name="cloaking">Whether the windows are cloaked (T-186, a fake); <see langword="null"/>: the real one (headless: never).</param>
+    /// <param name="windowing">What the backend allows (T-260, e.g. <see cref="LayerPeek.App.Platform.WindowingCapabilities.Wayland"/>); <see langword="null"/>: the current one.</param>
     /// <param name="display">Whether the screen can be seen (T-186, a fake); <see langword="null"/>: always.</param>
-    public CameraHarness(ICameraWindowStateStore? states = null, IScreenCatalog? screens = null, CameraWindowDefaults? window = null, CameraOverlayLayout? overlay = null, Func<CameraWindow, WindowChrome?>? measureChrome = null, Func<Avalonia.Controls.Window, IDisposable>? track = null, Func<CameraWindow, double, WindowChrome?>? predictChrome = null, ICameraMonitorPathUpdater? monitorPaths = null, OverlayWidgetRegistry? widgets = null, int opacity = CameraOverlayOpacity.DefaultPercent, PrintThumbnails? thumbnails = null, Action? bringAppToFront = null, LayerPeek.App.Platform.ILocalNetworkPrivacy? localNetwork = null, bool? macShortcuts = null, CameraMiniStripSettings? miniStrip = null, ICameraFeedFactory? feeds = null, Func<PrinterDefinition, PrinterDefinition>? first = null, IWindowActivator? activator = null, LayerPeek.App.Cameras.Recording.ICameraRecordings? recordings = null, LayerPeek.App.Platform.IWindowCloaking? cloaking = null, LayerPeek.Core.Display.IDisplayActivityService? display = null)
+    public CameraHarness(ICameraWindowStateStore? states = null, IScreenCatalog? screens = null, CameraWindowDefaults? window = null, CameraOverlayLayout? overlay = null, Func<CameraWindow, WindowChrome?>? measureChrome = null, Func<Avalonia.Controls.Window, IDisposable>? track = null, Func<CameraWindow, double, WindowChrome?>? predictChrome = null, ICameraMonitorPathUpdater? monitorPaths = null, OverlayWidgetRegistry? widgets = null, int opacity = CameraOverlayOpacity.DefaultPercent, PrintThumbnails? thumbnails = null, Action? bringAppToFront = null, LayerPeek.App.Platform.ILocalNetworkPrivacy? localNetwork = null, bool? macShortcuts = null, CameraMiniStripSettings? miniStrip = null, ICameraFeedFactory? feeds = null, Func<PrinterDefinition, PrinterDefinition>? first = null, IWindowActivator? activator = null, LayerPeek.App.Cameras.Recording.ICameraRecordings? recordings = null, LayerPeek.App.Platform.IWindowCloaking? cloaking = null, LayerPeek.Core.Display.IDisplayActivityService? display = null, LayerPeek.App.Platform.WindowingCapabilities? windowing = null)
     {
         _display = display;
         _feeds = feeds ?? Factory;
@@ -88,7 +89,7 @@ internal sealed class CameraHarness : IAsyncDisposable
         // does not exceed, so that the nozzle alone decides (T-109; the bed's own rules are tested in Core and App.Tests).
         Cooldown = new CooldownMonitor(Monitor, Time, NullLogger<CooldownMonitor>.Instance);
         Cooldown.Configure([.. settings.Printers.Select(static p => p with { CooldownThresholds = new(50, 45) })], settings.PollingInterval);
-        Windows = new AuxiliaryWindowFactory(track, bringAppToFront: bringAppToFront, activator: activator).CameraWindows(Create, screens, measureChrome, predictChrome, cloaking);
+        Windows = new AuxiliaryWindowFactory(track, bringAppToFront: bringAppToFront, activator: activator).CameraWindows(Create, screens, measureChrome, predictChrome, cloaking, windowing);
     }
 
     public CooldownMonitor Cooldown { get; }

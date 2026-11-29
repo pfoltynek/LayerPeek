@@ -596,6 +596,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     public bool ShowsUseX11 { get; internal init; }
 
     /// <summary>
+    /// Whether the camera window tab says that the desktop places the windows and "Always on top" has no effect (T-260):
+    /// on the Wayland backend only (<see cref="Platform.WindowingCapabilities.IsLimited"/>, set by the composition root).
+    /// </summary>
+    public bool ShowsWaylandWindowHint { get; internal init; }
+
+    /// <summary>
     /// "Offer pre-release versions" of the updates (T-017): the saved choice, or while the user never chose, the default of
     /// the running version (<see cref="PrereleaseUpdates"/>). Saved as a choice only once it differs from that default. Since
     /// T-058 (Q3 a) in every distribution: the <c>.zip</c> and development builds check GitHub by the same rule.

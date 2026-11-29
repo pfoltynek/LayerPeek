@@ -965,6 +965,9 @@
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Remember the last position and size</value>
   </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>On Wayland the desktop places the windows: the monitor and position below are not used and “Always on top” has no effect. A window rule keeps the mini preview on top (see the user manual), or use X11 on the General tab.</value>
+  </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>When on, the values below are used only until the window has a remembered position. Save applies changes the next time the window opens, Apply right away.</value>
   </data>

@@ -924,6 +924,9 @@
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Ricorda l'ultima posizione e dimensione</value>
   </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>Su Wayland è il desktop a posizionare le finestre: monitor e posizione qui sotto non vengono usati e «Sempre in primo piano» non ha effetto. Una regola della finestra tiene in primo piano l'anteprima mini (vedi il manuale), oppure usa X11 nella scheda Generale.</value>
+  </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>Se attivo, i valori sotto valgono solo finché la finestra non ha una posizione memorizzata. Salva li applica alla prossima apertura, Applica subito.</value>
   </data>

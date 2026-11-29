@@ -87,7 +87,8 @@ internal sealed class SettingsWindowHarness
         LayerPeek.App.Tests.Tray.Menu.FakeUrlLauncher? urlLauncher = null,
         Uri? securityHelp = null,
         bool hardwareDecodingSoftwareNote = false,
-        bool showsUseX11 = false)
+        bool showsUseX11 = false,
+        bool showsWaylandWindowHint = false)
     {
         ArgumentNullException.ThrowIfNull(scope);
         AuxiliaryWindowSlot slot = new();
@@ -101,6 +102,8 @@ internal sealed class SettingsWindowHarness
             ShowsHardwareDecodingSoftwareNote = hardwareDecodingSoftwareNote,
             // T-256: the Linux option "Use X11", off unless a test shows it (the reference snapshots are of Windows and macOS).
             ShowsUseX11 = showsUseX11,
+            // T-260: the Wayland note of the camera window sub-tab, off unless a test shows it.
+            ShowsWaylandWindowHint = showsWaylandWindowHint,
             ShowsPrereleaseOption = true,
             CheckForUpdatesNow = checkForUpdatesNow ?? UpToDate,
             ShowsMoveToApplications = showsMoveToApplications,

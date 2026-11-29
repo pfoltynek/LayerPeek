@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 
+using LayerPeek.App.Platform;
 using LayerPeek.App.Platform.Windows;
 
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,34 @@ internal sealed class AvaloniaWindowActivator : IWindowActivator
 }
 
 /// <summary>
+/// Linux (T-260): <see cref="Window.Activate"/> where the backend raises windows (X11, XWayland: Avalonia sends
+/// <c>_NET_ACTIVE_WINDOW</c>). On Wayland <see cref="Window.Activate"/> does nothing (Avalonia.Wayland 12.1.6 has no
+/// <c>xdg-activation</c>), so a window that is not active is hidden and shown again: the compositor maps it as a new
+/// window, which it puts on top of the current desktop and usually focuses (KWin, Mutter); its size is kept, its position
+/// was never the app's on Wayland. The backend is asked at each call, as it starts after this activator is created.
+/// </summary>
+internal sealed class LinuxWindowActivator(Func<WindowingCapabilities> capabilities) : IWindowActivator
+{
+    public void Activate(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        if (capabilities().RaisesWindows || !window.IsVisible)
+        {
+            window.Activate();
+            return;
+        }
+
+        if (window.IsActive)
+        {
+            return;
+        }
+
+        window.Hide();
+        window.Show();
+    }
+}
+
+/// <summary>
 /// Windows (T-119): <see cref="ForegroundRaiser"/> instead of Avalonia's plain <c>SetForegroundWindow</c>, which the
 /// foreground lock refuses while another app is in front. <see cref="Window.Topmost"/> is never touched. A window without
 /// a native handle (not shown) or a failure of the native calls falls back to <see cref="Window.Activate"/>.
@@ -55,12 +84,15 @@ internal sealed partial class WindowsWindowActivator : IWindowActivator
 
     /// <summary>
     /// The activator of the current OS: <see cref="WindowsWindowActivator"/> on Windows, otherwise
-    /// <see cref="AvaloniaWindowActivator"/> (macOS keeps <see cref="Window.Activate"/> and its app activation, T-019).
+    /// <see cref="LinuxWindowActivator"/> on Linux (T-260), otherwise <see cref="AvaloniaWindowActivator"/> (macOS keeps
+    /// <see cref="Window.Activate"/> and its app activation, T-019).
     /// </summary>
     public static IWindowActivator ForCurrentPlatform(Func<ILogger<WindowsWindowActivator>> logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
-        return OperatingSystem.IsWindows() ? new WindowsWindowActivator(logger()) : AvaloniaWindowActivator.Instance;
+        return OperatingSystem.IsWindows() ? new WindowsWindowActivator(logger())
+            : OperatingSystem.IsLinux() ? new LinuxWindowActivator(static () => WindowingCapabilities.Current)
+            : AvaloniaWindowActivator.Instance;
     }
 
     public void Activate(Window window)

@@ -16,7 +16,7 @@ public enum UrlLaunchPlatform
     /// <summary><c>/usr/bin/open &lt;url&gt;</c>.</summary>
     MacOS,
 
-    /// <summary><c>/usr/bin/xdg-open &lt;url&gt;</c> (not a supported platform, kept so that the app degrades gracefully).</summary>
+    /// <summary><c>/usr/bin/xdg-open &lt;url&gt;</c> (Linux, T-260: the default browser of the desktop; xdg-utils).</summary>
     Linux,
 }
 

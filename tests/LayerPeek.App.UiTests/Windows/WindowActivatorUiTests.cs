@@ -138,6 +138,76 @@ public sealed class WindowActivatorUiTests(HeadlessSession session)
             return Task.CompletedTask;
         });
 
+    /// <summary>The values <see cref="Visual.IsVisible"/> of <paramref name="window"/> takes from now on.</summary>
+    private static List<bool> VisibilityChanges(Window window)
+    {
+        List<bool> changes = [];
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.IsVisibleProperty)
+            {
+                changes.Add(e.GetNewValue<bool>());
+            }
+        };
+        return changes;
+    }
+
+    [Fact]
+    public Task LinuxActivatorOnX11ActivatesTheWindowThroughAvalonia() =>
+        session.RunAsync(static scope =>
+        {
+            // T-260: X11 and XWayland raise windows (Avalonia sends _NET_ACTIVE_WINDOW).
+            Window window = scope.Track(new Window { ShowActivated = false });
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(window.IsActive);
+            List<bool> visibility = VisibilityChanges(window);
+
+            new LinuxWindowActivator(static () => WindowingCapabilities.Full).Activate(window);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(window.IsActive);
+            Assert.Empty(visibility);
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task LinuxActivatorOnWaylandShowsAnInactiveWindowAgain() =>
+        session.RunAsync(static scope =>
+        {
+            // T-260: Window.Activate does nothing on Wayland; a window mapped again comes to the front.
+            Window window = scope.Track(new Window { Width = 500, Height = 300, ShowActivated = false });
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(window.IsActive);
+            List<bool> visibility = VisibilityChanges(window);
+
+            new LinuxWindowActivator(static () => WindowingCapabilities.Wayland).Activate(window);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal([false, true], visibility);
+            Assert.True(window.IsVisible);
+            Assert.Equal(new Size(500, 300), window.ClientSize);
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task LinuxActivatorOnWaylandLeavesTheActiveWindowAlone() =>
+        session.RunAsync(static scope =>
+        {
+            Window window = scope.Track(new Window());
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(window.IsActive);
+            List<bool> visibility = VisibilityChanges(window);
+
+            new LinuxWindowActivator(static () => WindowingCapabilities.Wayland).Activate(window);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Empty(visibility);
+            return Task.CompletedTask;
+        });
+
     [Fact]
     public Task WindowsActivatorRaisesTheNativeWindowInsteadOfAvaloniasActivate() =>
         session.RunAsync(static scope =>

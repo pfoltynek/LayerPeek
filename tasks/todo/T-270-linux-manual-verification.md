@@ -132,6 +132,32 @@ Ověřeno v T-259 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací
 - [ ] **T-259** (bez serveru): sezení bez serveru notifikací (minimální WM bez `dunst` / `mako`) → v logu jediná řádka
       `No notification server (org.freedesktop.Notifications) …`, aplikace běží dál, testovací notifikace v Nastavení
       hlásí neúspěch, varování „vypnuté“ se nezobrazí.
+- [ ] **T-260** (krit. „Pravidlo okna KWin ‚vždy navrchu‘ ověřené na KDE Plasma 6 i Plasma 5.27 … a popsané pro T-269“):
+      na M5 KDE (Plasma 6) a M1 Kubuntu (Plasma 5.27), backend Wayland: Nastavení systému → Správa oken → Pravidla oken →
+      Přidat: „Třída okna (aplikace)“ = `LayerPeek.MiniPreview` (přesná shoda), vlastnost „Ponechat nad ostatními“ =
+      Vynutit / Ano. Malý náhled zůstane nad jiným oknem po kliknutí do něj; normální okno kamery (app-id `LayerPeek`)
+      pravidlo nezasáhne. Zapsat přesné názvy položek dialogu pro příručku (T-269). Na GNOME Waylandu (M1–M5 GNOME):
+      „Vždy navrchu“ jen ručně z nabídky okna (Alt+mezerník) – malý náhled nemá titulek, ověřit, zda nabídka jde otevřít.
+- [ ] **T-260** (krit. „Na X11/XWayland … ‚vždy navrchu‘ a celá obrazovka fungují“; monitor podle EDID a malý náhled
+      navrchu ověřené na M5 KDE X11 2026-11-29): na M1–M5 s volbou X11 (`--x11`): okno kamery na zvoleném monitoru a rohu,
+      po zavření a novém otevření na zapamatované pozici; F11 celá obrazovka na monitoru okna a zpět; malý náhled navrchu
+      bez tlačítka na panelu; přepnutí „vždy navrchu“ špendlíkem; režim rozložení; editor výřezu detekce.
+- [ ] **T-260** (Wayland, okno kamery): na M1–M5 (GNOME i KDE) okno kamery i malý náhled se otevřou kde kompozitor chce,
+      přesun tažením obrazu malého náhledu a změna velikosti tažením okrajů fungují, výška malého náhledu dorovná poměr
+      stran; Nastavení → Okno kamery ukáže vysvětlivku k Waylandu. Pozice uložená v X11 sezení se po návratu na X11 použije.
+- [ ] **T-260** (krit. „Okno otevřené z menu se dostane do popředí …“; KDE Plasma 6.8 Wayland ověřeno 2026-11-29): na
+      GNOME Waylandu (Mutter) a Plasma 5.27: „Přenést kameru do popředí“ a druhé „Nastavení…“ při okně schovaném za jiným
+      oknem – okno se ukáže navrchu s fokusem, nebo jen upozornění „okno je připraveno“ (zapsat chování).
+- [ ] **T-260** (krit. „Otevření webu tiskárny, složky logů a nahrávky funguje přes výchozí aplikace prostředí“; web
+      tiskárny ověřen v T-259 na KDE): na GNOME i KDE „Otevřít PrusaLink“, Diagnostika → otevřít složku logů, „Otevřít
+      složku nahrávek“ (správce souborů) a „Přehrát poslední nahrávku“ (vyžaduje kameru T-262) otevřou výchozí aplikace.
+- [ ] **T-260** (dialogy souborů): „Vytvořit timelapse z nahrávky…“, obrázek tiskárny v Nastavení a výběr složky nahrávek
+      na Waylandu (portál, KDE i GNOME) a X11 (portál / GTK): dialog se otevře nad oknem aplikace a filtr přípon (`.mp4`,
+      obrázky) funguje.
+- [ ] **T-260** (DPI): na KDE se zlomkovým škálováním 125 % a 150 % (Wayland i X11) a na GNOME s 200 %: pomocná okna,
+      okno kamery a malý náhled mají ostrý text a velikost podle škálování; okno na monitoru s jiným škálováním.
+- [ ] **T-260** (klávesnice): Ctrl+Tab / Ctrl+PageDown na záložkách Nastavení, přístupové klávesy (Alt + podtržené
+      písmeno), Esc a F11 v okně kamery na obou backendech.
 
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol

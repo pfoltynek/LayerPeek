@@ -924,6 +924,9 @@
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Letzte Position und Größe merken</value>
   </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>Unter Wayland platziert die Arbeitsumgebung die Fenster: Monitor und Position unten werden nicht verwendet, „Immer im Vordergrund“ wirkt nicht. Eine Fensterregel hält die Mini-Vorschau oben (siehe Handbuch), oder X11 auf der Registerkarte Allgemein.</value>
+  </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>Wenn aktiviert, gelten die Werte unten nur, solange keine Position gespeichert ist. Speichern wirkt beim nächsten Öffnen, Übernehmen sofort.</value>
   </data>

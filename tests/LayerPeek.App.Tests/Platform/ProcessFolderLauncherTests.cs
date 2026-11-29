@@ -29,6 +29,17 @@ public sealed class ProcessFolderLauncherTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => ProcessFolderLauncher.CreateStartInfo(@"C:\logs", UrlLaunchPlatform.Windows, windowsDirectory: string.Empty));
 
     [Fact]
+    public void LinuxStartsXdgOpenByAbsolutePath()
+    {
+        // T-260: the file manager of the desktop; a folder name with spaces stays one argument (no shell).
+        ProcessStartInfo info = ProcessFolderLauncher.CreateStartInfo("/home/me/.local/state/LayerPeek/my logs", UrlLaunchPlatform.Linux);
+
+        Assert.Equal("/usr/bin/xdg-open", info.FileName);
+        Assert.False(info.UseShellExecute);
+        Assert.Equal(["/home/me/.local/state/LayerPeek/my logs"], info.ArgumentList);
+    }
+
+    [Fact]
     public void MacOsStartsOpenByAbsolutePath()
     {
         ProcessStartInfo info = ProcessFolderLauncher.CreateStartInfo("/Users/me/Library/Logs/LayerPeek", UrlLaunchPlatform.MacOS);

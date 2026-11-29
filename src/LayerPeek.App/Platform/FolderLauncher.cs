@@ -17,7 +17,8 @@ internal interface IFolderLauncher
 
 /// <summary>
 /// Starts the file manager by absolute path, never looked up through PATH (T-052, finding L4): <c>explorer.exe</c> from the
-/// Windows folder, <c>/usr/bin/open</c> on macOS. The folder is a single argument (no shell).
+/// Windows folder, <c>/usr/bin/open</c> on macOS, <c>/usr/bin/xdg-open</c> on Linux (T-260: the file manager of the desktop).
+/// The folder is a single argument (no shell).
 /// </summary>
 internal sealed partial class ProcessFolderLauncher : IFolderLauncher
 {
@@ -107,7 +108,8 @@ internal interface IFileLauncher
 
 /// <summary>
 /// Hands a recording to the file manager, which opens it in the default app for its type: <c>explorer.exe</c> from the
-/// Windows folder, <c>/usr/bin/open</c> on macOS (absolute paths, T-052 L4; the file is a single argument, no shell).
+/// Windows folder, <c>/usr/bin/open</c> on macOS, <c>/usr/bin/xdg-open</c> on Linux (T-260) (absolute paths, T-052 L4; the
+/// file is a single argument, no shell).
 /// Only existing <c>.mp4</c> files are opened.
 /// </summary>
 internal sealed partial class ProcessFileLauncher : IFileLauncher

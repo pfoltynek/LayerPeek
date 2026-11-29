@@ -107,6 +107,8 @@ internal static partial class LinuxWindowing
                 try
                 {
                     wayland();
+                    // T-260: no window positions, "always on top" or activation on Wayland.
+                    WindowingCapabilities.SetCurrent(WindowingCapabilities.Wayland);
                     LogBackend(log, LinuxWindowingBackend.Wayland, choice.Reason);
                 }
                 catch (Exception ex)
