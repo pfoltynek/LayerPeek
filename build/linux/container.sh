@@ -10,13 +10,20 @@
 # are not ignored) are streamed into a volume of the container (tar, then rsync --delete; the host directory is never
 # mounted, so its permissions and ignored private folders do not matter). The container keeps its own bin/, obj/ and
 # artifacts/ and never touches the host's: they hold different paths (project.assets.json) and must not be shared.
-# The NuGet cache is a second volume. Both volumes belong to this working copy (named after a hash of its path).
+# The NuGet cache is a second volume, the FFmpeg build cache (~/.cache/LayerPeek.Build, T-262) a third one, so FFmpeg is
+# compiled once per image and not on every run. The volumes belong to this working copy and image (named after a hash of
+# its path and the distribution).
 #
 # Engine: Podman when installed (rootless), else Docker; LAYERPEEK_CONTAINER_ENGINE=podman|docker overrides it.
-# --rebuild builds the image again (otherwise only when the image of this SDK version is missing).
-# --reset removes the two volumes of this working copy first (a clean build).
+# --rebuild builds the image again (otherwise only when the image of this SDK version and Containerfile is missing).
+# --reset removes the volumes of this working copy first (a clean build).
 # --export <path> copies <path> (relative to the repository, e.g. tests/LayerPeek.App.UiTests/Snapshots/linux) from the
 # container back into the working copy after the command succeeded (owned by the host user; repeatable).
+# --export-always exports also after the command failed (CI: the test results, T-267); the exit code stays the command's.
+# --distro ubuntu|arch: the image, ubuntu (default, build/linux/Containerfile, Ubuntu 24.04: the minimum, releases) or arch
+# (build/linux/Containerfile.arch, archlinux:latest: the edge job of CI, T-267).
+# CI (T-267): LAYERPEEK_CONTAINER_NUGET_DIR and LAYERPEEK_CONTAINER_BUILD_CACHE_DIR bind host folders (cached by
+# actions/cache) instead of the NuGet and FFmpeg volumes; they are made writable for the build user of the image.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -24,11 +31,20 @@ containerfile="$repo_root/build/linux/Containerfile"
 
 rebuild=false
 reset=false
+export_always=false
+distro=ubuntu
 exports=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --rebuild) rebuild=true; shift ;;
         --reset) reset=true; shift ;;
+        --export-always) export_always=true; shift ;;
+        --distro)
+            if [[ $# -lt 2 || ( "$2" != ubuntu && "$2" != arch ) ]]; then
+                echo "--distro needs ubuntu or arch." >&2
+                exit 2
+            fi
+            distro="$2"; shift 2 ;;
         --export)
             if [[ $# -lt 2 || -z "$2" || "$2" == /* || "$2" == *..* ]]; then
                 echo "--export needs a path relative to the repository (without '..')." >&2
@@ -68,17 +84,29 @@ if [[ -z "$sdk_version" ]]; then
     exit 1
 fi
 
-image="localhost/layerpeek-build:ubuntu24.04-sdk$sdk_version"
+# The tag names the SDK and a hash of the Containerfile, so a changed Containerfile builds a new image by itself.
+if [[ "$distro" == arch ]]; then
+    containerfile="$repo_root/build/linux/Containerfile.arch"
+fi
+recipe="$(sha256sum "$containerfile" | cut -c1-8)"
+if [[ "$distro" == arch ]]; then
+    image="localhost/layerpeek-build:arch-sdk$sdk_version-$recipe"
+else
+    image="localhost/layerpeek-build:ubuntu24.04-sdk$sdk_version-$recipe"
+fi
 if $rebuild || ! "$engine" image inspect "$image" >/dev/null 2>&1; then
     "$engine" build --build-arg "DOTNET_SDK_VERSION=$sdk_version" -t "$image" -f "$containerfile" "$repo_root/build/linux"
 fi
 
 # One pair of volumes per working copy, so that two clones never share build output.
 key="$(printf '%s' "$repo_root" | sha256sum | cut -c1-12)"
-work_volume="layerpeek-work-$key"
-nuget_volume="layerpeek-nuget-$key"
+suffix=""
+[[ "$distro" == ubuntu ]] || suffix="-$distro"
+work_volume="layerpeek-work-$key$suffix"
+nuget_volume="layerpeek-nuget-$key$suffix"
+build_cache_volume="layerpeek-buildcache-$key$suffix"
 if $reset; then
-    "$engine" volume rm -f "$work_volume" "$nuget_volume" >/dev/null 2>&1 || true
+    "$engine" volume rm -f "$work_volume" "$nuget_volume" "$build_cache_volume" >/dev/null 2>&1 || true
 fi
 
 if ! git -C "$repo_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -86,7 +114,17 @@ if ! git -C "$repo_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     exit 1
 fi
 
-volumes=(-v "$work_volume:/work" -v "$nuget_volume:/home/build/.nuget")
+nuget_mount="$nuget_volume"
+if [[ -n "${LAYERPEEK_CONTAINER_NUGET_DIR:-}" ]]; then
+    mkdir -p "$LAYERPEEK_CONTAINER_NUGET_DIR" && chmod 777 "$LAYERPEEK_CONTAINER_NUGET_DIR"
+    nuget_mount="$LAYERPEEK_CONTAINER_NUGET_DIR"
+fi
+build_cache_mount="$build_cache_volume"
+if [[ -n "${LAYERPEEK_CONTAINER_BUILD_CACHE_DIR:-}" ]]; then
+    mkdir -p "$LAYERPEEK_CONTAINER_BUILD_CACHE_DIR" && chmod 777 "$LAYERPEEK_CONTAINER_BUILD_CACHE_DIR"
+    build_cache_mount="$LAYERPEEK_CONTAINER_BUILD_CACHE_DIR"
+fi
+volumes=(-v "$work_volume:/work" -v "$nuget_mount:/home/build/.nuget" -v "$build_cache_mount:/home/build/.cache/LayerPeek.Build")
 
 # 1) Sync: the files git knows, without the ones deleted in the working copy, as a tar stream on stdin.
 (
@@ -116,10 +154,14 @@ if [[ ${#exports[@]} -eq 0 ]]; then
     exec "$engine" run --rm --init "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
 fi
 
-"$engine" run --rm --init "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@"
+"$engine" run --rm --init "${tty_args[@]}" "${volumes[@]}" -w /work "$image" "$@" && status=0 || status=$?
+if [[ $status -ne 0 ]] && ! $export_always; then
+    exit "$status"
+fi
 
 # 3) Export: the requested paths back into the working copy, written by the host user.
 for path in "${exports[@]}"; do
     "$engine" run --rm "${volumes[@]}" -w /work "$image" tar -cf - -- "$path" | tar -xf - -C "$repo_root"
     echo "Exported $path"
 done
+exit "$status"

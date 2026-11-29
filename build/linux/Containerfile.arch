@@ -1,0 +1,42 @@
+# The edge build container of CI (T-267, user decision 2026-11-28): archlinux:latest, the newest tools and libraries
+# (glibc, clang, ICU) as on a rolling distribution. It checks that build, tests and the Native AOT publish pass there; its
+# binaries are never released (releases come from the Ubuntu 24.04 image of build/linux/Containerfile, glibc 2.39).
+# The same tools and the same build user as that image; build and run it with build/linux/container.sh --distro arch.
+FROM docker.io/library/archlinux:latest
+
+ARG DOTNET_SDK_VERSION
+
+# The packages of the Ubuntu image under their Arch names (build/linux/Containerfile):
+# - ca-certificates, curl, git, rsync: dotnet-install.sh, NuGet, the copy of the working copy
+# - icu, zlib, clang, lld: .NET runtime and Native AOT; binutils: readelf / objdump (FFmpeg build, glibc check)
+# - fontconfig: SkiaSharp of the UI tests; make, nasm, pkgconf, diffutils, xz: the FFmpeg build (T-262)
+# - tzdata, dbus (dbus-daemon of the D-Bus tests, T-261), squashfs-tools (vpk pack, T-265)
+# The machine id the D-Bus clients read (/var/lib/dbus/machine-id): systemd writes it on a real system, the Ubuntu image
+# gets it with its dbus package; the bare Arch image has none.
+RUN pacman -Syu --noconfirm --needed \
+        ca-certificates curl git rsync tar \
+        icu zlib clang lld binutils \
+        fontconfig \
+        make nasm pkgconf diffutils xz \
+        tzdata dbus squashfs-tools \
+    && pacman -Scc --noconfirm \
+    && dbus-uuidgen --ensure=/etc/machine-id \
+    && mkdir -p /var/lib/dbus && ln -sf /etc/machine-id /var/lib/dbus/machine-id
+
+RUN test -n "$DOTNET_SDK_VERSION" \
+    && curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+    && bash /tmp/dotnet-install.sh --version "$DOTNET_SDK_VERSION" --install-dir /usr/share/dotnet \
+    && ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet \
+    && rm /tmp/dotnet-install.sh
+
+ENV DOTNET_ROOT=/usr/share/dotnet \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+
+RUN useradd --create-home --uid 10001 --shell /bin/bash build \
+    && install -d -o build -g build /work /home/build/.nuget /home/build/.config /home/build/.local/share /home/build/.cache /home/build/.cache/LayerPeek.Build
+
+USER build
+ENV HOME=/home/build
+WORKDIR /work

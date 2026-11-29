@@ -223,6 +223,12 @@ Ověřeno v T-266 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       „Odinstalovat…“ smaže i autostart; vypnutí v nástroji prostředí (`Hidden=true` / `X-GNOME-Autostart-enabled=false`)
       Nastavení ukáže jako vypnuté.
 
+### Z T-267 (CI, 2026-11-29)
+
+- [ ] **T-267** (krit. „Úlohy linux-minimum a linux-edge projdou na `develop`“; ověřeno lokálně stejným příkazem): po
+      sloučení do `develop` první běh `.github/workflows/ci.yml` na GitHubu – oba linuxové joby zelené, zapsat dobu běhu
+      (studený a teplý), trefení cache NuGet a FFmpeg a že při selhání vzniknou artefakty `test-results-linux-*`.
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

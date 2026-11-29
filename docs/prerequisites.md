@@ -336,8 +336,10 @@ se binárky pro vydání sestavují v něm, ne na hostiteli s novější glibc):
 build/linux/container.sh dotnet build          # první spuštění sestaví obraz (SDK podle global.json)
 build/linux/container.sh dotnet test
 build/linux/container.sh bash                  # shell v kontejneru
-build/linux/container.sh --rebuild …           # obraz znovu (např. po změně Containerfile)
-build/linux/container.sh --reset …             # bez výstupu předchozích buildů a cache NuGet
+build/linux/container.sh --rebuild …           # obraz znovu (změna Containerfile ho sestaví sama: tag obsahuje jeho hash)
+build/linux/container.sh --reset …             # bez výstupu předchozích buildů, cache NuGet a cache FFmpeg
+build/linux/container.sh --distro arch …       # obraz Arch (edge job CI, build/linux/Containerfile.arch, T-267)
+build/linux/container.sh --export-always --export artifacts/ci -- bash build/linux/ci.sh minimum   # job CI lokálně
 build/linux/container.sh --export <cesta> …    # po příkazu zkopíruje <cesta> z kontejneru do pracovní kopie
 LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh …   # Docker místo Podmanu
 ```
@@ -473,7 +475,9 @@ Workflow `.github/workflows/ci.yml` (T-218) běží při pushi do `develop`, `re
 | `Build and test (Windows)` | `windows-2025` (= obraz `windows-2025-vs2026`; VS 2026 s workloadem *Desktop development with C++*, Edge, PowerShell 7, Pester 5) | kroky 1–3, `win-x64` |
 | `Build and test (macOS)` | `xcode-27` (macOS 27, Apple Silicon, zatím *preview* obraz GitHubu; Xcode Command Line Tools, PowerShell 7, Pester 5) | kroky 1–3, `osx-arm64` |
 | `Cross-publish (win-arm64)` | `windows-2025` (navíc komponenta `Microsoft.VisualStudio.Component.VC.Tools.ARM64`, na obrazu předinstalovaná) | krok 4, souběžně s buildy, limit 20 min (studený běh ~7 min, teplý ~3 min) |
-| `CI result` | `ubuntu-24.04` | jediná povinná kontrola: projde, když oba buildy i křížový publish prošly, nebo když nebyly potřeba |
+| `Build and test (Linux minimum)` | `ubuntu-24.04` s Dockerem, uvnitř buildovací obraz Ubuntu 24.04 (`build/linux/Containerfile`) | T-267, **informativní**: kroky 1–3 pro `linux-x64` + kontrola glibc ≤ 2.39, přes `build/linux/ci.sh` |
+| `Build and test (Linux edge)` | `ubuntu-24.04` s Dockerem, uvnitř obraz `archlinux:latest` (`build/linux/Containerfile.arch`) | T-267, **informativní**: kroky 1–3 pro `linux-x64` na nejnovějších nástrojích |
+| `CI result` | `ubuntu-24.04` | jediná povinná kontrola: projde, když oba buildy i křížový publish prošly, nebo když nebyly potřeba (linuxové joby zatím nečeká) |
 
 - **Pull request jen s dokumentací / úkoly:** buildy se přeskočí a `CI result` hned projde (žádné `paths-ignore`, povinná kontrola tak nikdy nečeká). Za takovou změnu se počítá, když je **každý** změněný soubor v `tasks/`, v `docs/` nebo je to `*.md` v kořeni repozitáře. **Výjimky:** `manuals/**`, `docs/troubleshooting.md` a `CHANGELOG.md` čtou testy (`UserManualTests`, `NotificationAndUpdateInfrastructureTests`, `ReleaseOrchestrator.Tests.ps1`), proto se vždy buildí a testuje. **Kdo přidá test, který čte soubor v `docs/` nebo `*.md` v kořeni, doplní ho do výjimek v kroku `Classify the changed files`.** **Push** (do `develop`, `release/**`, `hotfix/**`) a ruční spuštění **vždy** buildí a testují, i když push mění jen dokumentaci: běh pushe může zastupovat dřívější pushe, jejichž běh se nespustil (viz souběh), a vlastní rozdíl pushe by jejich kód neukázal (2026-11-15: push jen s dokumentací zrušil běh pushe s kódem a prošel bez testů, T-218).
 - **Bezpečnost:** `permissions: contents: read`, žádné `secrets`, `pull_request` (nikdy `pull_request_target`), `actions/checkout` s `persist-credentials: false`, každá akce připnutá na SHA commitu s komentářem verze. Hlídá to test `CiWorkflowTests` (v `dotnet test`). Aktualizace připnutých akcí navrhuje Dependabot (`.github/dependabot.yml`, týdně, nová verze až po 7 dnech, PR do `develop`). Obrazy runnerů (`runs-on`) Dependabot neaktualizuje: připnuté jsou kvůli předvídatelnosti, nový obraz se nastaví ručně, až GitHub ohlásí konec starého.
@@ -488,6 +492,19 @@ Workflow `.github/workflows/ci.yml` (T-218) běží při pushi do `develop`, `re
   - MSYS2 jen při minutí cache FFmpeg, `msystem: MSYS`, balíčky `make diffutils` (překladač je llvm-mingw).
   - NuGet: vlastní předpona `nuget-win-arm64-Windows-…` (`restore-keys` nejdřív vlastní, pak `nuget-Windows-` jobu Windows), aby job Windows při minutí nedostal menší sadu balíčků tohoto jobu.
   - Teplý běh (všechny cache trefené) nic nestahuje ani nepřekládá: v logu buildu není „Downloading the ARM64 toolchain llvm-mingw“ ani „Building FFmpeg from source“ a kroky MSYS2 / llvm-mingw jsou přeskočené.
+- **Linux (T-267, rozhodnutí uživatele 2026-11-28 a 2026-11-29):** oba joby sestaví obraz v každém běhu z definice
+  v repozitáři (žádný registr, token zůstává jen pro čtení) a spustí `build/linux/container.sh --distro ubuntu|arch
+  --export-always --export artifacts/ci -- bash build/linux/ci.sh minimum|edge` – **lokálně stejným příkazem**. `ci.sh`
+  sestaví Release a Debug, spustí testy bez E2E prohlížeče (TRX), alokační testy zvlášť, publish `linux-x64`
+  s `-warnaserror` a na minimum kontrolu glibc ≤ 2.39 (`objdump -T`); doběhnou všechny kroky, skript skončí kódem prvního
+  selhání. Výsledky (`artifacts/ci/TestResults`, `artifacts/ci/snapshot-failures`) se z kontejneru vyexportují i při
+  selhání a nahrají jako `test-results-linux-<varianta>` / `snapshot-failures-linux-<varianta>`. Cache: NuGet a cache buildu
+  FFmpeg jsou složky runneru připojené do kontejneru (`LAYERPEEK_CONTAINER_NUGET_DIR`,
+  `LAYERPEEK_CONTAINER_BUILD_CACHE_DIR`), klíč FFmpeg obsahuje i `Containerfile` obrazu. Pester se v linuxových jobech
+  přeskočí (v obrazu není PowerShell; Pester testy pouští joby Windows a macOS i pro linuxové funkce skriptů). Joby jsou
+  informativní (`continue-on-error`, `CI result` je nečeká); **přepnutí na povinné** po stabilizaci (např. 10 zelených běhů
+  za sebou na `develop`): odebrat `continue-on-error`, přidat `linux` do `needs` jobu `result` a do jeho vyhodnocení
+  řádek jako u `build`.
 - **Pester:** krok `Check PowerShell and Pester` selže, když na runneru chybí Pester 5+, aby se `ScriptPesterTestsPass` nepřeskočil potichu.
 - **Při selhání** se nahrají artefakty `test-results-<rid>` (TRX všech testovacích projektů, `--report-xunit-trx`) a `snapshot-failures-<rid>` (`*.actual.png` a `*.diff.png` neshodných snímků UI ze složky `LayerPeek.App.UiTests.<id>` v dočasné složce systému), uchování 3 dny. Při úspěchu žádné artefakty. Krok `Describe the runner` vypíše OS, počet CPU, obraz a na macOS `csrutil status` a `sw_vers` (testy na nich závisí).
 - **Tagy:** checkout stahuje i tagy (`fetch-tags: true`, bez historie). Test skutečného `CHANGELOG.md` se podle tagu `v<verze>` přeskočí u už vydané verze; bez tagů by selhal.

@@ -113,9 +113,18 @@ public sealed class XdgAutostartTests : IDisposable
         // A test host: nothing.
         Assert.Equal(new AutostartOption(null), AppServices.CreateLinuxAutostart(AppEnvironment.Production, Logger, "/usr/share/dotnet/dotnet", AppImage, files.Contains));
 
-        // The test mode: its stand-in folder, never the user's.
-        AutostartOption test = AppServices.CreateLinuxAutostart(AppEnvironment.ForTests(_root), Logger, "/home/u/src/LayerPeek/bin/LayerPeek", null, files.Contains);
+    }
+
+#if DEBUG
+    [Fact]
+    public void TheTestModeUsesItsStandInFolder()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), LinuxPathsOnly);
+
+        // The test mode (Debug only): its stand-in folder, never the user's, also outside an AppImage.
+        AutostartOption test = AppServices.CreateLinuxAutostart(AppEnvironment.ForTests(_root), Logger, "/home/u/src/LayerPeek/bin/LayerPeek", null, static _ => false);
         XdgAutostart standIn = Assert.IsType<XdgAutostart>(test.Autostart);
         Assert.Equal(Path.Combine(_root, AppEnvironment.TestAutostartFolderName, "LayerPeek.desktop"), standIn.FilePath);
     }
+#endif
 }

@@ -1,5 +1,5 @@
 # CI (T-218): build (Debug + Release), tests without the end-to-end tests and the Native AOT publish on Windows and
-# macOS for every push to develop / release/* / hotfix/* and every pull request into develop / main, plus the Native AOT
+# macOS (and, informative since T-267, Linux in the build containers Ubuntu 24.04 and Arch) for every push to develop / release/* / hotfix/* and every pull request into develop / main, plus the Native AOT
 # publish of win-arm64 cross-compiled on Windows x64 with a check of its PE architecture, never started (T-236).
 #
 # The required status check of the ruleset is the job "CI result" (docs/prerequisites.md, section CI). It always
@@ -403,6 +403,100 @@ jobs:
           $missing = @('avformat-*.dll', 'avcodec-*.dll', 'avutil-*.dll', 'swscale-*.dll', 'FFmpeg-LICENSE.txt' | Where-Object { -not (Test-Path (Join-Path $env:ARM64_PUBLISH_DIR $_)) })
           if ($missing.Count -gt 0) { throw "The camera libraries are missing in the win-arm64 publish folder: $($missing -join ', ')" }
           "Architecture: $($check.Files.Count) PE file(s), all $($check.Expected): $($check.Files -join ', ')"
+
+  # T-267 (user decisions 2026-11-28): Linux in the build container of the repository, built in every run from its
+  # Containerfile (no registry, the token stays read-only): minimum = Ubuntu 24.04 (build/linux/Containerfile, glibc 2.39,
+  # the image of releases and of the Linux UI snapshots, T-255) and edge = archlinux:latest (build/linux/Containerfile.arch,
+  # the newest tools). Both run build/linux/ci.sh through build/linux/container.sh exactly as on a developer's machine:
+  # build Release and Debug, the tests without the browser end-to-end tests (TRX), the allocation-sensitive tests apart,
+  # the Native AOT publish of linux-x64 and on minimum its glibc check (<= 2.39). The NuGet packages and the FFmpeg build
+  # cache are host folders bound into the container and kept by actions/cache.
+  # Informative for now (continue-on-error, not in "CI result"). To make them required once stable (e.g. 10 green runs in a
+  # row on develop): remove continue-on-error, add linux to the needs of result and a check like the one of build there.
+  linux:
+    name: Build and test (Linux ${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: minimum
+            distro: ubuntu
+            containerfile: build/linux/Containerfile
+          - name: edge
+            distro: arch
+            containerfile: build/linux/Containerfile.arch
+    env:
+      LAYERPEEK_CONTAINER_ENGINE: docker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+
+      # Outside the checkout: container.sh copies only the files git knows into the container.
+      - name: Point the caches of the build container to the runner's temp folder
+        shell: bash
+        run: |
+          echo "LAYERPEEK_CONTAINER_NUGET_DIR=$RUNNER_TEMP/nuget" >> "$GITHUB_ENV"
+          echo "LAYERPEEK_CONTAINER_BUILD_CACHE_DIR=$RUNNER_TEMP/build-cache" >> "$GITHUB_ENV"
+
+      - name: Restore NuGet packages
+        id: nuget
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nuget
+          key: nuget-linux-${{ matrix.distro }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-linux-${{ matrix.distro }}-
+
+      # The FFmpeg libraries are compiled in the image: its Containerfile is part of the key (T-262), as the build script.
+      - name: Restore FFmpeg
+        id: ffmpeg
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/build-cache
+          key: ffmpeg-v1-linux-${{ matrix.distro }}-${{ hashFiles('build/FFmpeg.targets', 'build/linux/build-ffmpeg.sh', matrix.containerfile) }}
+
+      - name: Build and test in the build container (${{ matrix.name }})
+        id: ci
+        shell: bash
+        run: build/linux/container.sh --distro ${{ matrix.distro }} --export-always --export artifacts/ci -- bash build/linux/ci.sh ${{ matrix.name }}
+
+      - name: Save NuGet packages
+        if: ${{ !cancelled() && steps.nuget.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nuget
+          key: ${{ steps.nuget.outputs.cache-primary-key }}
+
+      - name: Save FFmpeg
+        if: ${{ !cancelled() && steps.ffmpeg.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/build-cache
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+
+      - name: Upload the test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-linux-${{ matrix.name }}
+          path: artifacts/ci/TestResults
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Upload the images of failed UI snapshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot-failures-linux-${{ matrix.name }}
+          path: artifacts/ci/snapshot-failures
+          retention-days: 3
+          if-no-files-found: ignore
 
   # The single required status check: green when the build jobs passed, or when they were not needed (docs only).
   result:

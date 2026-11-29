@@ -38,9 +38,10 @@ ENV DOTNET_ROOT=/usr/share/dotnet \
 
 # The commands run as an ordinary user, like on a developer machine: tests of failed writes and file permissions would
 # pass wrongly as root, and .NET needs an existing ~/.config, ~/.local/share and ~/.cache (Environment.SpecialFolder).
-# /work and ~/.nuget are the mount points of the two volumes of container.sh; a new volume takes over their owner.
+# /work, ~/.nuget and ~/.cache/LayerPeek.Build (FFmpeg) are the mount points of the volumes of container.sh; a new volume
+# takes over their owner.
 RUN useradd --create-home --uid 10001 --shell /bin/bash build \
-    && install -d -o build -g build /work /home/build/.nuget /home/build/.config /home/build/.local/share /home/build/.cache
+    && install -d -o build -g build /work /home/build/.nuget /home/build/.config /home/build/.local/share /home/build/.cache /home/build/.cache/LayerPeek.Build
 
 USER build
 ENV HOME=/home/build

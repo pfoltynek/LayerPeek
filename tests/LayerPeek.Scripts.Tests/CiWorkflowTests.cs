@@ -253,6 +253,37 @@ public sealed partial class CiWorkflowTests
     }
 
     /// <summary>
+    /// T-267 (user decisions 2026-11-28 and 2026-11-29): the Linux jobs minimum (Ubuntu 24.04) and edge (Arch) build the
+    /// image of the repository in every run and run build/linux/ci.sh through build/linux/container.sh, exactly as a
+    /// developer does; they are informative (continue-on-error, not waited for by "CI result"), keep the FFmpeg cache per image
+    /// (the Containerfile in the key) and upload the test results and failed snapshots.
+    /// </summary>
+    [Fact]
+    public void TheLinuxJobsRunTheContainerScriptAndAreInformative()
+    {
+        string[] job = [.. JobLines("linux").Select(static line => line.Trim())];
+
+        Assert.Contains("continue-on-error: true", job);
+        Assert.Contains("needs: changes", job);
+        Assert.Contains("if: needs.changes.outputs.code == 'true'", job);
+        Assert.Contains("- name: minimum", job);
+        Assert.Contains("- name: edge", job);
+        Assert.Contains("containerfile: build/linux/Containerfile", job);
+        Assert.Contains("containerfile: build/linux/Containerfile.arch", job);
+        Assert.Contains("run: build/linux/container.sh --distro ${{ matrix.distro }} --export-always --export artifacts/ci -- bash build/linux/ci.sh ${{ matrix.name }}", job);
+        Assert.Contains("key: ffmpeg-v1-linux-${{ matrix.distro }}-${{ hashFiles('build/FFmpeg.targets', 'build/linux/build-ffmpeg.sh', matrix.containerfile) }}", job);
+        Assert.Contains("path: artifacts/ci/TestResults", job);
+        Assert.Contains("path: artifacts/ci/snapshot-failures", job);
+        Assert.DoesNotContain(job, static line => line.Contains("docker/login", StringComparison.Ordinal) || line.Contains("packages: write", StringComparison.Ordinal));
+        // Informative: "CI result" does not wait for it.
+        Assert.DoesNotContain(JobLines("result"), static line => line.Contains("linux", StringComparison.Ordinal));
+        foreach (string file in new[] { "ci.sh", "container.sh", "Containerfile", "Containerfile.arch" })
+        {
+            Assert.True(File.Exists(Path.Combine(TestWorktree.Root, "build", "linux", file)), file);
+        }
+    }
+
+    /// <summary>
     /// T-220 (user decision 2026-11-15): the zero-allocation tests count the allocations of every thread, and in the
     /// combined run the test platform is still sending thousands of earlier results to <c>dotnet test</c> while they run.
     /// So the main test step leaves them out by their trait and a second step runs only them, over the same projects. That
