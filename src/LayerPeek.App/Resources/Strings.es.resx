@@ -2065,4 +2065,7 @@
   <data name="TrayUnavailableQuit" xml:space="preserve">
     <value>Salir</value>
   </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>No hay ningún llavero (Secret Service): la contraseña solo se conserva hasta cerrar LayerPeek. Instale GNOME Keyring, KWallet o KeePassXC para guardarla.</value>
+  </data>
 </root>

@@ -21,12 +21,29 @@ public enum PasswordProblem
 
 /// <summary>
 /// What the platform <see cref="Core.Secrets.ISecretStore"/> of this OS accepts, so that the settings window validates a
-/// password before saving and disables the password field where no store exists (an OS other than Windows and macOS).
+/// password before saving and disables the password field where no store exists (an OS without a store implementation).
 /// </summary>
 /// <param name="IsSupported">Passwords can be stored; <see langword="false"/> with <see cref="UnsupportedSecretStore"/>.</param>
 /// <param name="MaxBytes">Maximum password size in UTF-8 bytes.</param>
 internal sealed record PasswordPolicy(bool IsSupported, int MaxBytes)
 {
+    private Func<bool>? _isMemoryOnly;
+
+    /// <summary>
+    /// Linux without a Secret Service (T-258): passwords are kept in memory only, until the app quits; the settings window
+    /// explains it. Read live: the store knows it a moment after the start.
+    /// </summary>
+    public bool IsMemoryOnly => _isMemoryOnly?.Invoke() ?? false;
+
+    // Equal by what the window sees (the delegate is a way to read IsMemoryOnly, not a value).
+    public bool Equals(PasswordPolicy? other) =>
+        other is not null && IsSupported == other.IsSupported && MaxBytes == other.MaxBytes && IsMemoryOnly == other.IsMemoryOnly;
+
+    public override int GetHashCode() => HashCode.Combine(IsSupported, MaxBytes);
+
+    /// <summary>This policy with <see cref="IsMemoryOnly"/> read from <paramref name="isMemoryOnly"/>.</summary>
+    internal PasswordPolicy WithMemoryOnly(Func<bool> isMemoryOnly) => this with { _isMemoryOnly = isMemoryOnly };
+
     // Same rule as the stores: invalid UTF-16 is rejected, never silently replaced.
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -56,6 +73,11 @@ internal sealed record PasswordPolicy(bool IsSupported, int MaxBytes)
         if (OperatingSystem.IsMacOS() && store is KeychainSecretStore)
         {
             return new PasswordPolicy(IsSupported: true, KeychainSecretStore.MaxSecretBytes);
+        }
+
+        if (OperatingSystem.IsLinux() && store is Platform.Linux.LinuxSecretStore linux)
+        {
+            return new PasswordPolicy(IsSupported: true, Platform.Linux.LinuxSecretStore.MaxSecretBytes).WithMemoryOnly(() => linux.IsMemoryOnly);
         }
 
 #if DEBUG

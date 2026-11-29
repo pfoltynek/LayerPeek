@@ -97,6 +97,23 @@ X11), okno bez hostitele SNI (soukromá sběrnice `dbus-run-session`). Výsledky
       (odepřeno) a spojení se socketem např. `socat - UNIX-CONNECT:/run/user/<uid A>/LayerPeek/instance.sock` jako root
       (spojení přijaté jádrem, aplikace ho zavře bez čtení; v logu A `another user (uid 0…)`, žádný příkaz neproběhne).
 
+### Z T-258 (tajné údaje, 2026-11-29)
+Ověřeno v T-258 na M5 (CachyOS, `org.freedesktop.secrets` = GNOME Keyring 51.1 vedle KWallet 6.32): integrační testy
+(`LAYERPEEK_SECRET_SERVICE_TESTS=1`, kolekce `session`) – zápis, čtení, přepsání, smazání, nejdelší heslo, šifrovaná
+relace; bez služby (sběrnice bez služeb) režim jen v paměti.
+- [ ] **T-258** (krit. „Výsledek na každé distribuci a prostředí matice …“): na M1–M5 (GNOME i KDE) zapsat, která služba
+      vlastní `org.freedesktop.secrets` (`busctl --user status org.freedesktop.secrets`) a zda bez doinstalace; heslo
+      tiskárny uložit v Nastavení, restartovat aplikaci (tiskárna se připojí bez dotazu), odhlásit a přihlásit (dtto),
+      přepsat, smazat tiskárnu (položka `LayerPeek/printer/<id>` zmizí ze Seahorse / KWalletManageru).
+- [ ] **T-258** (krit. „Secret Service přes KWallet … Kubuntu 24.04 (Plasma 5.27, verze KDE Frameworks zapsaná) i Plasma 6“):
+      na M1 KDE a M2/M4/M5 KDE, kde `org.freedesktop.secrets` vlastní `ksecretd` / `kwalletd`, stejný postup; zapsat verzi
+      KDE Frameworks (`kf5-config --version` / `kinfo`). Zamčená peněženka: dialog odemčení se objeví, zrušení = tiskárna
+      hlásí problém s heslem, další pokus požádá znovu.
+- [ ] **T-258** (bez klíčenky): prostředí bez Secret Service (např. minimální WM bez gnome-keyring, nebo GNOME s
+      odinstalovaným gnome-keyring v testovacím VM) → v Nastavení pod heslem text „Neběží žádná klíčenka …“, heslo
+      funguje do ukončení aplikace, po restartu se zadá znovu; na disku nic (`grep -r <heslo> ~/.config ~/.local` nic
+      nenajde).
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

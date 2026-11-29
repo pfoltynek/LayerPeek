@@ -2065,4 +2065,7 @@
   <data name="TrayUnavailableQuit" xml:space="preserve">
     <value>Ukončit</value>
   </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>Neběží žádná klíčenka (Secret Service): heslo se pamatuje jen do ukončení LayerPeek. Pro uložení nainstalujte GNOME Keyring, KWallet nebo KeePassXC.</value>
+  </data>
 </root>

@@ -722,6 +722,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     /// <summary>Passwords can be saved on this OS (false where no secret store exists, see <see cref="PasswordPolicy"/>).</summary>
     public bool IsPasswordSupported => Policy.IsSupported;
 
+    /// <summary>Linux without a keyring (T-258): passwords last only until the app quits.</summary>
+    public bool IsPasswordMemoryOnly => Policy.IsMemoryOnly;
+
     /// <summary>
     /// The user must not close the window now: a save is running and its outcome (an error in particular) has to stay
     /// visible. Closing by the app (quit) is never blocked; the save is awaited there instead.
