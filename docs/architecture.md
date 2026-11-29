@@ -2,7 +2,7 @@
 
 ## Přehled
 
-LayerPeek je **tray-only** aplikace (Windows: oznamovací oblast, macOS: menu bar) bez hlavního okna. Z menu ikony lze otevřít jen pomocná okna (nastavení, diagnostika, kamera).
+LayerPeek je **tray-only** aplikace (Windows: oznamovací oblast, macOS: menu bar, Linux – plánováno v T-254 až T-270: tray přes StatusNotifierItem) bez hlavního okna. Z menu ikony lze otevřít jen pomocná okna (nastavení, diagnostika, kamera).
 
 ```
 ┌───────────────────────────────── LayerPeek.App (Avalonia) ────────────────────────────────┐
@@ -353,6 +353,39 @@ Na macOS sleduje `~/Library/Application Support/LayerPeek`, `~/Library/Logs/Laye
 **Prohlížeč E2E testů:** `LayerPeek.E2E.Tests` spouští nainstalovaný Microsoft Edge headless s vlastním dočasným profilem, na macOS stejně jako na Windows (přeskočení z T-095 odstranil T-021). V T-095 headless Edge 156 na macOS po několika stránkách přestal volat `requestAnimationFrame` a čekání Playwrightu náhodně vypršelo; čekání na připravenost stránky (`BrowserSession.WaitUntilReadyAsync`) proto od T-021 testuje stejnou podmínku intervalem 50 ms, ne přes rAF (rozbor v T-021). Edge si navíc při prvním spuštění na macOS založí vlastní soubory v profilu uživatele, i s vlastním `--user-data-dir`: `~/Library/Application Support/Microsoft Edge/Crashpad`, `~/Library/Preferences/com.microsoft.edgemac.plist` a `UBF8T346G9.com.microsoft.edgemac.widgets` v `~/Library/Application Scripts` a `~/Library/Group Containers` (zjištěno v T-095). **Známý pozůstatek, nemaže se** (rozhodnuto 2026-10-29). Nejsou to data LayerPeek a skript před/po je nesleduje. Vlastní procesy prohlížeče hledá `OwnProcesses` na macOS jedním voláním `ps -axww -o pid=,command=`.
 
 **Referenční snímky UI testů (T-095):** stejný font Inter se na Windows a macOS rasterizuje jinak, proto má každý OS vlastní sadu PNG. Windows reference zůstávají v `tests/LayerPeek.App.UiTests/Snapshots/` (včetně `TrayIcons/`), macOS má kopii celého stromu v `Snapshots/macOS/`. `SnapshotAssert` vybírá sadu podle OS (`ReferenceSet`), `LAYERPEEK_UPDATE_SNAPSHOTS=1` přepíše jen sadu aktuálního OS. Chybějící reference aktuálního OS test shodí s jasnou zprávou (nový snímek se tedy vytváří na obou OS). Nové reference je potřeba před uložením zkontrolovat okem.
+
+## Linux (plán T-254 až T-270, rozhodnuto uživatelem 2026-11-29)
+
+Stav: **plán**, nic z toho zatím není implementované. Dnes aplikace na Linuxu běží jen s náhradními službami
+(`UnsupportedSecretStore`, `NullNotificationService`, bez autostartu, bez systémových událostí, jediná instance bez
+kontroly peera, bez FFmpeg a bez aktualizací). Rozhodnutí o rozsahu jsou v `tasks/todo/T-254-linux-support-plan.md`.
+
+**Rozsah:** Debian 12 / 13 a odvozené (Ubuntu, Kubuntu, Mint, Pop!_OS s COSMIC), Fedora a odvozené, openSUSE
+Tumbleweed, Arch (AUR), Raspberry Pi OS 64bit; RID `linux-x64` a `linux-arm64` od fáze 1; minimální glibc 2.35 (build
+v prostředí Ubuntu 22.04). Plochy KDE Plasma, XFCE, Cinnamon, COSMIC, labwc (Raspberry Pi OS) a GNOME jen s rozšířením
+AppIndicator. Nepodporuje se 32 bit, plocha bez hostitele tray, čistý Wayland bez XWayland; bez Secret Service aplikace
+běží, ale hesla neuloží.
+
+**Vrstvy:** platformní kód Linuxu patří do `src/LayerPeek.App/Platform/Linux/` za stávající rozhraní Core
+(`ISecretStore`, `INotificationService`, `IAutostart`, `IDisplayActivityService`, `ISystemResumeEvents`) a registruje se
+explicitně v `Composition/AppServices` podle OS (Native AOT, žádné skenování). Core ani Detection nic o D-Bus, libsecret
+ani XDG neví; výjimkou jsou cesty dat v `Core/Settings/AppDataPaths` (už dnes podle OS, T-255). Nativní volání jen přes
+`[LibraryImport]`; knihovna pro D-Bus je otevřená otázka T-254 (Avalonia 12.1.6 už tranzitivně táhne
+Tmds.DBus.Protocol 0.94.1, MIT).
+
+| Oblast | Plán pro Linux | Úkol |
+|---|---|---|
+| Ikona a menu | Avalonia `TrayIcon` = D-Bus StatusNotifierItem + `com.canonical.dbusmenu`; detekce chybějícího hostitele (`org.kde.StatusNotifierWatcher`) s informací pro uživatele; omezení (tooltip, obrázky v menu, levý klik) podle plochy | T-260 |
+| Okna | X11 nebo XWayland; na Waylandu se okno neumí samo umístit ani držet navrchu – omezení okna kamery (T-035, T-037, T-252) se zdokumentují / zakážou; písmo (Inter vs. systémové) otevřené | T-260 |
+| Notifikace | `org.freedesktop.Notifications` (akce, obrázek, `ActionInvoked`); ve Flatpaku případně portál | T-258 |
+| Tajné údaje | Secret Service (libsecret přes `[LibraryImport]` nebo D-Bus – otevřené); ve Flatpaku portál Secret | T-257 |
+| Autostart | `$XDG_CONFIG_HOME/autostart/<app-id>.desktop`; ve Flatpaku `org.freedesktop.portal.Background` | T-259 |
+| Jediná instance | Unix socket s kontrolou `SO_PEERCRED` a soukromé složky (obdoba T-053) | T-261 |
+| Systémové události | logind `PrepareForSleep`, zamčení relace / spořič → pauza a obnovení kamery a sledování | T-262 |
+| FFmpeg | `build/linux/build-ffmpeg.sh`, stejný tarball a sada funkcí, `.so` se sonamy (`libavformat.so.63`…), resolver načítá jen ze složky aplikace; VAAPI a Raspberry Pi v T-263 | T-256, T-263 |
+| Aktualizace a balení | `ReleaseOs.Linux`, `SHA256SUMS-linux.txt`; AppImage přes Velopack (podepsaný feed `releases.linux-<arch>.json`), `.deb` / `.rpm` u vydání, AUR, Flathub; chování kontroly aktualizací mimo AppImage otevřené | T-264, T-266, T-267, T-268 |
+| CI | job Linux x64 (+ arm64) v `.github/workflows/ci.yml` | T-265 |
+| Ověřování | ruční referenční sada před vydáním (Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit), sběrný úkol T-270 | T-270 |
 
 ## Nastavení GC a Native AOT (T-191, měření)
 
