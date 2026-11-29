@@ -258,6 +258,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, macOS a Linux. Úkol
 | T-252 | Okno kamery – po startu aplikace znovu otevřít okna otevřená při ukončení, pokud tiskárna tiskne | all | core-dev | P2 | T-150, T-151 |
 | T-253 | Okno kamery – automaticky otevřít náhled, když tiskárna začne tisknout (volitelné) | all | architect | P3 | T-252 |
 | T-271 | Nestabilní test EnumerationDoesNotBlockTheCallersThread – limit 500 ms při plném běhu testů nestačí | all | qa-reviewer | P3 | – |
+| T-272 | Nahrávání tisku – rozlišit tisky podle ID úlohy i názvu souboru (jako okno kamery z T-253) | all | core-dev | P3 | T-253 |
 | T-254 | Linux – plán podpory, rozhodnutí o rozsahu a platformní vrstva (série T-254 až T-270) | all | architect | P2 | – |
 | T-075 | Podpora projektu (GitHub Sponsors, Ko-fi) a financování podpisových certifikátů (blokováno 2026-11-22) | all | architect | P3 | – |
 
