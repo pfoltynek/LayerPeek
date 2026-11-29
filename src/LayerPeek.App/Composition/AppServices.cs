@@ -696,7 +696,10 @@ internal static partial class AppServices
 
     /// <summary>How the running copy updates (T-017, T-058).</summary>
     /// <param name="Installer">Velopack's updates of an installation that can update itself; <see langword="null"/> otherwise.</param>
-    /// <param name="NeedsMoveToApplications">A macOS <c>.app</c> of Velopack that runs translocated or from the <c>.dmg</c> (Q8 a).</param>
+    /// <param name="NeedsMoveToApplications">
+    /// A macOS <c>.app</c> of Velopack that runs translocated or from the <c>.dmg</c> (Q8 a), or a Linux AppImage in a folder
+    /// the user cannot write to (T-265): it cannot update itself where it runs.
+    /// </param>
     internal sealed record UpdateInstallation(AppUpdates? Installer, bool NeedsMoveToApplications);
 
     /// <summary>
@@ -724,6 +727,18 @@ internal static partial class AppServices
         if (!windows && OperatingSystem.IsMacOS() && VelopackInstallation.IsInstalledMac(executable, File.Exists))
         {
             return MacAppBundle.BundleOf(executable) is { } bundle && MacAppBundle.IsPermanentLocation(bundle, MacAppBundle.IsOnReadOnlyVolume)
+                ? new UpdateInstallation(new AppUpdates(new VelopackUpdateEngine(httpClients, testSource), logger), NeedsMoveToApplications: false)
+                : new UpdateInstallation(null, NeedsMoveToApplications: true);
+        }
+
+        if (!windows && OperatingSystem.IsLinux()
+            && Environment.GetEnvironmentVariable(VelopackInstallation.AppImageVariable) is { } appImage
+            && VelopackInstallation.IsInstalledLinux(executable, appImage, File.Exists))
+        {
+            // T-265: Velopack replaces the .AppImage in its folder; where the user cannot write (a system folder, a read-only
+            // medium) it would ask for root through pkexec or fail, so the app explains to move the file instead and only
+            // finds new versions there (like the macOS app outside Applications, Q8 a).
+            return Path.GetDirectoryName(appImage) is { } folder && LinuxUnixNative.CanWriteInto(folder)
                 ? new UpdateInstallation(new AppUpdates(new VelopackUpdateEngine(httpClients, testSource), logger), NeedsMoveToApplications: false)
                 : new UpdateInstallation(null, NeedsMoveToApplications: true);
         }
@@ -1211,7 +1226,9 @@ internal static partial class AppServices
             ShowsHardwareDecodingSoftwareNote = !FFmpegCameraFeedFactory.AutomaticUsesHardware,
             // T-058: "Check now" (Q4 a) and the hint to move the macOS app to Applications first (Q8 a).
             CheckForUpdatesNow = services.GetRequiredService<UpdateOffer>().CheckNowAsync,
-            ShowsMoveToApplications = services.GetRequiredService<UpdateOffer>().NeedsMoveToApplications,
+            ShowsMoveToApplications = OperatingSystem.IsMacOS() && services.GetRequiredService<UpdateOffer>().NeedsMoveToApplications,
+            // T-265: the AppImage lies in a folder the user cannot write to and cannot update itself there.
+            ShowsMoveAppImage = OperatingSystem.IsLinux() && services.GetRequiredService<UpdateOffer>().NeedsMoveToApplications,
             // T-181: the error of a refused update feed while the refusal is active.
             FeedRejections = services.GetRequiredService<UpdateOffer>(),
             // T-146: the default folder, whether this build can record and "Open recordings folder".

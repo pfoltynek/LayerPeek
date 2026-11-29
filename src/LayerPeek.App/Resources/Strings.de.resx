@@ -2074,4 +2074,52 @@
   <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
     <value>Kein Schlüsselbund (Secret Service) aktiv: Das Passwort bleibt nur bis zum Beenden von LayerPeek erhalten. Zum Speichern GNOME Keyring, KWallet oder KeePassXC installieren.</value>
   </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Verschieben Sie das LayerPeek-AppImage in einen Ordner, in den Sie schreiben dürfen, zum Beispiel ~/Applications; dann kann es sich selbst aktualisieren.</value>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>LayerPeek zum Anwendungsmenü hinzufügen?</value>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek läuft aus der Datei {0}. Über das Anwendungsmenü starten Sie es wie jede andere Anwendung, und seine Fenster und Benachrichtigungen zeigen das LayerPeek-Symbol. Sie können das später unter Einstellungen, Autostart und Updates ändern.</value>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Zum Menü hinzufügen</value>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Nicht jetzt</value>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Anwendungsmenü</value>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek ist im Anwendungsmenü.</value>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek ist nicht im Anwendungsmenü.</value>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Aus dem Menü entfernen</value>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>Das Anwendungsmenü konnte nicht vollständig geändert werden; der Grund steht im Protokoll.</value>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Deinstallieren…</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>LayerPeek deinstallieren</value>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek wird aus dem Anwendungsmenü entfernt und beendet. Ihre Einstellungen, Daten und gespeicherten Passwörter bleiben erhalten; wie Sie sie löschen, steht im Benutzerhandbuch. Löschen Sie danach die AppImage-Datei selbst:</value>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Ordner öffnen</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Deinstallieren und beenden</value>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (am Anfang des AppImage, nur Linux)</value>
+  </data>
 </root>

@@ -186,6 +186,30 @@ Ověřeno v T-259 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací
       Nastavení, Diagnostika a okno kamery proti simulátoru se otevřou; v logu žádné `WRN`/`ERR` o nenačtené knihovně;
       zapsat chybějící systémové knihovny (podklad pro závislosti AppImage, T-265).
 
+### Z T-265 (AppImage, aktualizace, nabídka aplikací, 2026-11-29)
+
+Ověřeno v T-265 na M5 KDE Wayland: build vydání s AppImage v kontejneru, spuštění AppImage přes FUSE (`fusermount3`),
+E2E aktualizace 1.1.0 → 1.1.1 z místního feedu (`LinuxUpdateE2ETests`), integrace do nabídky jednotkovými testy.
+
+- [ ] **T-265** (krit. „AppImage se spustí na všech distribucích matice; požadavek FUSE zjištěný pro každou“): na M1–M5
+      (GNOME i KDE) čistá instalace: AppImage z `dist` uložit do `~/Applications`, `chmod +x`, spustit poklepáním i z
+      terminálu; zapsat, zda je `fusermount3` / `fusermount` k dispozici bez doinstalace (runtime je statický, `libfuse2`
+      nepotřebuje) a zda funguje nouzové `--appimage-extract-and-run`.
+- [ ] **T-265** (krit. „První spuštění nabídne přidání do nabídky aplikací … v Nastavení jde přidání vrátit“): první start
+      ukáže okno „Přidat LayerPeek do nabídky aplikací?“ jen jednou; po „Přidat do nabídky“ je LayerPeek v nabídce s ikonou
+      a spustí se z ní; **okna (Nastavení, Diagnostika, okno kamery i malý náhled) mají ikonu LayerPeek v záhlaví a na
+      panelu** a notifikace ikonu aplikace (GNOME i KDE, Wayland i X11); Nastavení → Spuštění a aktualizace → Nabídka
+      aplikací: Odebrat / Přidat funguje hned.
+- [ ] **T-265** (přesun): AppImage přesunout do jiné složky a spustit odtud → položka v nabídce spouští nové umístění.
+- [ ] **T-265** (krit. „umístění bez práva zápisu je rozpoznané a vysvětlené“): AppImage spustit ze složky bez práva zápisu
+      (např. `sudo cp` do `/opt/layerpeek/`) → Nastavení → Spuštění a aktualizace ukáže radu přesunout soubor; kontrola
+      aktualizací jen najde novou verzi a otevře stránku vydání.
+- [ ] **T-265** (krit. „Odinstalovat … po smazání souboru nezůstane v nabídce ani autostartu nic“): „Odinstalovat…“ ukáže
+      cestu k AppImage, „Otevřít složku“ ji otevře ve správci souborů, „Odinstalovat a ukončit“ odebere položku a ikony
+      a aplikace skončí; po smazání souboru v nabídce nic nezůstane (T-266 doplní autostart).
+- [ ] **T-265** (aktualizace z GitHubu): u prvního vydání pro Linux aktualizace z předchozí verze přes skutečný feed
+      `releases.linux-x64.json` na GitHub Releases (podpis T-181) na M1 a M5.
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

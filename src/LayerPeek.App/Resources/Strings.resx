@@ -2306,4 +2306,68 @@
   <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
     <value>No keyring (Secret Service) is running: the password is kept only until LayerPeek quits. Install GNOME Keyring, KWallet or KeePassXC to save it.</value>
   </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Move the LayerPeek AppImage into a folder you can write to, for example ~/Applications; then it can update itself.</value>
+    <comment>T-265 (Linux): hint on the Startup and updates tab when the AppImage lies in a folder the user cannot write to and cannot update itself.</comment>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>Add LayerPeek to the application menu?</value>
+    <comment>T-265 (Linux AppImage): title and heading of the window that the first start from the AppImage shows.</comment>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek runs from the file {0}. From the application menu you can start it like any other app, and its windows and notifications show the LayerPeek icon. You can change this later in Settings, Startup and updates.</value>
+    <comment>T-265: text of the first-start window; {0} is the path of the .AppImage file. Names the settings tab SettingsTabStartupUpdates.</comment>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Add to menu</value>
+    <comment>T-265: the button that adds the entry (first-start window and settings).</comment>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Not now</value>
+    <comment>T-265: the button of the first-start window that closes it without adding the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Application menu</value>
+    <comment>T-265 (Linux AppImage): heading of the section on the Startup and updates tab.</comment>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek is in the application menu.</value>
+    <comment>T-265: state of the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek is not in the application menu.</value>
+    <comment>T-265: state of the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Remove from menu</value>
+    <comment>T-265: the button that removes the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>The application menu could not be changed completely; the log says why.</value>
+    <comment>T-265: the entry or its icons could not be written or removed.</comment>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Uninstall…</value>
+    <comment>T-265 (Linux AppImage): the button that opens the uninstall window.</comment>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Uninstall LayerPeek</value>
+    <comment>T-265: title and heading of the uninstall window.</comment>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek will be removed from the application menu and will quit. Your settings, data and saved passwords stay; the user manual says how to delete them. Then delete the AppImage file yourself:</value>
+    <comment>T-265: text of the uninstall window; the path of the .AppImage file follows it in a box.</comment>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+    <comment>T-265: opens the folder of the AppImage in the file manager.</comment>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Uninstall and quit</value>
+    <comment>T-265: removes the menu entry and quits.</comment>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (in front of the AppImage, Linux only)</value>
+    <comment>T-265: name of the AppImage runtime in the licences window (must contain 'AppImage runtime').</comment>
+  </data>
 </root>

@@ -9,9 +9,12 @@
 
     Linux (T-264, user decision 2026-11-28): build, tests and the Native AOT publish run in the build container (Ubuntu
     24.04, glibc 2.39; build/linux/container.sh with Podman or Docker), the publish folder is exported back into
-    artifacts/, checked to need no glibc newer than 2.39 (objdump -T) and smoke-tested on this machine. Nothing is
-    packaged, signed or uploadable yet (AppImage, update feed and upload: T-265), so a Linux build is always a trial
-    build: run it with -SkipFeedSignature.
+    artifacts/, checked to need no glibc newer than 2.39 (objdump -T) and smoke-tested on this machine. T-265: the step
+    'appimage' packs it in the container (build/linux/pack-appimage.sh: LayerPeek.AppDir with the .desktop files and icons
+    of build/linux/appimage, vpk pack) into LayerPeek-<version>-linux-x64.AppImage, the Velopack package and the update
+    feed of the channel linux-x64, checks the AppImage (Get-LinuxAppDirProblems), and the feed is signed like the others;
+    'ffmpeg-source' packs ffmpeg-source-<version>-linux.tar.xz. linux-x64 is not uploadable until the first Linux release
+    (after T-253 to T-271, user decision 2026-11-28).
 
     Output (artifacts/ is gitignored), recreated on every run for the version:
         artifacts/release/<version>/publish/<rid>/   Native AOT publish folder
@@ -245,13 +248,62 @@ $packagingSteps = @(
             $feed
         }
     },
+    # T-265: the AppImage of Linux (Velopack, user decision 2026-11-28: the only Linux format). Packed in the build container
+    # from the publish folder it built (the files of build/linux/appimage come in with the working copy), exported into
+    # artifacts/release/<version>/velopack-<rid>, checked (extracted with its own runtime) and copied into dist like the
+    # packages of the other OS: the AppImage renamed per version, the package and the feed under Velopack's names.
+    [pscustomobject]@{
+        Name   = 'appimage'
+        Os     = @('linux')
+        Invoke = {
+            param($Context)
+            $notes = Get-ChangelogSection -Path (Join-Path $repoRoot 'CHANGELOG.md') -Version $Context.Version -AllowUndated
+            $packArguments = @(Get-LinuxAppImagePackArguments -Version $Context.Version -Runtime $Context.Runtime -ReleaseNotes ($notes + "`n"))
+            # Its console output must not become a returned path.
+            Invoke-Native "vpk pack $($Context.Runtime) (AppImage, build container)" { & bash $containerScript @packArguments | Out-Host }
+            $velopack = Join-Path (Split-Path -Parent $Context.OutputDirectory) "velopack-$($Context.Runtime)"
+            $copied = @(Copy-VelopackOutput -VelopackDirectory $velopack -OutputDirectory $Context.OutputDirectory -Version $Context.Version -Runtime $Context.Runtime)
+            $appImage = Join-Path $Context.OutputDirectory (Get-LinuxAppImageFileName -Version $Context.Version -Runtime $Context.Runtime)
+            $extracted = Join-Path $velopack 'extracted'
+            try {
+                $appDir = Expand-LinuxAppImage -AppImagePath $appImage -Destination $extracted
+                $problems = @(Get-LinuxAppDirProblems -AppDir $appDir -Version $Context.Version -Runtime $Context.Runtime -RepoRoot $repoRoot)
+                if ($problems.Count -gt 0) { throw ($problems -join ' ') }
+                Write-Host 'AppImage: usr/bin with UpdateNix and sq.version, both .desktop files, icons 16-512 px and SVG, no debug symbols.'
+            }
+            finally { Remove-Item -LiteralPath $velopack -Recurse -Force -ErrorAction SilentlyContinue }
+            $copied
+        }
+    },
+    # T-265 (user decision 2026-11-29, LGPL of libfuse): the source of the AppImage runtime and of libfuse, after the
+    # runtime of the AppImage was checked against the pins (commit, libfuse version, vpk version).
+    [pscustomobject]@{
+        Name   = 'appimage-runtime-source'
+        Os     = @('linux')
+        Invoke = {
+            param($Context)
+            $appImage = Join-Path $Context.OutputDirectory (Get-LinuxAppImageFileName -Version $Context.Version -Runtime $Context.Runtime)
+            $offset = [long] "$(& $appImage --appimage-offset)".Trim()
+            $runtime = [byte[]]::new($offset)
+            $stream = [System.IO.File]::OpenRead($appImage)
+            try { $stream.ReadExactly($runtime, 0, $runtime.Length) } finally { $stream.Dispose() }
+            $versionOutput = "$(& $appImage --appimage-version 2>&1)"
+            $vpk = (Get-Content -LiteralPath (Join-Path $repoRoot '.config' 'dotnet-tools.json') -Raw | ConvertFrom-Json -AsHashtable).tools.vpk.version
+            $problems = @(Get-AppImageRuntimeProblems -VersionOutput $versionOutput -RuntimeBytes $runtime -VpkVersion $vpk)
+            if ($problems.Count -gt 0) { throw ($problems -join ' ') }
+            Write-Host "AppImage runtime: type2-runtime $((Get-AppImageRuntimeSettings).Commit.Substring(0, 7)) with libfuse $((Get-AppImageRuntimeSettings).LibfuseVersion), as pinned."
+            New-AppImageRuntimeSourceArchive -Files $appImageRuntimeSource -AppVersion $Context.Version `
+                -Destination (Join-Path $Context.OutputDirectory (Get-AppImageRuntimeSourceFileName -Version $Context.Version)) `
+                -WorkDirectory (Join-Path (Split-Path -Parent $Context.OutputDirectory) 'appimage-runtime-source')
+        }
+    },
     # T-199 (LGPL, https://ffmpeg.org/legal.html): the exact source of the FFmpeg libraries of this OS with how they were
     # built, verified before the build (Get-FFmpegSourceInputs below). One file per OS for all its RIDs (T-225, user
     # decision 2026-11-12: Windows win-x64 and win-arm64 build the same tarball with the same script): packed once, with
     # the last RID of the run, when every publish folder exists, its README naming the configure line of each.
     [pscustomobject]@{
         Name   = 'ffmpeg-source'
-        Os     = @('windows', 'macos')
+        Os     = @('windows', 'macos', 'linux')
         Invoke = {
             param($Context)
             if ($Context.Runtime -cne $Context.Runtimes[-1]) { return }
@@ -277,9 +329,6 @@ function Get-FeedSigning {
     # packaging needs to read and check the key again: its full path, the SHA-256 of its public key and the trusted
     # (public) keys; $null for -SkipFeedSignature. The key, its text and the password copy are already gone when this
     # returns (decision of question 17).
-    if (-not $SkipFeedSignature -and (Get-HostOs) -eq 'linux') {
-        throw 'Linux has no update feed to sign yet (T-265): build linux-x64 with -SkipFeedSignature (a trial build that cannot be uploaded).'
-    }
     if ($SkipFeedSignature) {
         if ($FeedSigningKey -or $FeedSigningKeyPassword) { throw '-SkipFeedSignature builds without the update feed signature; do not pass -FeedSigningKey or -FeedSigningKeyPassword with it.' }
         Write-Host 'Trial build without the update feed signature (-SkipFeedSignature): release-upload.ps1 will refuse it.' -ForegroundColor Yellow
@@ -473,15 +522,17 @@ try {
     $feedSigning = Get-FeedSigning
 
     # T-199: the pinned FFmpeg source of this OS (cached, verified) before the long build, for the 'ffmpeg-source' step.
-    # Linux: its source archive ffmpeg-source-<version>-linux.tar.xz comes with its packaging (T-265).
-    $ffmpegSource = if ($hostOs -in 'windows', 'macos') { Get-FFmpegSourceInputs -RepoRoot $repoRoot -Os $hostOs } else { $null }
+    $ffmpegSource = Get-FFmpegSourceInputs -RepoRoot $repoRoot -Os $hostOs
+    # T-265: the source of the AppImage runtime and of its libfuse (LGPL), attached to every Linux release.
+    $appImageRuntimeSource = if ($hostOs -eq 'linux') { @(Get-AppImageRuntimeSourceInputs) } else { $null }
 
     # Fails before the long build when the AOT toolchain of a requested RID is missing (shared with scripts/release.ps1).
     $toolchainProblems = @(Get-NativeToolchainProblems -Runtimes $runtimes -HostOs $hostOs)
     if ($toolchainProblems.Count -gt 0) { throw ($toolchainProblems -join ' ') }
     # The Velopack steps (T-017 Windows installer, T-058 macOS app): vpk pinned in .config/dotnet-tools.json, the same version
     # as the NuGet package.
-    if ($hostOs -in 'windows', 'macos') {
+    # Linux runs vpk in the build container (build/linux/pack-appimage.sh restores it there).
+    if ($hostOs -in 'windows', 'macos', 'linux') {
         $velopackProblems = @(Get-VelopackVersionProblems -PackagesPropsPath (Join-Path $repoRoot 'Directory.Packages.props') -ToolManifestPath (Join-Path $repoRoot '.config' 'dotnet-tools.json'))
         if ($velopackProblems.Count -gt 0) { throw ($velopackProblems -join ' ') }
         Push-Location $repoRoot

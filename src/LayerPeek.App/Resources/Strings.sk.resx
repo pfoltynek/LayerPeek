@@ -2074,4 +2074,52 @@
   <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
     <value>Nebeží žiadna kľúčenka (Secret Service): heslo sa pamätá len do ukončenia LayerPeek. Na uloženie nainštalujte GNOME Keyring, KWallet alebo KeePassXC.</value>
   </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Presuňte súbor AppImage LayerPeek do priečinka, do ktorého môžete zapisovať, napríklad ~/Applications, potom sa bude aktualizovať sám.</value>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>Pridať LayerPeek do ponuky aplikácií?</value>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek beží zo súboru {0}. Z ponuky aplikácií ho spustíte ako každú inú aplikáciu a jeho okná a oznámenia budú mať ikonu LayerPeek. Neskôr to môžete zmeniť v Nastaveniach, Štart a aktualizácie.</value>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Pridať do ponuky</value>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Teraz nie</value>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Ponuka aplikácií</value>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek je v ponuke aplikácií.</value>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek nie je v ponuke aplikácií.</value>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Odobrať z ponuky</value>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>Ponuku aplikácií sa nepodarilo zmeniť celú; dôvod je v logu.</value>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Odinštalovať…</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Odinštalovať LayerPeek</value>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek sa odoberie z ponuky aplikácií a ukončí sa. Nastavenia, dáta a uložené heslá zostanú; ako ich zmazať, popisuje príručka. Súbor AppImage potom zmažte sami:</value>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Otvoriť priečinok</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Odinštalovať a ukončiť</value>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (na začiatku súboru AppImage, len Linux)</value>
+  </data>
 </root>

@@ -304,6 +304,7 @@ rozpadu, T-265). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a posledn
 | **nástroje pro build FFmpeg** (T-262) | `clang`, `make`, `nasm`, `tar`, `xz`, `cmp` (diffutils) a `readelf` (binutils): první `dotnet build` z nich přeloží knihovny kamery (asi 30 s, jednou; oddíl „FFmpeg“ výše). Bez nich build skončí chybou s návodem; `-p:LayerPeekFFmpegEnabled=false` sestaví bez kamery. V kontejneru už jsou |
 | *(volitelně)* Native AOT publish mimo kontejner | `clang`, `lld` a `zlib` (dev) podle [dokumentace .NET](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites): Ubuntu/Debian `sudo apt install clang lld zlib1g-dev`, Arch/CachyOS `sudo pacman -S --needed clang lld zlib`. Jen pro zkoušky na hostiteli (binárka pak potřebuje glibc hostitele); publish pro vydání běží v kontejneru (T-264, níže), kde už jsou |
 | *(volitelně)* **PowerShell 7** + **Pester 5+** | pro `scripts/release-build.ps1`, `scripts/aot-smoke.ps1` a testy skriptů (T-264). Jako dotnet global tool do `~/.dotnet/tools`: `dotnet tool install --global PowerShell --version 7.6.10` (spustit mimo repozitář, `global.json` jinak vybere jiné SDK). Verze 7.6.x potřebuje běhové prostředí .NET 10 ve stejném `DOTNET_ROOT`: `bash dotnet-install.sh --runtime dotnet --channel 10.0 --install-dir ~/.dotnet`. **PowerShell 7.7.0 jako dotnet tool na Linuxu nefunguje** (při startu hledá knihovnu ETW Windows `api-ms-win-eventing-provider-l1-1-0.dll`, ověřeno 2026-11-29). Do `PATH` přidat `~/.dotnet/tools`. Pester: `pwsh -NoProfile -Command "Install-Module Pester -Scope CurrentUser -MinimumVersion 5.0.0 -Force"`. Alternativa: balíček distribuce (Arch AUR `powershell-bin`, Ubuntu repozitář Microsoftu) |
+| *(volitelně)* `squashfs-tools` (`mksquashfs`) | E2E test aktualizace AppImage `LinuxUpdateE2ETests` na hostiteli (`LAYERPEEK_E2E=1`, T-265); bez něj se test přeskočí. V kontejneru už je (balení vydání) |
 | *(volitelně)* `dbus-daemon` | soukromá sběrnice pro integrační testy D-Bus (T-261: falešný systemd-logind; systémové sběrnice se netknou); bez něj se ty testy přeskočí. Ubuntu/Debian balíček `dbus-daemon`, Arch `dbus`; v kontejneru už je |
 
 Balíčky (ověřené názvy pro Ubuntu 24.04; Debian a Arch podle stejných knihoven):
@@ -353,8 +354,10 @@ build/linux/container.sh --export artifacts/aot -- bash -c 'dotnet publish src/L
 -r linux-x64` (`-warnaserror`: varování trimu nebo AOT build zastaví) a publish složku vrátí do
 `artifacts/release/<verze>/publish/linux-x64`. Pak ověří, že binárka ani žádná přibalená `.so` nepotřebuje glibc novější
 než 2.39 (`objdump -T`, `Get-GlibcRequirementProblems`; jinak build selže) a spustí smoke test na hostiteli (potřebuje
-přihlášenou plochu). Nic nebalí, nepodepisuje ani nenahrává (AppImage, feed aktualizací a nahrání: T-265), proto vždy
-`-SkipFeedSignature`; `release.ps1` a `release-upload.ps1` na Linuxu odmítnou běžet. Kontejner spouští příkazy s `--init`
+přihlášenou plochu). Pak v kontejneru zabalí AppImage (`build/linux/pack-appimage.sh`, `vpk` + `mksquashfs`), zkontroluje
+ji, podepíše feed `releases.linux-x64.json` (klíč jako na Windows a macOS, nebo `-SkipFeedSignature` pro zkoušku) a přiloží
+zdroje FFmpeg a runtime AppImage (T-265, `docs/velopack.md` bod 10a). `linux-x64` se zatím nenahrává (první vydání pro
+Linux až po celém rozpadu); `release.ps1` a `release-upload.ps1` na Linuxu odmítnou běžet. Kontejner spouští příkazy s `--init`
 (jinak .NET jako PID 1 při ukončování podřízených procesů testů spadne s „Error while reaping child“).
 
 Nativní závislosti publikované aplikace (ověřeno 2026-11-29, publish z kontejneru spuštěný na CachyOS KDE Wayland):

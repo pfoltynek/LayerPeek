@@ -207,7 +207,7 @@ public sealed partial class ThirdPartyLicensesTests
     {
         // User decision 2026-10-19: descriptions are translated, product names stay; licence texts stay English.
         List<ThirdPartyComponent> described = [.. ThirdPartyLicenses.All.Where(static c => c.DisplayNameKey is not null)];
-        Assert.Equal(6, described.Count);
+        Assert.Equal(7, described.Count);
         foreach (ThirdPartyComponent component in described)
         {
             foreach (string code in Core.Settings.AppLanguages.Supported)
@@ -549,6 +549,21 @@ public sealed partial class ThirdPartyLicensesTests
 
         Assert.True(pinned.Success);
         Assert.Equal(minimum, pinned.Groups[1].Value);
+    }
+
+    /// <summary>T-265: the AppImage runtime of the licences window is the one the release build checks and pins.</summary>
+    [Fact]
+    public void TheAppImageRuntimeIsThePinnedOne()
+    {
+        string module = File.ReadAllText(Path.Combine(RepositoryRoot, "scripts", "ReleaseTools", "ReleaseTools.psm1"));
+        Match commit = Regex.Match(module, @"Commit\s*=\s*'([0-9a-f]{40})'");
+        Assert.True(commit.Success);
+        Assert.StartsWith(ThirdPartyLicenses.AppImageRuntimeVersion, commit.Groups[1].Value, StringComparison.Ordinal);
+        ThirdPartyComponent runtime = Assert.Single(ThirdPartyLicenses.All, static c => c.Name == "AppImage runtime");
+        string text = ThirdPartyLicenses.ReadText(runtime);
+        Assert.Contains(commit.Groups[1].Value, text, StringComparison.Ordinal);
+        Assert.Contains("GNU LESSER GENERAL PUBLIC LICENSE", text, StringComparison.Ordinal);
+        Assert.Contains("appimage-runtime-source-<version>-linux.tar.xz", text, StringComparison.Ordinal);
     }
 
     // The first line of BUILD.txt: "... built by build/windows/build-ffmpeg.sh for win-arm64".

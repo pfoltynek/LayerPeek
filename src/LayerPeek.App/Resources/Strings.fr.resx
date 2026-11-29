@@ -2074,4 +2074,52 @@
   <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
     <value>Aucun trousseau (Secret Service) : le mot de passe n'est gardé que jusqu'à la fermeture de LayerPeek. Installez GNOME Keyring, KWallet ou KeePassXC pour l'enregistrer.</value>
   </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Déplacez l’AppImage de LayerPeek dans un dossier où vous pouvez écrire, par exemple ~/Applications ; il pourra alors se mettre à jour.</value>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>Ajouter LayerPeek au menu des applications ?</value>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek s’exécute depuis le fichier {0}. Depuis le menu des applications, vous le lancez comme toute autre application, et ses fenêtres et notifications affichent l’icône de LayerPeek. Vous pourrez le modifier plus tard dans Paramètres, Démarrage, MàJ.</value>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Ajouter au menu</value>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Pas maintenant</value>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Menu des applications</value>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek est dans le menu des applications.</value>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek n’est pas dans le menu des applications.</value>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Retirer du menu</value>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>Le menu des applications n’a pas pu être entièrement modifié ; le journal indique pourquoi.</value>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Désinstaller…</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Désinstaller LayerPeek</value>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek sera retiré du menu des applications et quittera. Vos paramètres, données et mots de passe enregistrés sont conservés ; le manuel explique comment les supprimer. Supprimez ensuite vous-même le fichier AppImage :</value>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Ouvrir le dossier</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Désinstaller et quitter</value>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (au début de l’AppImage, Linux uniquement)</value>
+  </data>
 </root>

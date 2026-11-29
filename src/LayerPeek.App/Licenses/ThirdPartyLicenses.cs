@@ -185,6 +185,21 @@ internal static class ThirdPartyLicenses
             new Uri("https://github.com/velopack/velopack"),
             [new("Velopack", "1.2.161")],
             [ResourcePrefix + "mit-velopack.txt"]),
+        // Linux only (T-265, user decision 2026-11-29): the AppImage runtime that vpk puts in front of the LayerPeek AppImage
+        // (AppImage/type2-runtime, commit 3d17002, MIT) with statically linked libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2
+        // (BSD-2-Clause), zstd 1.5.6 (BSD-3-Clause), zlib 1.3.1 and musl libc (MIT). The texts are the licence files the
+        // runtime names (its LICENSE at the commit, musl COPYRIGHT, libfuse LGPL2.txt, squashfuse LICENSE, zstd LICENSE,
+        // zlib LICENSE); the source of the runtime and of libfuse is attached to every Linux release
+        // (appimage-runtime-source-<version>-linux.tar.xz, scripts/release-build.ps1). The version is the short commit
+        // that the runtime itself reports (--appimage-version), checked against the AppImage by the release build.
+        new(
+            "AppImage runtime",
+            AppImageRuntimeVersion,
+            "MIT AND LGPL-2.1-only AND BSD-2-Clause AND BSD-3-Clause AND Zlib",
+            new Uri("https://github.com/AppImage/type2-runtime"),
+            [],
+            [ResourcePrefix + "appimage-runtime.txt"],
+            nameof(Strings.LicensesComponentAppImageRuntime)),
         // Icons of the camera overlay (T-081, user decision 2026-10-24): SVG path data copied into
         // Cameras/Overlay/OverlayIcons.axaml, no package and no font; the version is that of the @fluentui/svg-icons package
         // of the repository commit the paths were taken from (82ecf7c, 2026-10-23).
@@ -229,6 +244,12 @@ internal static class ThirdPartyLicenses
             [ResourcePrefix + "mingw-w64-runtime.txt", ResourcePrefix + "mingw-w64-winpthreads.txt"],
             nameof(Strings.LicensesComponentMinGW)),
     ];
+
+    /// <summary>
+    /// The AppImage runtime of the Linux package (T-265): the short commit of AppImage/type2-runtime it reports, the same as
+    /// <c>$script:AppImageRuntime.Commit</c> of scripts/ReleaseTools/ReleaseTools.psm1 (ThirdPartyLicensesTests).
+    /// </summary>
+    internal const string AppImageRuntimeVersion = "3d17002";
 
     /// <summary>
     /// The MinGW-w64 runtime in the x64 FFmpeg DLLs (MSYS2 MINGW64, T-202): the version of the toolchain headers

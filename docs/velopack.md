@@ -147,6 +147,36 @@ Pokus na Macu v T-019 (2026-10-29): Apple Silicon, macOS 27.2, `vpk` 1.2.161 z `
 - **Ověřeno jen čtením kódu:** lokátor C# na macOS (`OsxVelopackLocator`) zapisuje log do `~/Library/Logs/velopack_LayerPeek.log` (když složka existuje, jinak do dočasné složky) a balíčky stahuje do `~/Library/Caches/velopack/LayerPeek/packages`, obojí podle `HOME`.
 - **Stále neověřeno (ručně na Macu, popis v T-058):** první spuštění `.dmg` staženého prohlížečem (Gatekeeper, „Přesto otevřít“, App Translocation), aktualizace v `/Applications` s účtem správce a se standardním účtem (dialog AppleScriptu), dialog Klíčenky po aktualizaci (nový cdhash ad-hoc podpisu, T-021) a zachované povolení notifikací (T-020), čtení `releases.osx-arm64.json` z GitHub Releases bez tokenu a restart přes `open -n` po skutečné aktualizaci.
 
+### 10a. Linux – AppImage (T-265, 2026-11-29, CachyOS x64, `vpk` 1.2.161)
+
+- **Balení (P):** `vpk pack` na Linuxu vytvoří jen AppImage (žádný instalátor) a potřebuje `mksquashfs` (balíček
+  `squashfs-tools`, v buildovacím kontejneru). Složku `--packDir`, jejíž název končí na `.AppDir`, převezme celou
+  (`--icon` a `--categories` pak ignoruje) a doplní jen `usr/bin/UpdateNix` a `usr/bin/sq.version`
+  (`<mainExe>usr/bin/LayerPeek</mainExe>`, kanál = RID). `build/linux/pack-appimage.sh` proto staví vlastní
+  `LayerPeek.AppDir`: `AppRun` (spustí `usr/bin/LayerPeek`), `LayerPeek.desktop` a `LayerPeek.png` (+ `.DirIcon`)
+  v kořeni, `usr/share/applications` s oběma soubory `.desktop`, `usr/share/icons/hicolor` (PNG 16–512 px a SVG), publish bez
+  `*.pdb` a `*.dbg`. Výstup: `LayerPeek-linux-x64.AppImage` (v `dist` jako `LayerPeek-<verze>-linux-x64.AppImage`, ~31 MB),
+  `LayerPeek-<verze>-linux-x64-full.nupkg`, `releases.linux-x64.json`, `assets.linux-x64.json`, `RELEASES-linux-x64`.
+- **Runtime AppImage (P):** `vpk` přidá statický runtime [AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)
+  (u 1.2.161 commit `3d17002`, `--appimage-version`) se staticky přilinkovanou libfuse 3.15.0 (LGPL-2.1, se záplatou
+  runtime), squashfuse 0.5.2, zstd 1.5.6, zlib 1.3.1 a musl. Nepotřebuje `libfuse2`, jen program `fusermount3` nebo
+  `fusermount` v `PATH`; bez FUSE `--appimage-extract-and-run`. Kvůli LGPL se ke každému vydání pro Linux přikládá
+  `appimage-runtime-source-<verze>-linux.tar.xz` (zdroj runtime na commitu a tarball libfuse, rozhodnutí uživatele
+  2026-11-29); `release-build.ps1` ověří, že runtime v AppImage je připnutý (`$script:AppImageRuntime`: verze `vpk`,
+  commit, řetězec verze libfuse). **Při povýšení Velopacku:** zkontrolovat runtime nového `vpk` (`--appimage-version`,
+  `strings` hlavičky AppImage do `--appimage-offset`), aktualizovat `$script:AppImageRuntime`
+  (`scripts/ReleaseTools/ReleaseTools.psm1`; tarball libfuse a jeho SHA256 podle `scripts/common/install-dependencies.sh`
+  runtime), `ThirdPartyLicenses.AppImageRuntimeVersion` a text `Licenses/Texts/appimage-runtime.txt`.
+- **Lokátor a aktualizace (P):** `LinuxVelopackLocator` Velopacku chce spustitelný soubor v `…/usr/bin/` s `UpdateNix`
+  a `sq.version` vedle a proměnnou `APPIMAGE`; aplikace to kontroluje stejně (`VelopackInstallation.IsInstalledLinux`).
+  Balíček se stahuje do `/var/tmp`, `UpdateNix` nahradí soubor AppImage na stejné cestě (ve složce bez práva zápisu by
+  použil `pkexec`; aplikace tam aktualizace neinstaluje a radí soubor přesunout). E2E test na vyžádání
+  `LinuxUpdateE2ETests` (`LAYERPEEK_E2E=1`, Debug aplikace zabalená `pack-appimage.sh` jako 1.1.0 a 1.1.1, feed v místní
+  složce, nepodepsaný feed odmítnut, podepsaný testovacím klíčem nabídnut, klik na notifikaci → stažení, ukončení,
+  `UpdateNix` nahradil soubor, `sq.version` 1.1.1, nová verze se spustí): prošel 2026-11-29 za 21 s.
+- **Integraci do prostředí** (položka v nabídce, ikony) Velopack nedělá; dělá ji aplikace (`LinuxDesktopIntegration`,
+  `docs/architecture.md`).
+
 ### 11. Licence a údržba (D)
 - Licence: **MIT** pro knihovnu, `vpk` i nativní `Setup.exe`/`Update.exe` (jeden repozitář [velopack/velopack](https://github.com/velopack/velopack), soubor LICENSE: Copyright © 2021 Caelan Sayler, © 2024 Velopack Ltd.). Do okna O aplikaci (licence třetích stran) bude potřeba doplnit text licence Velopacku (T-017).
 - Aktivita (2026-10-21): 2,4 tis. hvězd, poslední push dnes, 36 otevřených issues. Stabilní vydání 1.0.1 (05/2026), 1.1.1, 1.2.0 (06/2026), 1.2.158, 1.2.161 (09/2026), předběžné 1.3.39 (2026-10-17). Vydání vycházejí zhruba měsíčně.

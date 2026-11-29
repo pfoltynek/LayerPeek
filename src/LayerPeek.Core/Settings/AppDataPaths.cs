@@ -82,6 +82,14 @@ public static class AppDataPaths
         return Path.Combine(FullyQualified(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), AppFolderName, "cache");
     }
 
+    /// <summary>
+    /// Linux (T-265): the XDG data home itself (<c>$XDG_DATA_HOME</c>, <c>~/.local/share</c>), where the application menu
+    /// entry of the AppImage (<c>applications/</c>) and its icons (<c>icons/hicolor/</c>) go.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The home folder is not available.</exception>
+    public static string GetDefaultDesktopDataHome() =>
+        XdgDirectories.BaseDirectory(XdgDirectories.DataHome, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
     /// <summary>The folder of the app under an XDG base directory of this process (<see cref="LinuxDirectory"/>).</summary>
     private static string Linux(string variable) =>
         LinuxDirectory(variable, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));

@@ -32,6 +32,12 @@ aktualizace, odinstalaci, kde jsou data a logy, omezení (Wayland, GNOME bez App
   aplikace, viz postup v `docs/`), jinak zapsat, že se použijí stávající.
 - `docs/prerequisites.md`: kontrola, že linuxový oddíl (T-253, T-262, T-264) odpovídá skutečnosti.
 
+> **Poznámka z T-265 (2026-11-29):** příručka má popsat: uložení AppImage do složky s právem zápisu (`~/Applications`)
+> a `chmod +x`; FUSE (statický runtime potřebuje jen `fusermount3` / `fusermount`, balíček `fuse3`; nouzově
+> `--appimage-extract-and-run`); okno prvního spuštění a sekci Nabídka aplikací; „Odinstalovat…“ a ruční smazání dat
+> (`~/.config/LayerPeek`, `~/.local/share/LayerPeek`, `~/.local/state/LayerPeek`, `~/.cache/LayerPeek`, hesla v klíčence
+> pod službou LayerPeek); že aktualizace stahuje Velopack do `/var/tmp`.
+
 ## Akceptační kritéria
 - [ ] README.md a README.cz.md uvádějí Linux se stejným obsahem
 - [ ] Všech 8 příruček má linuxové oddíly se stejným obsahem jako anglický zdroj

@@ -2074,4 +2074,52 @@
   <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
     <value>Nie działa żaden pęk kluczy (Secret Service): hasło jest pamiętane tylko do zamknięcia LayerPeek. Aby je zapisać, zainstaluj GNOME Keyring, KWallet lub KeePassXC.</value>
   </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Przenieś plik AppImage LayerPeek do folderu, w którym możesz zapisywać, na przykład ~/Applications; wtedy będzie mógł się sam aktualizować.</value>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>Dodać LayerPeek do menu aplikacji?</value>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek działa z pliku {0}. Z menu aplikacji uruchomisz go jak każdą inną aplikację, a jego okna i powiadomienia będą miały ikonę LayerPeek. Możesz to później zmienić w Ustawieniach, Start i aktualizacje.</value>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Dodaj do menu</value>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Nie teraz</value>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Menu aplikacji</value>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek jest w menu aplikacji.</value>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek nie jest w menu aplikacji.</value>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Usuń z menu</value>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>Nie udało się w pełni zmienić menu aplikacji; przyczyna jest w logu.</value>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Odinstaluj…</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Odinstaluj LayerPeek</value>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek zostanie usunięty z menu aplikacji i zakończy działanie. Ustawienia, dane i zapisane hasła pozostaną; jak je usunąć, opisuje podręcznik. Następnie sam usuń plik AppImage:</value>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Otwórz folder</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Odinstaluj i zakończ</value>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (na początku pliku AppImage, tylko Linux)</value>
+  </data>
 </root>

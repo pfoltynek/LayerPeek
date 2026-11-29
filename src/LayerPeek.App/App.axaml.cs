@@ -34,6 +34,9 @@ public partial class App : Application, ITrayAppCommands
     private readonly AuxiliaryWindowSlot _diagnosticsWindow = new();
     private readonly AuxiliaryWindowSlot _settingsWindow = new();
 
+    // T-265: the application menu entry of the running AppImage; null elsewhere.
+    private IAppMenuEntry? _appMenu;
+
     // One camera window per printer (T-014), created once the host runs; windows of different printers may be open together.
     private CameraWindows? _cameraWindows;
     private TrayHost? _host;
@@ -252,7 +255,62 @@ public partial class App : Application, ITrayAppCommands
         {
             // T-256: the tray icon is the only way into the app; without a host of tray icons the app explains it and quits.
             CheckTrayHost(host);
+            // T-265: the application menu entry of the AppImage (follows a moved file, offered once at the first start).
+            StartAppMenu(host);
         }
+    }
+
+    /// <summary>
+    /// Linux AppImage (T-265, user decision 2026-11-28): an existing menu entry follows the AppImage when it was moved; the
+    /// first start without an entry offers it once (<see cref="AppMenuOfferWindow"/>). Nothing outside an AppImage.
+    /// </summary>
+    private void StartAppMenu(TrayHost host)
+    {
+        _appMenu = LinuxDesktopIntegration.ForRunningAppImage(_environment, host.CreateLogger<LinuxDesktopIntegration>());
+        if (_appMenu is not LinuxDesktopIntegration integration)
+        {
+            return;
+        }
+
+        if (integration.IsAdded)
+        {
+            integration.UpdateIfMoved();
+            return;
+        }
+
+        if (integration.WasOffered)
+        {
+            return;
+        }
+
+        integration.MarkOffered();
+        AppMenuOfferWindow window = new()
+        {
+            AppImage = integration.AppImage,
+            AddToMenu = () => integration.Add(),
+        };
+        window.Show();
+    }
+
+    /// <summary>"Uninstall…" of the settings (T-265): removes the menu entry and quits; the user deletes the AppImage.</summary>
+    private void ShowUninstall()
+    {
+        if (_appMenu is not { } menu || _host is not { } host || _quit is { IsQuitting: true })
+        {
+            return;
+        }
+
+        UninstallWindow window = new()
+        {
+            AppImage = menu.AppImage,
+            OpenFolder = () => _ = host.FolderLauncher.OpenAsync(Path.GetDirectoryName(menu.AppImage) ?? "/"),
+            Uninstall = () =>
+            {
+                menu.Remove();
+                ((ITrayAppCommands)this).Quit();
+            },
+        };
+        window.Show();
     }
 
     /// <summary>
@@ -362,7 +420,14 @@ public partial class App : Application, ITrayAppCommands
         // The window first: its screens are the monitors offered for the camera window (T-035); a failure leaves nothing open.
         SettingsWindowCommand.Show(
             _settingsWindow,
-            () => windows.Settings(screens => host.CreateSettingsViewModel(screens, cameraWindows, cameraWindows)),
+            () => windows.Settings(screens =>
+            {
+                SettingsViewModel settings = host.CreateSettingsViewModel(screens, cameraWindows, cameraWindows);
+                // T-265 (Linux AppImage): the application menu and "Uninstall…".
+                settings.AppMenu = _appMenu;
+                settings.ShowUninstall = _appMenu is null ? null : ShowUninstall;
+                return settings;
+            }),
             addPrinter,
             page);
     }

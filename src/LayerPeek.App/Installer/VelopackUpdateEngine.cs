@@ -17,6 +17,7 @@ namespace LayerPeek.App.Installer;
 /// </summary>
 [SupportedOSPlatform("windows")]
 [SupportedOSPlatform("macos")]
+[SupportedOSPlatform("linux")]
 internal sealed class VelopackUpdateEngine : IUpdateEngine
 {
     private readonly IHttpClientFactory _httpClients;

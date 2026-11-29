@@ -297,9 +297,9 @@ uživatele 2026-11-05): projekt `LayerPeek.PrusaConnect` je smazaný, menu tisk�
 
 **Linux (plánováno, rozpad T-253 až T-271; rozhodnutí uživatele 2026-11-28):** Linux zatím není podporovaná platforma;
 první vydání vyjde až po dokončení celého rozpadu. Dnes se řešení na Linuxu sestaví (první build přeloží i FFmpeg
-kamery, T-262) a testy projdou; hotové části popisují odstavce níže (stav „hotovo“). Chybí ještě hardwarové dekódování
-(T-263), Native AOT (T-264), balík AppImage (T-265), autostart (T-266), CI (T-267) a E2E testy (T-268); do té doby
-composition root na Linuxu volí bez autostartu.
+kamery, T-262) a testy projdou; hotové části popisují odstavce níže (stav „hotovo“). Hardwarové dekódování (T-263: zůstává
+software), Native AOT (T-264) a balík AppImage s aktualizacemi a nabídkou aplikací (T-265) jsou hotové; chybí ještě
+autostart (T-266), CI (T-267) a E2E testy (T-268); do té doby composition root na Linuxu volí bez autostartu.
 Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávajícími rozhraními, pravidla vrstev beze změny):
 
 - **Podpora:** jen `linux-x64`; Ubuntu/Kubuntu LTS 24.04 a 26.04 a nejnovější ne-LTS, Debian stable, Arch/CachyOS, vždy
@@ -422,6 +422,34 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   bez GPG/Sigstore; přidání do nabídky aplikací a autostart (XDG Autostart) nabídnuté při prvním spuštění, tlačítko
   „Odinstalovat“ v Nastavení odebere integraci a soubor AppImage smaže uživatel (T-265, T-266). CI: úlohy minimum
   (Ubuntu 24.04) a edge (Arch), nejdřív informativní (T-267).
+- **Balení a aktualizace (T-265, hotovo):** `scripts/release-build.ps1` na Linuxu po publishi (T-264) zabalí v kontejneru
+  AppImage (`build/linux/pack-appimage.sh`: vlastní `LayerPeek.AppDir` s `AppRun`, oběma soubory `.desktop`
+  z `build/linux/appimage/` a ikonami hicolor 16–512 px + SVG z `build/linux/render-icons.sh`, bez `*.pdb` / `*.dbg`;
+  `vpk pack` doplní `UpdateNix` a `sq.version` do `usr/bin`), zkontroluje obsah rozbalené AppImage
+  (`Get-LinuxAppDirProblems`), podepíše feed `releases.linux-x64.json` jako ostatní OS a přiloží
+  `ffmpeg-source-<verze>-linux.tar.xz` a `appimage-runtime-source-<verze>-linux.tar.xz` (zdroje runtime AppImage
+  type2-runtime `3d17002` a jeho staticky přilinkované libfuse 3.15.0, LGPL-2.1; rozhodnutí uživatele 2026-11-29; runtime
+  AppImage se proti připnutým hodnotám kontroluje, nová verze `vpk` build zastaví). Runtime je statický (type2): nepotřebuje
+  `libfuse2`, jen program `fusermount3` nebo `fusermount` (balíček `fuse3` / `fuse`); bez FUSE jde AppImage spustit
+  s `--appimage-extract-and-run`. `linux-x64` zatím nejde nahrát (první vydání pro Linux až po T-253 až T-271);
+  nahrání a zveřejnění jsou připravené (`Get-ExpectedReleaseOs`: přepnutím `Uploadable` se Linux stane OS každého vydání).
+  V aplikaci: `ReleaseOs.Linux` (kontrola nových verzí bere jen vydání s `SHA256SUMS-linux.txt`),
+  `VelopackInstallation.IsInstalledLinux` (spustitelný soubor v `usr/bin` s `UpdateNix` a `sq.version`, `APPIMAGE` ukazuje na
+  existující soubor; jako lokátor Velopacku), `VelopackStartup` bez hooků (jako macOS). Velopack stáhne balíček do
+  `/var/tmp` a `UpdateNix` nahradí soubor AppImage na stejné cestě; ve složce bez práva zápisu uživatele
+  (`LinuxUnixNative.CanWriteInto`, `access(2)`) by Velopack žádal root přes `pkexec`, aplikace proto aktualizace jen najde
+  a v Nastavení radí přesunout AppImage např. do `~/Applications` (`ShowsMoveAppImage`, obdoba macOS mimo Aplikace). E2E
+  test na vyžádání `LinuxUpdateE2ETests` (`LAYERPEEK_E2E=1`).
+- **Nabídka aplikací a odinstalace (T-265, hotovo; autostart do stejného dialogu přidá T-266):** Velopack AppImage
+  neintegruje, dělá to `Platform/Linux/LinuxDesktopIntegration` (`IAppMenuEntry`): do `$XDG_DATA_HOME/applications`
+  zapíše `LayerPeek.desktop` a skrytý `LayerPeek.MiniPreview.desktop` (app-id malého náhledu, T-260; Wayland bere ikonu
+  okna a panelu z položky podle app-id, Avalonia `Window.Icon` na Waylandu ignoruje) s `Exec`/`TryExec` na soubor AppImage
+  a značkou `X-LayerPeek-AppImage`, ikony do `$XDG_DATA_HOME/icons/hicolor` (z připojené AppImage, `APPDIR`). Mění a maže
+  jen položky se značkou. Po přesunu AppImage položky při startu přepíše na novou cestu. První start z AppImage bez
+  položky jednou nabídne přidání (`AppMenuOfferWindow`, značka `app-menu-offered` v datové složce); záložka Spuštění
+  a aktualizace má sekci Nabídka aplikací (stav, Přidat / Odebrat hned, ne přes Uložit) a „Odinstalovat…“
+  (`UninstallWindow`: cesta k AppImage, Otevřít složku; potvrzení odebere položky a ikony a ukončí aplikaci; nastavení, data
+  a klíčenka zůstanou). Testovací režim píše do složky `desktop` testovací datové složky (`AppEnvironment.DesktopDataHome`).
 
 **Místní síť na macOS (T-097):** Core zná jen neutrální „žádná cesta k adrese“: `PrinterProblem.HostUnreachable` (PrusaLink při `SocketException` s `SocketError.HostUnreachable`, `PrusaLinkFailure.HostUnreachable`) a `CameraFeedException.IsHostUnreachable` → `CameraStatus.IsHostUnreachable` (FFmpeg `AVERROR(EHOSTUNREACH)` s číslem errno daného OS). Zda za tím může být oprávnění, rozhoduje App přes `ILocalNetworkPrivacy`: na macOS 15+ `MacLocalNetworkPrivacy` (jen adresy v místní síti podle `LocalNetworkAddress`: soukromé a link-local rozsahy IPv4/IPv6, multicast, broadcast, názvy `.local` a jednoslovné; loopback nikdy), jinde `NoLocalNetworkPrivacy`. Hlášku ukazuje okno diagnostiky (detail stavu), „Otestovat připojení“ a test kamery v nastavení a stavový řádek okna kamery; `LocalNetworkPrivacyObserver` zapíše řádek do logu i bez otevřeného okna (jednou za tiskárnu / kameru a běh, bez adresy). macOS neumí stav oprávnění přečíst, proto text říká „možná“. U hlášky v diagnostice a u výsledku „Otestovat připojení“ a testu kamery je tlačítko „Otevřít Nastavení systému“ (`ILocalNetworkPrivacy.OpenSettings`): `MacLocalNetworkPrivacy` otevře přes `Action<Uri>` (stejný šev jako T-020, v aplikaci `MacSystemSettings.Open`, v testovacím režimu jen zápis do logu, testy používají falešné implementace) `x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork` a když macOS adresu odmítne, panel Soukromí a zabezpečení bez kotvy.
 

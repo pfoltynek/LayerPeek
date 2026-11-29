@@ -22,14 +22,15 @@ $ErrorActionPreference = 'Stop'
 # check on an ARM64 device, which T-227 does afterwards; 1.0.0 itself was released from its tag without win-arm64).
 # While every default RID is uploadable, a build for the upload needs no -Runtime (Get-ReleaseBuildRuntimeArguments
 # returns nothing).
-# Linux (linux-x64, T-264): built on Linux in the build container (Ubuntu 24.04, glibc 2.39, build/linux/container.sh) and
-# smoke-tested on the host; not uploadable until its packaging (AppImage), update feed and upload exist (T-265), and the
-# first Linux release comes only after the whole Linux breakdown (user decision 2026-11-28).
+# Linux (linux-x64, T-264, T-265): built on Linux in the build container (Ubuntu 24.04, glibc 2.39, build/linux/container.sh),
+# smoke-tested on the host and packed as an AppImage with its signed update feed (T-265). Not uploadable yet: the first
+# Linux release comes only after the whole Linux breakdown T-253 to T-271 (user decision 2026-11-28). Setting Uploadable
+# makes Linux an OS of every release (Get-ExpectedReleaseOs: upload, publish, the FFmpeg sentence of the notes).
 $script:ReleaseRuntimes = [ordered]@{
     'win-x64'   = [pscustomobject]@{ Os = 'windows'; Default = $true; Uploadable = $true; BlockedReason = $null }
     'win-arm64' = [pscustomobject]@{ Os = 'windows'; Default = $true; Uploadable = $true; BlockedReason = $null }
     'osx-arm64' = [pscustomobject]@{ Os = 'macos'; Default = $true; Uploadable = $true; BlockedReason = $null }
-    'linux-x64' = [pscustomobject]@{ Os = 'linux'; Default = $true; Uploadable = $false; BlockedReason = 'Linux is not released yet: its packaging (AppImage), update feed and upload come with T-265' }
+    'linux-x64' = [pscustomobject]@{ Os = 'linux'; Default = $true; Uploadable = $false; BlockedReason = 'Linux is not released yet: the first Linux release comes only after the whole Linux breakdown T-253 to T-271 (user decision 2026-11-28)' }
 }
 
 # The newest glibc a Linux publish may need (T-264, user decision 2026-11-28: Ubuntu 24.04 is the oldest supported Linux).
@@ -64,12 +65,12 @@ function Get-HostOs {
 function Assert-ReleaseHostOs {
     <#
     .SYNOPSIS
-        Throws on Linux: the scripts that release (release.ps1, release-upload.ps1, release-publish.ps1, release-winget.ps1)
-        run on Windows and macOS only until the Linux release exists (T-265); release-build.ps1 builds linux-x64 there.
+        Throws on Linux: the release flow (release.ps1, release-upload.ps1) runs on Windows and macOS only until the first
+        Linux release (after T-253 to T-271); release-build.ps1 builds and packs linux-x64 there (T-264, T-265).
     #>
     param([Parameter(Mandatory)] [string] $HostOs, [Parameter(Mandatory)] [string] $Script)
     if ($HostOs -eq 'linux') {
-        throw "$Script runs on Windows and macOS only: Linux is not released yet (its packaging, update feed and upload come with T-265). On Linux, pwsh scripts/release-build.ps1 -SkipFeedSignature builds and checks linux-x64."
+        throw "$Script runs on Windows and macOS only: Linux is not released yet (the first Linux release comes after the whole Linux breakdown T-253 to T-271; the release flow on three machines comes with it). On Linux, pwsh scripts/release-build.ps1 builds and packs linux-x64."
     }
 }
 
@@ -820,7 +821,7 @@ function Get-ReleaseOsStatus {
         which is uploaded after the other files of the OS (Get-UploadBatches).
     #>
     param([AllowNull()] $Release, [string[]] $ExpectedOs = @(Get-ExpectedReleaseOs))
-    $names = @{ windows = 'Windows'; macos = 'macOS' }
+    $names = @{ windows = 'Windows'; macos = 'macOS'; linux = 'Linux' }
     $assets = if ($Release -and $Release.PSObject.Properties['assets']) { @($Release.assets) } else { @() }
     foreach ($os in $ExpectedOs) {
         $sums = Get-ChecksumFileName $os
@@ -1515,7 +1516,7 @@ function Get-UploadBatches {
 
 function Get-FFmpegSourceFileName {
     <# .SYNOPSIS ffmpeg-source-<version>-<os>.tar.xz (the app links it from the About window, ThirdPartyLicenses.FFmpeg). #>
-    param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [ValidateSet('windows', 'macos')] [string] $Os)
+    param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [ValidateSet('windows', 'macos', 'linux')] [string] $Os)
     "ffmpeg-source-$Version-$Os.tar.xz"
 }
 
@@ -1523,13 +1524,14 @@ function Get-FFmpegSourceNotice {
     <#
     .SYNOPSIS
         Pure: the FFmpeg sentence of the release notes (ffmpeg.org/legal.html checklist point 9, decided 2026-11-12),
-        linking the FFmpeg source archives of both OS in the release of Repository (T-199).
+        linking the FFmpeg source archives of every OS of the release (Os, default the OS every release has,
+        Get-ExpectedReleaseOs: Windows and macOS, Linux from its first release) in the release of Repository (T-199).
     .DESCRIPTION
         LGPLv3 or later, not the LGPLv2.1 of the template: both FFmpeg builds use --enable-version3.
     #>
-    param([Parameter(Mandatory)] [string] $Repository, [Parameter(Mandatory)] [string] $Version)
+    param([Parameter(Mandatory)] [string] $Repository, [Parameter(Mandatory)] [string] $Version, [string[]] $Os = @(Get-ExpectedReleaseOs))
     $base = "https://github.com/$Repository/releases/download/v$Version"
-    $links = foreach ($os in @(@('Windows', 'windows'), @('macOS', 'macos'))) {
+    $links = foreach ($os in @(@('Windows', 'windows'), @('macOS', 'macos'), @('Linux', 'linux') | Where-Object { $Os -ccontains $_[1] })) {
         $name = Get-FFmpegSourceFileName -Version $Version -Os $os[1]
         "$($os[0]) [``$name``]($base/$name)"
     }
@@ -1550,7 +1552,13 @@ function Get-FFmpegSourceCacheDirectory {
     <# .SYNOPSIS The cache of the FFmpeg source inputs, next to the FFmpeg build cache of build/FFmpeg.targets. #>
     if ($IsWindows) { return Join-Path $env:LOCALAPPDATA 'LayerPeek.Build' 'ffmpeg-source' }
     if ($IsMacOS) { return Join-Path $HOME 'Library' 'Caches' 'LayerPeek.Build' 'ffmpeg-source' }
-    throw 'The FFmpeg source is packed on Windows and macOS only.'
+    if ($IsLinux) {
+        # As build/FFmpeg.targets: $XDG_CACHE_HOME when absolute, else ~/.cache.
+        $cache = $env:XDG_CACHE_HOME
+        if (-not $cache -or -not [System.IO.Path]::IsPathFullyQualified($cache)) { $cache = Join-Path $HOME '.cache' }
+        return Join-Path $cache 'LayerPeek.Build' 'ffmpeg-source'
+    }
+    throw 'The FFmpeg source is packed on Windows, macOS and Linux only.'
 }
 
 function Get-FFmpegSourcePins {
@@ -1559,12 +1567,13 @@ function Get-FFmpegSourcePins {
         Pure: the pinned FFmpeg source of an OS from the text of build/FFmpeg.targets, checked for consistency; throws
         with every problem. Both OSes build the same official tarball (T-202); they differ in the build script.
     .OUTPUTS
-        Os, Rids (the runtime identifiers the script builds: windows win-x64 and win-arm64, macos osx-arm64), Version (the
+        Os, Rids (the runtime identifiers the script builds: windows win-x64 and win-arm64, macos osx-arm64, linux
+        linux-x64), Version (the
         FFmpeg version the libraries report, e.g. '9.0.2'), Inputs (one Kind 'download' input with Name, Url and Sha256),
         BuildScript (the build script of the OS, relative to the repository) and LlvmMingw (windows: the pinned toolchain
-        of the win-arm64 cross build with Url, Sha256 and Folder, T-225; macos: $null).
+        of the win-arm64 cross build with Url, Sha256 and Folder, T-225; macos and linux: $null).
     #>
-    param([Parameter(Mandatory)] [string] $TargetsText, [Parameter(Mandatory)] [ValidateSet('windows', 'macos')] [string] $Os)
+    param([Parameter(Mandatory)] [string] $TargetsText, [Parameter(Mandatory)] [ValidateSet('windows', 'macos', 'linux')] [string] $Os)
     $problems = [System.Collections.Generic.List[string]]::new()
     $value = {
         param([string] $Name, [string] $Pattern)
@@ -1593,10 +1602,10 @@ function Get-FFmpegSourcePins {
     if ($problems.Count -gt 0) { throw ($problems -join ' ') }
     [pscustomobject]@{
         Os          = $Os
-        Rids        = if ($Os -eq 'windows') { @('win-x64', 'win-arm64') } else { @('osx-arm64') }
+        Rids        = @{ windows = @('win-x64', 'win-arm64'); macos = @('osx-arm64'); linux = @('linux-x64') }[$Os]
         Version     = $folder.Substring('ffmpeg-'.Length)
         Inputs      = @([pscustomobject]@{ Kind = 'download'; Name = "$folder.tar.xz"; Url = $url; Sha256 = $hash })
-        BuildScript = if ($Os -eq 'windows') { 'build/windows/build-ffmpeg.sh' } else { 'build/macos/build-ffmpeg.sh' }
+        BuildScript = "build/$Os/build-ffmpeg.sh"
         LlvmMingw   = $llvmMingw
     }
 }
@@ -1654,7 +1663,7 @@ function Get-FFmpegSourceInputs {
     #>
     param(
         [Parameter(Mandatory)] [string] $RepoRoot,
-        [Parameter(Mandatory)] [ValidateSet('windows', 'macos')] [string] $Os,
+        [Parameter(Mandatory)] [ValidateSet('windows', 'macos', 'linux')] [string] $Os,
         [string] $CacheDirectory = (Get-FFmpegSourceCacheDirectory)
     )
     $pins = Get-FFmpegSourcePins -TargetsText ([System.IO.File]::ReadAllText((Join-Path $RepoRoot 'build' 'FFmpeg.targets'))) -Os $Os
@@ -1708,7 +1717,7 @@ function Get-FFmpegSourceReadme {
         [Parameter(Mandatory)] [string] $LibraryVersion
     )
     $rids = @($Builds | ForEach-Object Rid)
-    $platform = if ($Pins.Os -eq 'windows') { "Windows ($($rids -join ', '))" } else { "macOS ($($rids -join ', '))" }
+    $platform = "$(@{ windows = 'Windows'; macos = 'macOS'; linux = 'Linux' }[$Pins.Os]) ($($rids -join ', '))"
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("FFmpeg source code of LayerPeek $AppVersion for $platform")
     $lines.Add('')
@@ -1731,6 +1740,13 @@ function Get-FFmpegSourceReadme {
         $lines.Add('    https://github.com/pfoltynek/LayerPeek). It extracts the tarball, runs configure with the line below,')
         $lines.Add('    make and make install with the Xcode Command Line Tools in a clean environment, and keeps libavformat,')
         $lines.Add('    libavcodec, libavutil and libswscale. To build them again:')
+        $lines.Add("        bash build-ffmpeg.sh $($tarball.Name) ffmpeg-$($Pins.Version) <work folder> <output folder>")
+    }
+    elseif ($Pins.Os -eq 'linux') {
+        $lines.Add('    https://github.com/pfoltynek/LayerPeek). It extracts the tarball, runs configure with the line below,')
+        $lines.Add('    make and make install with clang and nasm in a clean environment (in the Ubuntu 24.04 build container of')
+        $lines.Add('    LayerPeek, build/linux/Containerfile), and keeps libavformat.so.63, libavcodec.so.63, libavutil.so.61 and')
+        $lines.Add('    libswscale.so.10 (each with the RPATH $ORIGIN). To build them again:')
         $lines.Add("        bash build-ffmpeg.sh $($tarball.Name) ffmpeg-$($Pins.Version) <work folder> <output folder>")
     }
     else {
@@ -1767,9 +1783,9 @@ function Get-FFmpegSourceReadme {
 }
 
 function Get-FFmpegPublishedLibrary {
-    <# .SYNOPSIS The avcodec library of a publish folder (avcodec-<n>.dll / libavcodec.<n>.dylib); throws unless there is exactly one. #>
-    param([Parameter(Mandatory)] [string] $PublishDirectory, [Parameter(Mandatory)] [ValidateSet('windows', 'macos')] [string] $Os)
-    $pattern = if ($Os -eq 'windows') { '^avcodec-\d+\.dll$' } else { '^libavcodec\.\d+\.dylib$' }
+    <# .SYNOPSIS The avcodec library of a publish folder (avcodec-<n>.dll / libavcodec.<n>.dylib / libavcodec.so.<n>); throws unless there is exactly one. #>
+    param([Parameter(Mandatory)] [string] $PublishDirectory, [Parameter(Mandatory)] [ValidateSet('windows', 'macos', 'linux')] [string] $Os)
+    $pattern = @{ windows = '^avcodec-\d+\.dll$'; macos = '^libavcodec\.\d+\.dylib$'; linux = '^libavcodec\.so\.\d+$' }[$Os]
     $found = @(Get-ChildItem -LiteralPath $PublishDirectory -File | Where-Object { $_.Name -cmatch $pattern })
     if ($found.Count -ne 1) { throw "Expected exactly one FFmpeg avcodec library in $PublishDirectory, found $($found.Count) (build/FFmpeg.targets)." }
     $found[0].FullName
@@ -1894,7 +1910,242 @@ function Get-VelopackOutputMap {
         "RELEASES-$Runtime"                = "RELEASES-$Runtime"
     }
     if ((Get-RuntimeOs $Runtime) -eq 'windows') { $map["$id-$Runtime-Setup.exe"] = Get-VelopackSetupFileName -Version $Version -Runtime $Runtime }
+    # Linux (T-265): the AppImage, what users download, renamed per version like the archives of the other OS.
+    if ((Get-RuntimeOs $Runtime) -eq 'linux') { $map["$id-$Runtime.AppImage"] = Get-LinuxAppImageFileName -Version $Version -Runtime $Runtime }
     $map
+}
+
+function Get-LinuxAppImageFileName {
+    <# .SYNOPSIS The AppImage in dist: LayerPeek-<version>-<rid>.AppImage (T-265). #>
+    param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [string] $Runtime)
+    "LayerPeek-$Version-$Runtime.AppImage"
+}
+
+function Get-LinuxAppImagePackArguments {
+    <#
+    .SYNOPSIS
+        Pure (T-265): the arguments of build/linux/container.sh that pack the AppImage of a RID in the build container
+        (build/linux/pack-appimage.sh: LayerPeek.AppDir from the publish folder the container built, vpk pack with the
+        channel = RID, no deltas) into artifacts/release/<version>/velopack-<rid>, exported back into the working copy.
+        The release notes go in as base64 (the container sees only the files git knows).
+    #>
+    param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [string] $Runtime, [Parameter(Mandatory)] [AllowEmptyString()] [string] $ReleaseNotes)
+    $v = $script:Velopack
+    $folder = "artifacts/release/$Version/velopack-$Runtime"
+    $notes = [Convert]::ToBase64String([System.Text.UTF8Encoding]::new($false).GetBytes($ReleaseNotes))
+    @('--export', $folder, '--', 'bash', '-c', "rm -rf '$folder' && bash build/linux/pack-appimage.sh `"`$@`"", 'pack-appimage',
+        $Version, $Runtime, "artifacts/release/$Version/publish/$Runtime", $folder, $notes, $v.Title, $v.Authors)
+}
+
+# The files of build/linux/appimage that build/linux/pack-appimage.sh puts into LayerPeek.AppDir (T-265) and the sizes of the
+# PNG icons of build/linux/render-icons.sh; Get-LinuxAppDirProblems checks the AppImage against them.
+$script:LinuxAppImage = [pscustomobject]@{
+    Assets       = 'build/linux/appimage'
+    DesktopFiles = @('LayerPeek.desktop', 'LayerPeek.MiniPreview.desktop')
+    IconSizes    = @(16, 24, 32, 48, 64, 128, 256, 512)
+}
+
+function Get-LinuxAppDirProblems {
+    <#
+    .SYNOPSIS
+        Problems of the AppDir inside an AppImage (T-265; empty = fine), given the folder it was extracted to
+        (Expand-LinuxAppImage): the executable, the updater UpdateNix and the manifest sq.version in usr/bin (Velopack's
+        Linux locator), the manifest naming the package, version and channel of this build, no debug symbols, AppRun, the
+        .desktop files exactly as in build/linux/appimage (LayerPeek.desktop also at the root, the only one there) and every
+        icon of the hicolor theme.
+    #>
+    param(
+        [Parameter(Mandatory)] [string] $AppDir,
+        [Parameter(Mandatory)] [string] $Version,
+        [Parameter(Mandatory)] [string] $Runtime,
+        [Parameter(Mandatory)] [string] $RepoRoot
+    )
+    $bin = Join-Path $AppDir 'usr' 'bin'
+    foreach ($name in 'LayerPeek', 'UpdateNix', 'sq.version') {
+        if (-not (Test-Path -LiteralPath (Join-Path $bin $name) -PathType Leaf)) { "The AppImage has no usr/bin/$name." }
+    }
+    foreach ($name in 'AppRun', 'LayerPeek.png', 'LayerPeek.desktop') {
+        if (-not (Test-Path -LiteralPath (Join-Path $AppDir $name))) { "The AppImage has no $name at its root." }
+    }
+    $rootDesktop = @(Get-ChildItem -LiteralPath $AppDir -Filter '*.desktop' -File -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
+    if ($rootDesktop.Count -gt 1) { "The AppImage has $($rootDesktop.Count) .desktop files at its root ($($rootDesktop -join ', ')); AppRun needs exactly one." }
+    $symbols = @(Get-ChildItem -LiteralPath $AppDir -Recurse -File -Force | Where-Object { $_.Name -like '*.pdb' -or $_.Name -like '*.dbg' } | ForEach-Object Name)
+    if ($symbols.Count -gt 0) { "The AppImage holds debug symbols: $($symbols -join ', ')." }
+    $assets = Join-Path $RepoRoot $script:LinuxAppImage.Assets
+    foreach ($name in $script:LinuxAppImage.DesktopFiles) {
+        $expected = [System.IO.File]::ReadAllText((Join-Path $assets $name))
+        $places = @(Join-Path $AppDir 'usr' 'share' 'applications' $name)
+        if ($name -ceq 'LayerPeek.desktop') { $places += Join-Path $AppDir $name }
+        foreach ($place in $places) {
+            if (-not (Test-Path -LiteralPath $place -PathType Leaf)) { "The AppImage has no $([System.IO.Path]::GetRelativePath($AppDir, $place))."; continue }
+            if ([System.IO.File]::ReadAllText($place) -cne $expected) { "$([System.IO.Path]::GetRelativePath($AppDir, $place)) differs from $($script:LinuxAppImage.Assets)/$name." }
+        }
+    }
+    $icons = Join-Path $AppDir 'usr' 'share' 'icons' 'hicolor'
+    foreach ($size in $script:LinuxAppImage.IconSizes) {
+        if (-not (Test-Path -LiteralPath (Join-Path $icons "${size}x$size" 'apps' 'LayerPeek.png') -PathType Leaf)) { "The AppImage has no icon of $size px (usr/share/icons/hicolor/${size}x$size/apps/LayerPeek.png)." }
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $icons 'scalable' 'apps' 'LayerPeek.svg') -PathType Leaf)) { 'The AppImage has no scalable icon (usr/share/icons/hicolor/scalable/apps/LayerPeek.svg).' }
+    $manifest = Join-Path $bin 'sq.version'
+    if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+        [xml] $nuspec = Get-Content -LiteralPath $manifest -Raw
+        $metadata = $nuspec.package.metadata
+        $expected = [ordered]@{ id = $script:Velopack.PackId; version = $Version; channel = $Runtime; mainExe = 'usr/bin/LayerPeek' }
+        foreach ($key in $expected.Keys) {
+            $actual = "$($metadata.$key)"
+            if ($actual -cne $expected[$key]) { "usr/bin/sq.version has $key '$actual', expected '$($expected[$key])'." }
+        }
+    }
+}
+
+# T-265 (user decision 2026-11-29): the AppImage runtime that vpk puts in front of the AppImage statically links libfuse
+# (LGPL-2.1), so every Linux release carries the source of the runtime and of libfuse
+# (appimage-runtime-source-<version>-linux.tar.xz). Pinned to the runtime of the pinned vpk: VpkVersion must be the vpk of
+# .config/dotnet-tools.json, the AppImage must report Commit (--appimage-version) and hold the libfuse version string. A new
+# vpk with another runtime fails the build until these values are checked and updated (docs/velopack.md).
+# The libfuse tarball and its SHA-256 are the ones scripts/common/install-dependencies.sh of the runtime pins; the runtime
+# applies its patches/libfuse/mount.c.diff, which is in the runtime source.
+$script:AppImageRuntime = [pscustomobject]@{
+    VpkVersion     = '1.2.161'
+    Commit         = '3d17002ee2a519a288e28aeb7bc41af5f5adaf4e'
+    LibfuseVersion = '3.15.0'
+    Inputs         = @(
+        [pscustomobject]@{ Kind = 'download'; Name = 'type2-runtime-3d17002ee2a519a288e28aeb7bc41af5f5adaf4e.tar.gz'; Url = 'https://github.com/AppImage/type2-runtime/archive/3d17002ee2a519a288e28aeb7bc41af5f5adaf4e.tar.gz'; Sha256 = '5203c9ddb7742cac607060662c58d22102c1e5cc5c0e8e503d174d49a4cc9be6' },
+        [pscustomobject]@{ Kind = 'download'; Name = 'fuse-3.15.0.tar.xz'; Url = 'https://github.com/libfuse/libfuse/releases/download/fuse-3.15.0/fuse-3.15.0.tar.xz'; Sha256 = '70589cfd5e1cff7ccd6ac91c86c01be340b227285c5e200baa284e401eea2ca0' }
+    )
+}
+
+function Get-AppImageRuntimeSettings {
+    <# .SYNOPSIS The pinned AppImage runtime and the inputs of its source archive (T-265). #>
+    $script:AppImageRuntime
+}
+
+function Get-AppImageRuntimeSourceFileName {
+    <# .SYNOPSIS appimage-runtime-source-<version>-linux.tar.xz (T-265). #>
+    param([Parameter(Mandatory)] [string] $Version)
+    "appimage-runtime-source-$Version-linux.tar.xz"
+}
+
+function Get-AppImageRuntimeProblems {
+    <#
+    .SYNOPSIS
+        Pure (T-265): whether the runtime of an AppImage is the pinned one: the vpk of the tool manifest is the pinned vpk,
+        the runtime reports the pinned commit (the text of --appimage-version) and its bytes hold the pinned libfuse version.
+        Returns problem messages.
+    #>
+    param(
+        [Parameter(Mandatory)] [AllowEmptyString()] [string] $VersionOutput,
+        [Parameter(Mandatory)] [byte[]] $RuntimeBytes,
+        [Parameter(Mandatory)] [AllowEmptyString()] [string] $VpkVersion,
+        $Pins = $script:AppImageRuntime
+    )
+    $update = 'Check the AppImage runtime of the new vpk and update $script:AppImageRuntime in scripts/ReleaseTools/ReleaseTools.psm1, ThirdPartyLicenses.AppImageRuntimeVersion and the licence text (docs/velopack.md).'
+    if ($VpkVersion -cne $Pins.VpkVersion) { "vpk is $VpkVersion, but the AppImage runtime is pinned for vpk $($Pins.VpkVersion). $update" }
+    $short = $Pins.Commit.Substring(0, 7)
+    if ($VersionOutput -notmatch "type2-runtime/commit/$short\b") { "The AppImage runtime reports '$($VersionOutput.Trim())', not the pinned commit $short. $update" }
+    $text = [System.Text.Encoding]::Latin1.GetString($RuntimeBytes)
+    if (-not $text.Contains("`0$($Pins.LibfuseVersion)`0", [StringComparison]::Ordinal)) { "The AppImage runtime holds no libfuse $($Pins.LibfuseVersion). $update" }
+}
+
+function Get-AppImageRuntimeSourceReadme {
+    <# .SYNOPSIS Pure: README.txt of the runtime source archive (T-265). #>
+    param([Parameter(Mandatory)] [string] $AppVersion, $Pins = $script:AppImageRuntime)
+    $runtime = $Pins.Inputs[0]
+    $fuse = $Pins.Inputs[1]
+    @(
+        "Source code of the AppImage runtime of LayerPeek $AppVersion for Linux (linux-x64)",
+        '',
+        'The LayerPeek AppImage starts with the AppImage type 2 runtime of the AppImage project, put in front of it by',
+        "Velopack (vpk $($Pins.VpkVersion)). The runtime is licensed under the MIT licence and statically links libfuse",
+        "$($Pins.LibfuseVersion), which is licensed under the GNU Lesser General Public License version 2.1 (LGPL), and",
+        'squashfuse, zstd, zlib and musl libc under permissive licences. This archive contains the source code of the',
+        'runtime (with its build scripts and the patch it applies to libfuse) and of libfuse, as the LGPL requires. The',
+        'licence texts are in the licences window of LayerPeek and in the sources.',
+        '',
+        'Files',
+        '-----',
+        $runtime.Name,
+        "    AppImage/type2-runtime at commit $($Pins.Commit): $($runtime.Url)",
+        "    SHA-256: $($runtime.Sha256)",
+        '    The runtime is built by its scripts/chroot/chroot_build.sh in an Alpine Linux 3.21 chroot (see its BUILD.md);',
+        '    scripts/common/install-dependencies.sh downloads the libfuse tarball below, applies',
+        '    patches/libfuse/mount.c.diff and builds squashfuse 0.5.2; zstd, zlib and musl come from Alpine packages.',
+        $fuse.Name,
+        "    The official libfuse release, unchanged: $($fuse.Url)",
+        "    SHA-256: $($fuse.Sha256)",
+        'README.txt',
+        '    This file.',
+        '',
+        'LayerPeek itself is licensed under the GPL-3.0-only: https://github.com/pfoltynek/LayerPeek'
+    ) -join "`n"
+}
+
+function New-AppImageRuntimeSourceArchive {
+    <#
+    .SYNOPSIS
+        Packs appimage-runtime-source-<version>-linux.tar.xz (T-265): one top folder with the verified source files of the
+        pinned runtime (Files, in the order of the pins) and README.txt; listed afterwards and must hold exactly these.
+        WorkDirectory (must not exist) is deleted afterwards. Returns Destination.
+    #>
+    param(
+        [Parameter(Mandatory)] [string[]] $Files,
+        [Parameter(Mandatory)] [string] $AppVersion,
+        [Parameter(Mandatory)] [string] $Destination,
+        [Parameter(Mandatory)] [string] $WorkDirectory
+    )
+    if (Test-Path -LiteralPath $Destination) { throw "Archive already exists: $Destination" }
+    if (Test-Path -LiteralPath $WorkDirectory) { throw "Work folder already exists: $WorkDirectory" }
+    $name = [System.IO.Path]::GetFileName($Destination)
+    $top = $name.Substring(0, $name.Length - '.tar.xz'.Length)
+    $folder = Join-Path $WorkDirectory $top
+    $null = New-Item -ItemType Directory -Path $folder
+    try {
+        $entries = [System.Collections.Generic.List[string]]::new()
+        foreach ($file in $Files) {
+            Copy-Item -LiteralPath $file -Destination $folder
+            $entries.Add("$top/$(Split-Path -Leaf $file)")
+        }
+        [System.IO.File]::WriteAllText((Join-Path $folder 'README.txt'), (Get-AppImageRuntimeSourceReadme -AppVersion $AppVersion) + "`n", [System.Text.UTF8Encoding]::new($false))
+        $entries.Add("$top/README.txt")
+        Write-Host "==> Packing $name (xz)" -ForegroundColor Cyan
+        & (Get-TarCommand) -cJf $Destination -C $WorkDirectory $top
+        if ($LASTEXITCODE -ne 0) { throw "tar failed with exit code $LASTEXITCODE." }
+        $listed = @(& (Get-TarCommand) -tJf $Destination | ForEach-Object { "$_".TrimEnd('/') } | Where-Object { $_ -cne $top } | Sort-Object -CaseSensitive)
+        if ((@($listed) -join "`n") -cne (@($entries | Sort-Object -CaseSensitive) -join "`n")) {
+            Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+            throw "$name holds $($listed -join ', ') instead of $($entries -join ', ')."
+        }
+    }
+    finally { Remove-Item -LiteralPath $WorkDirectory -Recurse -Force -ErrorAction SilentlyContinue }
+    $Destination
+}
+
+function Get-AppImageRuntimeSourceInputs {
+    <#
+    .SYNOPSIS
+        The verified source files of the pinned AppImage runtime (Save-FFmpegSourceInput: cached next to the FFmpeg source,
+        downloaded and checked once). Called before the long build of Linux (T-265).
+    #>
+    param([string] $CacheDirectory = (Join-Path (Split-Path -Parent (Get-FFmpegSourceCacheDirectory)) 'appimage-runtime-source'))
+    $null = New-Item -ItemType Directory -Path $CacheDirectory -Force
+    @(foreach ($sourceInput in $script:AppImageRuntime.Inputs) { Save-FFmpegSourceInput -SourceInput $sourceInput -CacheDirectory $CacheDirectory })
+}
+
+function Expand-LinuxAppImage {
+    <#
+    .SYNOPSIS
+        Extracts an AppImage into Destination (must not exist) with its own runtime (--appimage-extract, no FUSE needed) and
+        returns the AppDir folder (squashfs-root).
+    #>
+    param([Parameter(Mandatory)] [string] $AppImagePath, [Parameter(Mandatory)] [string] $Destination)
+    if (Test-Path -LiteralPath $Destination) { throw "Folder already exists: $Destination" }
+    $null = New-Item -ItemType Directory -Path $Destination
+    $full = (Resolve-Path -LiteralPath $AppImagePath).ProviderPath
+    Push-Location -LiteralPath $Destination
+    try { $output = & $full --appimage-extract 2>&1 }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "$AppImagePath --appimage-extract failed with exit code $($LASTEXITCODE): $($output | Select-Object -Last 5)" }
+    Join-Path $Destination 'squashfs-root'
 }
 
 function Get-VelopackPortableFileName {
