@@ -891,6 +891,9 @@
   <data name="LicensesFFmpegBuildScripts" xml:space="preserve">
     <value>Configurazione e script di build (LayerPeek)</value>
   </data>
+  <data name="LicensesFFmpegNoteLinux" xml:space="preserve">
+    <value>FFmpeg è distribuito con licenza GNU LGPL versione 3 o successiva. L'applicazione usa una release di FFmpeg non modificata, compilata come build LGPL dal codice sorgente ufficiale, e la collega dinamicamente: le librerie libavcodec, libavformat, libavutil e libswscale (.so) accanto all'applicazione possono essere sostituite con una build FFmpeg compatibile (stesse versioni delle librerie, ad es. libavcodec.so.63).</value>
+  </data>
   <data name="LicensesFFmpegNoteMacOS" xml:space="preserve">
     <value>FFmpeg è distribuito con licenza GNU LGPL versione 3 o successiva. L'applicazione usa una release di FFmpeg non modificata, compilata come build LGPL dal codice sorgente ufficiale, e la collega dinamicamente: le librerie libavcodec, libavformat, libavutil e libswscale (.dylib) in LayerPeek.app/Contents/MacOS possono essere sostituite con una build FFmpeg compatibile (stesse versioni delle librerie, ad es. libavcodec.63.dylib). L'applicazione va poi firmata di nuovo; basta una firma ad hoc.</value>
   </data>

@@ -13,7 +13,9 @@ namespace LayerPeek.Camera.FFmpeg;
 /// (<c>[DllImport]</c>); build/FFmpeg.targets puts them there. Windows: by the operating system loader under the
 /// binding's names (<c>avformat-63.dll</c>). macOS (T-026): the libraries carry their install names
 /// (<c>libavformat.63.dylib</c>), which a <see cref="NativeLibrary.SetDllImportResolver"/> maps to, loading only from the
-/// application folder (never from Homebrew or other system locations).
+/// application folder (never from Homebrew or other system locations). Linux (T-262): the same with the sonames
+/// (<c>libavformat.so.63</c>); the libraries find each other through their <c>DT_RPATH $ORIGIN</c>, never the FFmpeg of
+/// the distribution.
 /// </summary>
 internal static class FFmpegRuntime
 {
@@ -79,7 +81,7 @@ internal static class FFmpegRuntime
     {
         try
         {
-            if (OperatingSystem.IsMacOS())
+            if (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux())
             {
                 // Once per process (Lazy): a second resolver for the same assembly would throw.
                 NativeLibrary.SetDllImportResolver(typeof(DynamicallyLinkedBindings).Assembly, ResolveFromApplicationFolder);
@@ -129,12 +131,33 @@ internal static class FFmpegRuntime
     }
 
     /// <summary>
+    /// The Linux file name (the soname) of an FFmpeg library named as in the binding (<c>avformat-63</c> becomes
+    /// <c>libavformat.so.63</c>); <see langword="null"/> for any other library name.
+    /// </summary>
+    internal static string? LinuxFileName(string libraryName)
+    {
+        // The macOS name lib<name>.<major>.dylib holds the same two parts.
+        if (MacOSFileName(libraryName) is not { } mac)
+        {
+            return null;
+        }
+
+        int dot = mac.IndexOf('.', StringComparison.Ordinal);
+        return $"{mac[..dot]}.so.{mac[(dot + 1)..^".dylib".Length]}";
+    }
+
+    /// <summary>The file name of an FFmpeg library on this OS (macOS or Linux), see <see cref="MacOSFileName"/>.</summary>
+    private static string? PlatformFileName(string libraryName) =>
+        OperatingSystem.IsMacOS() ? MacOSFileName(libraryName) : LinuxFileName(libraryName);
+
+    /// <summary>
     /// Loads an FFmpeg library only from the application folder. A missing one throws instead of falling back to the
-    /// default search, which on macOS would also try <c>/usr/local/lib</c> (Homebrew).
+    /// default search, which on macOS would also try <c>/usr/local/lib</c> (Homebrew) and on Linux the libraries of the
+    /// distribution (an FFmpeg with another ABI).
     /// </summary>
     private static IntPtr ResolveFromApplicationFolder(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
-        if (MacOSFileName(libraryName) is not { } fileName)
+        if (PlatformFileName(libraryName) is not { } fileName)
         {
             return IntPtr.Zero;
         }

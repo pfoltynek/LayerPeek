@@ -27,7 +27,7 @@ public sealed partial class AboutViewModel : ObservableObject, ILanguageAware
 
     private readonly IUrlLauncher _launcher;
     private readonly string _version;
-    private readonly bool _macOS;
+    private readonly ThirdPartyLicenses.FFmpegBuildPlatform _ffmpegPlatform;
     private readonly SupportActions? _support;
     private readonly TimeProvider _time;
 
@@ -47,15 +47,15 @@ public sealed partial class AboutViewModel : ObservableObject, ILanguageAware
     }
 
     /// <param name="time">Clock of the "Copied" feedback (tests); the system clock by default.</param>
-    /// <param name="macOS">Link the FFmpeg source of the macOS release; <see langword="null"/> = the running platform.</param>
-    internal AboutViewModel(IUrlLauncher launcher, Assembly assembly, SupportActions? support = null, TimeProvider? time = null, bool? macOS = null)
+    /// <param name="ffmpegPlatform">Link the FFmpeg source of this platform's release; <see langword="null"/> = the running platform.</param>
+    internal AboutViewModel(IUrlLauncher launcher, Assembly assembly, SupportActions? support = null, TimeProvider? time = null, ThirdPartyLicenses.FFmpegBuildPlatform? ffmpegPlatform = null)
     {
         ArgumentNullException.ThrowIfNull(launcher);
         ArgumentNullException.ThrowIfNull(assembly);
         _launcher = launcher;
         _support = support;
         _time = time ?? TimeProvider.System;
-        _macOS = macOS ?? OperatingSystem.IsMacOS();
+        _ffmpegPlatform = ffmpegPlatform ?? ThirdPartyLicenses.FFmpeg.CurrentPlatform;
         _version = ProductVersion(assembly);
         Copyright = ProductCopyright(assembly);
         FormatTexts();
@@ -326,5 +326,5 @@ public sealed partial class AboutViewModel : ObservableObject, ILanguageAware
     /// that was never released has no such file.
     /// </summary>
     [RelayCommand]
-    private void OpenFFmpegSource() => _ = _launcher.OpenAsync(ThirdPartyLicenses.FFmpeg.SourceArchiveUri(_version, _macOS));
+    private void OpenFFmpegSource() => _ = _launcher.OpenAsync(ThirdPartyLicenses.FFmpeg.SourceArchiveUri(_version, _ffmpegPlatform));
 }

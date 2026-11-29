@@ -162,13 +162,14 @@ public sealed class AboutViewModelTests
     }
 
     [Theory]
-    [InlineData(false, "windows")]
-    [InlineData(true, "macos")]
-    public void FFmpegSourceLinkOpensTheArchiveOfThisReleaseAndPlatform(bool macOS, string os)
+    [InlineData(LayerPeek.App.Licenses.ThirdPartyLicenses.FFmpegBuildPlatform.Windows, "windows")]
+    [InlineData(LayerPeek.App.Licenses.ThirdPartyLicenses.FFmpegBuildPlatform.MacOS, "macos")]
+    [InlineData(LayerPeek.App.Licenses.ThirdPartyLicenses.FFmpegBuildPlatform.Linux, "linux")]
+    internal void FFmpegSourceLinkOpensTheArchiveOfThisReleaseAndPlatform(LayerPeek.App.Licenses.ThirdPartyLicenses.FFmpegBuildPlatform platform, string os)
     {
         // T-199: the source attached to the GitHub release of this version by scripts/release-build.ps1.
         string version = AboutViewModel.ProductVersion(AppAssembly);
-        AboutViewModel viewModel = new(_launcher, AppAssembly, macOS: macOS);
+        AboutViewModel viewModel = new(_launcher, AppAssembly, ffmpegPlatform: platform);
 
         viewModel.OpenFFmpegSourceCommand.Execute(null);
 

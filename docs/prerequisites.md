@@ -48,18 +48,18 @@ volí sami (GitHub nabízí vlastní adresu noreply v *Settings → Emails*).
 
 ## Nativní knihovny FFmpeg (kamera)
 
-Projekt `LayerPeek.Camera.FFmpeg` potřebuje nativní knihovny FFmpeg 9.0.2 (LGPL verze 3 nebo novější, sdílené knihovny). Knihovny nejsou v repozitáři. Obstará je build (`build/FFmpeg.targets`): na obou platformách stáhne stejný oficiální zdrojový tarball `ffmpeg-9.0.2.tar.xz` z ffmpeg.org (~12 MB), ověří ho podle připnutého SHA256 a přeloží ho skriptem buildu platformy jen s tím, co aplikace používá (žádné externí knihovny). Windows od T-202 (do té doby hotový build BtbN se ~50 přibalenými knihovnami), macOS od T-026.
+Projekt `LayerPeek.Camera.FFmpeg` potřebuje nativní knihovny FFmpeg 9.0.2 (LGPL verze 3 nebo novější, sdílené knihovny). Knihovny nejsou v repozitáři. Obstará je build (`build/FFmpeg.targets`): na všech platformách stáhne stejný oficiální zdrojový tarball `ffmpeg-9.0.2.tar.xz` z ffmpeg.org (~12 MB), ověří ho podle připnutého SHA256 a přeloží ho skriptem buildu platformy jen s tím, co aplikace používá (žádné externí knihovny). Windows od T-202 (do té doby hotový build BtbN se ~50 přibalenými knihovnami), macOS od T-026, Linux od T-262 (vždy vlastní build, nikdy FFmpeg distribuce – vazby `FFmpeg.AutoGen` jsou vázané na ABI FFmpeg 9).
 
-| | Windows (`win-x64`, T-202) | Windows ARM64 (`win-arm64`, T-225) | macOS (`osx-arm64`, T-026) |
-|---|---|---|---|
-| Skript buildu | `build/windows/build-ffmpeg.sh` (MSYS2 + MinGW-w64) | týž skript, křížově na x64 s llvm-mingw ze shellu MSYS2 | `build/macos/build-ffmpeg.sh` (Xcode Command Line Tools) |
-| Kdy | každý build bez RID na x64 a `-r win-x64` | jen `-r win-arm64` (publish, `release-build.ps1`) | každý build na Macu s Apple Silicon |
-| Knihovny | `avformat-63.dll`, `avcodec-63.dll`, `avutil-61.dll`, `swscale-10.dll` (celkem 6,4 MB) | stejné názvy, ARM64 (celkem 4,4 MB) | `libavformat.63.dylib`, `libavcodec.63.dylib`, `libavutil.61.dylib`, `libswscale.10.dylib` |
-| Hardwarové dekódování | D3D11VA (`--enable-d3d11va`, hwaccel `h264_d3d11va` a `h264_d3d11va2`) | D3D11VA (stejně; běh ověří T-227) | VideoToolbox (`h264_videotoolbox`, T-203) |
-| Cache | `%LOCALAPPDATA%\LayerPeek.Build\ffmpeg\win-x64-<klíč>\` | `…\ffmpeg\win-arm64-<klíč>\` + `…\ffmpeg\llvm-mingw-<verze>-ucrt-x86_64\` | `~/Library/Caches/LayerPeek.Build/ffmpeg/osx-arm64-<klíč>/` |
-| První build | stáhne tarball a přeloží ho (na 16 vláknech asi 3,5 min) | stáhne llvm-mingw (~190 MB) a tarball, přeloží (první publish celkem 4 min 36 s) | stáhne tarball a přeloží ho (na Apple Silicon asi 30–60 s) |
+| | Windows (`win-x64`, T-202) | Windows ARM64 (`win-arm64`, T-225) | macOS (`osx-arm64`, T-026) | Linux (`linux-x64`, T-262) |
+|---|---|---|---|---|
+| Skript buildu | `build/windows/build-ffmpeg.sh` (MSYS2 + MinGW-w64) | týž skript, křížově na x64 s llvm-mingw ze shellu MSYS2 | `build/macos/build-ffmpeg.sh` (Xcode Command Line Tools) | `build/linux/build-ffmpeg.sh` (clang, make, nasm systému) |
+| Kdy | každý build bez RID na x64 a `-r win-x64` | jen `-r win-arm64` (publish, `release-build.ps1`) | každý build na Macu s Apple Silicon | každý build na Linuxu x64 bez RID a `-r linux-x64` |
+| Knihovny | `avformat-63.dll`, `avcodec-63.dll`, `avutil-61.dll`, `swscale-10.dll` (celkem 6,4 MB) | stejné názvy, ARM64 (celkem 4,4 MB) | `libavformat.63.dylib`, `libavcodec.63.dylib`, `libavutil.61.dylib`, `libswscale.10.dylib` | `libavformat.so.63`, `libavcodec.so.63`, `libavutil.so.61`, `libswscale.so.10` (soname, `DT_RPATH $ORIGIN`, celkem 5,8 MB) |
+| Hardwarové dekódování | D3D11VA (`--enable-d3d11va`, hwaccel `h264_d3d11va` a `h264_d3d11va2`) | D3D11VA (stejně; běh ověří T-227) | VideoToolbox (`h264_videotoolbox`, T-203) | zatím žádné (VA-API řeší T-263) |
+| Cache | `%LOCALAPPDATA%\LayerPeek.Build\ffmpeg\win-x64-<klíč>\` | `…\ffmpeg\win-arm64-<klíč>\` + `…\ffmpeg\llvm-mingw-<verze>-ucrt-x86_64\` | `~/Library/Caches/LayerPeek.Build/ffmpeg/osx-arm64-<klíč>/` | `$XDG_CACHE_HOME/LayerPeek.Build/ffmpeg/linux-x64-<klíč>/` (výchozí `~/.cache/…`) |
+| První build | stáhne tarball a přeloží ho (na 16 vláknech asi 3,5 min) | stáhne llvm-mingw (~190 MB) a tarball, přeloží (první publish celkem 4 min 36 s) | stáhne tarball a přeloží ho (na Apple Silicon asi 30–60 s) | stáhne tarball a přeloží ho (na 16 vláknech asi 30 s) |
 
-Klíč cache = SHA256 ze SHA256 tarballu a obsahu skriptu buildu (u `win-arm64` i SHA256 zipu llvm-mingw), takže změna příznaků, verze nebo toolchainu sestaví novou cache. Staré složky cache (i `<sha256>` z doby BtbN) build nemaže, smazat je jde ručně.
+Klíč cache = SHA256 ze SHA256 tarballu a obsahu skriptu buildu (u `win-arm64` i SHA256 zipu llvm-mingw, na Linuxu i obsahu `/etc/os-release`), takže změna příznaků, verze, toolchainu nebo distribuce sestaví novou cache. Na Linuxu tak knihovny hostitele (novější glibc) a knihovny buildovacího kontejneru Ubuntu 24.04 (glibc 2.39, má navíc vlastní svazek s cache) nikdy nesdílejí složku; knihovny pro vydání a CI vznikají jen v kontejneru (T-264, T-267). Staré složky cache (i `<sha256>` z doby BtbN) build nemaže, smazat je jde ručně.
 
 Společné:
 
@@ -68,7 +68,7 @@ Společné:
 - **Vydání (T-199)** přikládá zdroj FFmpeg (`ffmpeg-source-<verze>-<os>.tar.xz`, `docs/release.md`, „Zdrojový kód FFmpeg“): na obou OS stejný tarball beze změny, skript buildu dané platformy a `README.txt`. `scripts/release-build.ps1` bere tarball z vlastní cache vedle této (`~/Library/Caches/LayerPeek.Build/ffmpeg-source/`, `%LOCALAPPDATA%\LayerPeek.Build\ffmpeg-source\`; potřebuje `tar` se zápisem xz). Stahuje jen při prvním vydání dané verze FFmpeg a nic v cache nemaže.
 - Knihovny a `FFmpeg-LICENSE.txt` se kopírují do výstupu i do publish složky projektů, které na FFmpeg projekt odkazují. V `LayerPeek.app` jsou knihovny v `Contents/MacOS` (vedle exe, jako ostatní nativní knihovny) a licence v `Contents/Resources`.
 - IDE (design-time build) nic nestahuje ani nepřekládá. Jiné RID (např. `osx-x64`, `win-x86`) a Intel Mac krok přeskočí. Na hostiteli **Windows ARM64 bez RID** build FFmpeg vypne a vypíše zprávu (ne varování) `no FFmpeg camera libraries. On a Windows ARM64 machine a build without a runtime identifier is not supported …` (rozhodnutí uživatele 2026-11-12); pro ARM64 aplikaci `-r win-arm64`.
-- Sada funkcí je na obou platformách stejná (test `ThirdPartyLicensesTests.FFmpegBuildsOfBothPlatformsHaveTheSameFeatures`), liší se jen řádky platformy (architektura, toolchain, vlákna, hardwarový dekodér). `configure` přidá automaticky závislosti vybraných komponent (demuxery `asf`, `mov`, `mpegts`, `rm` a protokoly `rtp`, `udp`, `http` kvůli RTSP; muxer `mov`, parser `ac3` a bitstream filtry `aac_adtstoasc`, `vp9_superframe` kvůli muxeru `mp4`). Demuxer `mov` čte i vlastní nahrávky MP4 a timelapse (T-165). Aplikace ostatní nepovolí (`protocol_whitelist`, `format_whitelist`, `codec_whitelist`, T-014). Muxer `mp4` (T-147) slouží nahrávání kamery (T-144): pakety H.264 z RTSP se jen přebalí do fragmentovaného MP4, žádný enkodér se nepřidává. Převod Annex B na délkově prefixované NAL jednotky a SPS/PPS na `avcC` dělá muxer sám, bitstream filtry `h264_mp4toannexb` ani `extract_extradata` potřeba nejsou. Bez `--enable-gpl` a `--enable-nonfree`, licence podle `configure`: „LGPL version 3 or later“ (skript to v `configure.log` kontroluje).
+- Sada funkcí je na všech platformách stejná (test `ThirdPartyLicensesTests.FFmpegBuildsOfAllPlatformsHaveTheSameFeatures`), liší se jen řádky platformy (architektura, toolchain, vlákna, hardwarový dekodér). `configure` přidá automaticky závislosti vybraných komponent (demuxery `asf`, `mov`, `mpegts`, `rm` a protokoly `rtp`, `udp`, `http` kvůli RTSP; muxer `mov`, parser `ac3` a bitstream filtry `aac_adtstoasc`, `vp9_superframe` kvůli muxeru `mp4`). Demuxer `mov` čte i vlastní nahrávky MP4 a timelapse (T-165). Aplikace ostatní nepovolí (`protocol_whitelist`, `format_whitelist`, `codec_whitelist`, T-014). Muxer `mp4` (T-147) slouží nahrávání kamery (T-144): pakety H.264 z RTSP se jen přebalí do fragmentovaného MP4, žádný enkodér se nepřidává. Převod Annex B na délkově prefixované NAL jednotky a SPS/PPS na `avcC` dělá muxer sám, bitstream filtry `h264_mp4toannexb` ani `extract_extradata` potřeba nejsou. Bez `--enable-gpl` a `--enable-nonfree`, licence podle `configure`: „LGPL version 3 or later“ (skript to v `configure.log` kontroluje).
 - **Když build selže:** logy `configure.log` a `make.log` zůstanou ve složce `tmp-…` v cache (smaže je build po dvou hodinách). Když tarball z ffmpeg.org zmizí, změň v `build/FFmpeg.targets` `LayerPeekFFmpegSourceUrl`, `LayerPeekFFmpegSourceSha256` a `LayerPeekFFmpegSourceFolder` na jiný oficiální tarball 9.0.x (stejné verze knihoven). Postup je v „Nová verze FFmpeg“ níže.
 - **Ověření tarballu je automatické:** každý první build ověří připnutý SHA256 a při neshodě skončí chybou. Uživatel ani vývojář nic ručně neověřuje. FFmpeg nezveřejňuje SHA256, jen podpisy GPG (`.asc`). Proto se připnutý hash při změně verze ověřuje skriptem `build/update-ffmpeg.ps1` proti nezávislému zdroji (vzorec Homebrew) a podpisem GPG, když je `gpg` k dispozici. Hash 9.0.2 (`8c38502…e002e`) souhlasí se vzorcem Homebrew (ověřeno 2026-10-29), podpis GPG ověřený nebyl (`gpg` na stroji není).
 
@@ -163,8 +163,8 @@ Obě platformy překládají stejný tarball (stejné verze knihoven `avformat-6
    Před stahováním skript zkontroluje verzi a to, že obě platformy v `build/FFmpeg.targets` mají stejné knihovny se stejnými hlavními verzemi (`avformat-63.dll` ↔ `libavformat.63.dylib` …, od T-202 jedna k jedné). Pak stáhne `https://ffmpeg.org/releases/ffmpeg-<verze>.tar.xz` do dočasné složky, spočítá SHA256 a porovná ho se vzorcem Homebrew (`https://formulae.brew.sh/api/formula/ffmpeg.json`, `urls.stable.checksum`, Homebrew potřeba není). Vzorec musí mít přesně stejnou URL tarballu: když je Homebrew na jiné verzi, skript skončí chybou a přepínač, který by to obešel, není (rozhodnuto 2026-10-29; zkusit znovu, až Homebrew verzi převezme). Když je na `PATH` `gpg`, ověří i podpis `<tarball>.asc` klíčem FFmpeg (`https://ffmpeg.org/ffmpeg-devel.asc`, otisk `FCF986EA15E6E293A5644F10B4322F04D67658D8` je ve skriptu) v dočasné domovské složce GnuPG, takže se osobní klíčenka nemění. Bez `gpg` vypíše `GPG signature: SKIPPED`. Hodnoty: `LayerPeekFFmpegSourceUrl`, `LayerPeekFFmpegSourceSha256`, `LayerPeekFFmpegSourceFolder` a `SourceTarballUri` (`ThirdPartyLicenses.cs`).
 
    Při jakékoli neshodě skončí kódem 1 a nezapíše nic. `-Update` zapíše hodnoty do `build/FFmpeg.targets` a `src/LayerPeek.App/Licenses/ThirdPartyLicenses.cs`. Bez `-Update` je jen vypíše; když se shodují s připnutými, řekne to. Dočasná složka se vždy smaže. Zdroj pro vydání (T-199) nic dalšího nepotřebuje: je to tentýž tarball.
-2. U nové větve FFmpeg upravit kontrolu verze `^9\.0\.` v `build/macos/build-ffmpeg.sh` a `build/windows/build-ffmpeg.sh`; u každé nové verze verzi, kterou hlídá `ThirdPartyLicensesTests` (`ffmpeg-9.0.2.`).
-3. Na obou platformách `dotnet build` (nová cache, klíč obsahuje SHA256) a `dotnet test`: testy FFmpeg ověří verze knihoven, licenci LGPL 3 a importy DLL, testy okna licencí shodu odkazů s `build/FFmpeg.targets`.
+2. U nové větve FFmpeg upravit kontrolu verze `^9\.0\.` v `build/macos/build-ffmpeg.sh`, `build/windows/build-ffmpeg.sh` a `build/linux/build-ffmpeg.sh` (na Linuxu i názvy knihoven `libavformat.so.63` … v `build/FFmpeg.targets` a ve skriptu); u každé nové verze verzi, kterou hlídá `ThirdPartyLicensesTests` (`ffmpeg-9.0.2.`).
+3. Na všech platformách `dotnet build` (nová cache, klíč obsahuje SHA256) a `dotnet test`: testy FFmpeg ověří verze knihoven, licenci LGPL 3 a importy DLL, testy okna licencí shodu odkazů s `build/FFmpeg.targets`.
 4. Aktualizovat verze v dokumentaci (tento soubor, `docs/architecture.md`) a `CHANGELOG.md`.
 
 Testy skriptu (`build/update-ffmpeg.Tests.ps1`, Pester, běží v `dotnet test`) používají náhradní stahování, vzorec Homebrew a `gpg`, síť nepotřebují.
@@ -301,6 +301,7 @@ rozpadu, T-265). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a posledn
 | knihovny běhu .NET | `libicu`, `zlib`, `libssl` – na desktopové instalaci bývají; jinak viz tabulka balíčků níže |
 | knihovny Avalonie | `fontconfig` (SkiaSharp, i pro UI testy), pro běh aplikace X11 (`libx11`, `libice`, `libsm`) a Wayland (`libwayland-client`, `libxkbcommon`); D-Bus sezení (`libdbus`) pro ikonu v oznamovací oblasti (T-256), klíčenku (T-258) a notifikace (T-259) |
 | **Podman** (doporučeno) nebo Docker | pro sdílený buildovací kontejner Ubuntu 24.04 (`build/linux/Containerfile`, `build/linux/container.sh`), ve kterém se sestavují binárky pro vydání (glibc 2.39), UI snímky (T-255), FFmpeg (T-262) a AOT publish (T-264). Pro běžný `dotnet build` / `dotnet test` na hostiteli není potřeba. Podman běží bez root práv; Docker potřebuje uživatele ve skupině `docker` |
+| **nástroje pro build FFmpeg** (T-262) | `clang`, `make`, `nasm`, `tar`, `xz`, `cmp` (diffutils) a `readelf` (binutils): první `dotnet build` z nich přeloží knihovny kamery (asi 30 s, jednou; oddíl „FFmpeg“ výše). Bez nich build skončí chybou s návodem; `-p:LayerPeekFFmpegEnabled=false` sestaví bez kamery. V kontejneru už jsou |
 | *(volitelně)* Native AOT publish | `clang`, `lld` a `zlib` (dev) – řeší T-264, v kontejneru už jsou |
 | *(volitelně)* `dbus-daemon` | soukromá sběrnice pro integrační testy D-Bus (T-261: falešný systemd-logind; systémové sběrnice se netknou); bez něj se ty testy přeskočí. Ubuntu/Debian balíček `dbus-daemon`, Arch `dbus`; v kontejneru už je |
 
@@ -308,9 +309,9 @@ Balíčky (ověřené názvy pro Ubuntu 24.04; Debian a Arch podle stejných kni
 
 | Distribuce | Příkaz |
 |---|---|
-| Ubuntu / Kubuntu 24.04+ | `sudo apt install curl git libicu74 zlib1g libfontconfig1 libx11-6 libice6 libsm6 libwayland-client0 libxkbcommon0 libdbus-1-3 podman` |
+| Ubuntu / Kubuntu 24.04+ | `sudo apt install curl git libicu74 zlib1g libfontconfig1 libx11-6 libice6 libsm6 libwayland-client0 libxkbcommon0 libdbus-1-3 clang make nasm diffutils xz-utils binutils podman` |
 | Debian stable | jako Ubuntu, jen ICU má jinou verzi v názvu (`apt search '^libicu[0-9]+$'`, např. `libicu76`) |
-| Arch / CachyOS | `sudo pacman -S --needed curl git icu zlib fontconfig libx11 libice libsm wayland libxkbcommon dbus podman` |
+| Arch / CachyOS | `sudo pacman -S --needed curl git icu zlib fontconfig libx11 libice libsm wayland libxkbcommon dbus clang make nasm diffutils xz binutils podman` |
 
 Na desktopové instalaci s GNOME nebo KDE Plasma je většina z toho už nainstalovaná; doinstalovat bývá potřeba jen
 .NET SDK a Podman.
@@ -318,14 +319,13 @@ Na desktopové instalaci s GNOME nebo KDE Plasma je většina z toho už nainsta
 **Build a testy:**
 
 ```bash
-dotnet build                                   # kamera je na Linuxu zatím vypnutá sama (T-262)
+dotnet build                                   # první build přeloží FFmpeg pro kameru (T-262, asi 30 s)
 dotnet test
 dotnet run --project src/LayerPeek.App         # proti simulátoru: dotnet run --project tools/PrusaSimulator
 ```
 
-`build/FFmpeg.targets` zatím nemá větev pro Linux, takže `LayerPeekFFmpegEnabled` je na Linuxu vždy `false` (kamera
-vypnutá, testy FFmpeg se přeskočí) i bez `-p:LayerPeekFFmpegEnabled=false`. Testy UI snímků selžou, dokud nevznikne
-sada `tests/LayerPeek.App.UiTests/Snapshots/linux/` (T-255).
+Knihovny FFmpeg z hostitele jsou jen pro vývoj (`Needs glibc:` v `FFmpeg-BUILD.txt` vedle aplikace ukazuje, jakou glibc
+potřebují); pro vydání a CI se překládají v buildovacím kontejneru (glibc 2.39, T-262).
 
 **Buildovací kontejner** (Ubuntu 24.04, glibc 2.39 = nejstarší podporovaný Linux; glibc je kompatibilní jen dopředu, proto
 se binárky pro vydání sestavují v něm, ne na hostiteli s novější glibc):

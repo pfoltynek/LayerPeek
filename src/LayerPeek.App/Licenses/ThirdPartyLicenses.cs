@@ -277,9 +277,23 @@ internal static class ThirdPartyLicenses
         return reader.ReadToEnd();
     }
 
+    /// <summary>The platforms with an FFmpeg build of their own (its script, note and source archive).</summary>
+    internal enum FFmpegBuildPlatform
+    {
+        Windows,
+        MacOS,
+        Linux,
+    }
+
     /// <summary>FFmpeg (LGPL, dynamically linked native libraries next to the application).</summary>
     internal static class FFmpeg
     {
+        /// <summary>The FFmpeg build of the running platform.</summary>
+        public static FFmpegBuildPlatform CurrentPlatform =>
+            OperatingSystem.IsMacOS() ? FFmpegBuildPlatform.MacOS
+            : OperatingSystem.IsLinux() ? FFmpegBuildPlatform.Linux
+            : FFmpegBuildPlatform.Windows;
+
         public const string License = "LGPL-3.0-or-later";
 
         /// <summary>Licence text shipped next to the FFmpeg DLLs by <c>build/FFmpeg.targets</c>.</summary>
@@ -288,13 +302,21 @@ internal static class ThirdPartyLicenses
         public static Uri SourceUri { get; } = new("https://ffmpeg.org/download.html");
 
         /// <summary>
-        /// The official source tarball the libraries of both platforms are built from (macOS since T-026, Windows since
-        /// T-202); must equal <c>LayerPeekFFmpegSourceUrl</c> in <c>build/FFmpeg.targets</c> (checked by a test).
+        /// The official source tarball the libraries of all platforms are built from (macOS since T-026, Windows since
+        /// T-202, Linux since T-262); must equal <c>LayerPeekFFmpegSourceUrl</c> in <c>build/FFmpeg.targets</c> (checked by a test).
         /// </summary>
         public static Uri SourceTarballUri { get; } = new("https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz");
 
         /// <summary>Path of the build script of a platform in the repository.</summary>
-        internal static string BuildScriptPath(bool macOS) => macOS ? "build/macos/build-ffmpeg.sh" : "build/windows/build-ffmpeg.sh";
+        internal static string BuildScriptPath(FFmpegBuildPlatform platform) => $"build/{OsFolder(platform)}/build-ffmpeg.sh";
+
+        /// <summary>The folder of a platform under <c>build/</c>, also the OS part of the source archive name.</summary>
+        internal static string OsFolder(FFmpegBuildPlatform platform) => platform switch
+        {
+            FFmpegBuildPlatform.MacOS => "macos",
+            FFmpegBuildPlatform.Linux => "linux",
+            _ => "windows",
+        };
 
         /// <summary>
         /// macOS: the build script with the exact configure line (part of the corresponding source), at the release tag of
@@ -302,22 +324,34 @@ internal static class ThirdPartyLicenses
         /// shipped libraries were really built with).
         /// </summary>
         public static Uri MacOSBuildScriptsUri { get; } =
-            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), macOS: true);
+            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.MacOS);
 
         /// <summary>Windows (T-202): the build script, like <see cref="MacOSBuildScriptsUri"/>.</summary>
         public static Uri WindowsBuildScriptsUri { get; } =
-            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), macOS: false);
+            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.Windows);
+
+        /// <summary>Linux (T-262): the build script, like <see cref="MacOSBuildScriptsUri"/>.</summary>
+        public static Uri LinuxBuildScriptsUri { get; } =
+            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.Linux);
+
+        /// <summary>The build script link of <paramref name="platform"/>.</summary>
+        public static Uri BuildScriptsUri(FFmpegBuildPlatform platform) => platform switch
+        {
+            FFmpegBuildPlatform.MacOS => MacOSBuildScriptsUri,
+            FFmpegBuildPlatform.Linux => LinuxBuildScriptsUri,
+            _ => WindowsBuildScriptsUri,
+        };
 
         /// <summary>
         /// The build script of a platform at the release tag <c>v&lt;version&gt;</c> (the tag format of
         /// <c>scripts/release.ps1</c>, <c>ConvertTo-ReleaseTag</c>); <paramref name="productVersion"/> as returned by
         /// <see cref="Windows.AboutViewModel.ProductVersion"/> ("1.2.0", without the source revision).
         /// </summary>
-        internal static Uri BuildScriptUri(string productVersion, bool macOS)
+        internal static Uri BuildScriptUri(string productVersion, FFmpegBuildPlatform platform)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(productVersion);
             string repository = Windows.AboutViewModel.RepositoryUri.AbsoluteUri.TrimEnd('/');
-            return new Uri($"{repository}/blob/v{Uri.EscapeDataString(productVersion)}/{BuildScriptPath(macOS)}");
+            return new Uri($"{repository}/blob/v{Uri.EscapeDataString(productVersion)}/{BuildScriptPath(platform)}");
         }
 
         /// <summary>
@@ -325,19 +359,19 @@ internal static class ThirdPartyLicenses
         /// libraries of the platform with how they were built); the name is that of <c>Get-FFmpegSourceFileName</c> in
         /// <c>scripts/ReleaseTools/ReleaseTools.psm1</c> (checked by a test).
         /// </summary>
-        internal static string SourceArchiveFileName(string productVersion, bool macOS)
+        internal static string SourceArchiveFileName(string productVersion, FFmpegBuildPlatform platform)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(productVersion);
-            return $"ffmpeg-source-{productVersion}-{(macOS ? "macos" : "windows")}.tar.xz";
+            return $"ffmpeg-source-{productVersion}-{OsFolder(platform)}.tar.xz";
         }
 
         /// <summary>
         /// Download address of <see cref="SourceArchiveFileName"/> in the GitHub release <c>v&lt;version&gt;</c> (the tag
         /// format of <c>scripts/release.ps1</c>, like <see cref="BuildScriptUri"/>).
         /// </summary>
-        internal static Uri SourceArchiveUri(string productVersion, bool macOS)
+        internal static Uri SourceArchiveUri(string productVersion, FFmpegBuildPlatform platform)
         {
-            string name = SourceArchiveFileName(productVersion, macOS);
+            string name = SourceArchiveFileName(productVersion, platform);
             string repository = Windows.AboutViewModel.RepositoryUri.AbsoluteUri.TrimEnd('/');
             return new Uri($"{repository}/releases/download/v{Uri.EscapeDataString(productVersion)}/{Uri.EscapeDataString(name)}");
         }
