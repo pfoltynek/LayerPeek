@@ -286,9 +286,11 @@ internal static partial class AppServices
         services.AddSingleton(static _ => new RemovedCameraCredentials());
         // T-151: the camera window of a switched-off printer closes and opens again once it is back (T-150 state machine);
         // the resume after sleep starts its delays again. The app attaches the camera windows once the UI runs.
-        services.AddSingleton(static _ => CreateSystemResumeEvents());
+        // T-261 (Linux): one systemd-logind client for both the resume and the screen lock.
+        services.AddSingleton(static sp => new LogindMonitor(sp.GetRequiredService<ILogger<LogindMonitor>>()));
+        services.AddSingleton(static sp => CreateSystemResumeEvents(sp));
         // T-186: camera windows pause while the session is locked or the display is off.
-        services.AddSingleton(displayActivity ?? (static _ => CreateDisplayActivity()));
+        services.AddSingleton(displayActivity ?? (static sp => CreateDisplayActivity(sp)));
         services.AddSingleton(sp => new CameraWindowAutoVisibilityObserver(
             sp.GetRequiredService<IPrinterMonitor>(),
             sp.GetRequiredService<ICameraWindowStateStore>(),
@@ -1004,16 +1006,18 @@ internal static partial class AppServices
             sp.GetRequiredService<ILogger<CameraMonitorPathUpdater>>()));
     }
 
-    /// <summary>Whether the screen can be seen on this OS (T-186, macOS T-187); always elsewhere.</summary>
-    private static IDisplayActivityService CreateDisplayActivity() =>
+    /// <summary>Whether the screen can be seen on this OS (T-186, macOS T-187, Linux T-261: session lock only); always elsewhere.</summary>
+    private static IDisplayActivityService CreateDisplayActivity(IServiceProvider services) =>
         OperatingSystem.IsWindows() ? new WindowsDisplayActivityService()
         : OperatingSystem.IsMacOS() ? new MacDisplayActivityService()
+        : OperatingSystem.IsLinux() ? services.GetRequiredService<LogindMonitor>()
         : AlwaysVisibleDisplayActivity.Instance;
 
-    /// <summary>The resume after sleep of this OS (T-151); none elsewhere.</summary>
-    private static ISystemResumeEvents CreateSystemResumeEvents() =>
+    /// <summary>The resume after sleep of this OS (T-151, Linux T-261); none elsewhere.</summary>
+    private static ISystemResumeEvents CreateSystemResumeEvents(IServiceProvider services) =>
         OperatingSystem.IsWindows() ? new WindowsSystemResumeEvents()
         : OperatingSystem.IsMacOS() ? new MacSystemResumeEvents()
+        : OperatingSystem.IsLinux() ? services.GetRequiredService<LogindMonitor>()
         : NoSystemResumeEvents.Instance;
 
     /// <summary>
@@ -1093,6 +1097,11 @@ internal static partial class AppServices
         {
             // Lazily with the first camera window too (T-187): observers on the main queue, the current state read at once.
             mac.Start();
+        }
+        else if (displayActivity is LogindMonitor logind)
+        {
+            // Linux (T-261): the same connection as the resume events, started by whichever comes first.
+            logind.Start();
         }
 
         return printer is not null
