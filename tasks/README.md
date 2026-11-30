@@ -77,8 +77,16 @@ Kritérium linuxového nebo sdíleného úkolu, které potřebuje už jen ručn�
 desktopové prostředí, Wayland/X11, skutečná tiskárna, AppImage a aktualizace), se přesouvá do jediného sběrného úkolu
 **T-270 „Linux – ruční ověření“** stejným způsobem jako do T-125 („→ přesunuto do T-270“); zvláštní úkol pro instalátor
 se nezakládá. V T-270 je kanonická ověřovací matice podporovaných distribucí a prostředí (Ubuntu/Kubuntu LTS 24.04 a 26.04
-a nejnovější ne-LTS, Debian stable, Arch/CachyOS; GNOME i KDE Plasma 5.27+ / 6). Automatické kontroly přinese `tools/linux-verify.ps1`
-(T-271). Přesunout nejde nedokončená práce ani kritérium blokované otevřenou otázkou.
+a nejnovější ne-LTS, Debian stable, Arch/CachyOS; GNOME i KDE Plasma 5.27+ / 6). Automatické kontroly přináší `tools/linux-verify.ps1`
+(T-271, postup v `docs/linux-manual-testing.md`). Přesunout nejde nedokončená práce ani kritérium blokované otevřenou otázkou.
+
+- **Pravidlo odškrtávání kontrol `linux.X` (T-271, obdoba `mac.X`):** bod T-270, u kterého je uvedená kontrola
+  `tools/linux-verify.ps1` (`linux.X`), se pro řádek matice odškrtne, když je kontrola `PASS` (u kontrol typu Manual
+  `MANUAL`) ve zprávě `pwsh tools/linux-verify.ps1` na commitu, který obsahuje ověřovaný kód; řádek matice
+  (M1–M5 × GNOME/KDE × Wayland/X11) bere bod z řádku „Matrix row (T-270)“ téže zprávy. Bod, který platí pro několik
+  řádků matice, se odškrtne, až jsou `PASS` / `MANUAL` všechny jeho řádky. Do `## Poznámky k implementaci` T-270 se
+  zapíše složka běhu (`artifacts/verify/<čas>/`), commit, řádek matice a výňatek řádku zprávy. `SKIP` ani `FAIL` bod
+  neodškrtnou; `FAIL` = nový úkol.
 
 ## Větve (Gitflow)
 
@@ -392,5 +400,5 @@ ruční ověření T-270 a skript T-271.
 | T-268 | Linux – E2E testy a vývojářské skripty (pwsh, Pester, Playwright) (hotovo) | linux | qa-reviewer | P3 | T-253 |
 | T-269 | Linux – uživatelská dokumentace (README, příručky ve všech jazycích, CHANGELOG, snímky) (hotovo) | linux | ui-dev | P2 | T-254, T-256, T-258, T-259, T-260, T-262, T-265, T-266 |
 | T-270 | Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání) | linux | qa-reviewer | P2 | T-253 |
-| T-271 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) | linux | qa-reviewer | P2 | T-270, T-265, T-266 |
+| T-271 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) (hotovo) | linux | qa-reviewer | P2 | T-270, T-265, T-266 |
 | T-275 | Linux – nahlásit upstream chyby StatusNotifierItem v Avalonii 12.1.6 (proměnlivé Id, premultiplikovaná ikona) | linux | ui-dev | P3 | T-256 |
