@@ -796,6 +796,9 @@ Aplikaci spouštět z Finderu (`/Applications/LayerPeek.app`), ne z Terminálu.
 - [ ] **T-019** (krit. „Výsledek pokusu Velopack na macOS … zapsaný v `docs/velopack.md`, bod 10“): výsledky tří
       předchozích bodů zapsané v `docs/velopack.md`, bod 10 (odstavec „Stále neověřeno“ aktualizovaný), doporučení
       platí, nebo je upravené.
+- [ ] **T-276** (krit. „Pester testy s falešným poskytovatelem procházejí na Linuxu, Windows i macOS“, část macOS):
+  `pwsh -NoProfile -Command "Invoke-Pester tools/test-vms/test-vms.Tests.ps1"` (nebo `dotnet test
+  tests/LayerPeek.Scripts.Tests`) projde; žádný hypervisor není potřeba.
 
 ### 4. Závěr
 - [ ] Výsledky zapsané v poznámkách (verze macOS, datum, zpráva skriptu); každá chyba má nový úkol; výsledky rozhodovacích

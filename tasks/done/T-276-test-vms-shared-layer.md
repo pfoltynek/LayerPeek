@@ -1,7 +1,7 @@
 ---
 id: T-276
 title: Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test)
-status: todo
+status: done
 owner: qa-reviewer
 priority: P3
 platform: all
@@ -38,14 +38,29 @@ sdílený popis matice T-270, skripty v hostu a orchestrace na hostiteli, nezáv
 - Odkaz z `docs/prerequisites.md` a `docs/linux-manual-testing.md` (postup s VM).
 
 ## Akceptační kritéria
-- [ ] `matrix.json`, skripty v hostu a `test-vms.ps1` podle návrhu v `docs/test-vms.md`
-- [ ] Pester testy s falešným poskytovatelem procházejí na Linuxu, Windows i macOS (CI)
-- [ ] Žádné heslo ani klíč v repozitáři, v příkazové řádce procesu ani v logu (test)
-- [ ] Celý průchod s jedním skutečným poskytovatelem → ověří T-277 (Incus)
-- [ ] `dotnet build` a `dotnet test` bez chyb a varování
+- [x] `matrix.json`, skripty v hostu a `test-vms.ps1` podle návrhu v `docs/test-vms.md`
+- [x] Pester testy s falešným poskytovatelem procházejí na Linuxu, Windows i macOS (CI) (Linux a Windows ověřené;
+  macOS → přesunuto do T-127)
+- [x] Žádné heslo ani klíč v repozitáři, v příkazové řádce procesu ani v logu (test)
+- [x] Celý průchod s jedním skutečným poskytovatelem → ověří T-277 (Incus) (→ přesunuto do T-277)
+- [x] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
 - (žádné)
 
 ## Poznámky k implementaci
-(vyplní agent po dokončení)
+- `tools/test-vms/TestVms.psm1` (matice, buňky, jména, stavová složka 0700 a tajemství 0600 mimo repozitář, kroky
+  `create` / `session` / `build` / `verify` / `copy-appimage` / `list`, volání poskytovatele jen přes rozhraní;
+  `Import-TestVmProvider` odmítne modul bez některé funkce) a `tools/test-vms/test-vms.ps1` (příkazy `check`, `list`,
+  `create`, `session`, `build`, `verify`, `copy-appimage`, `console`, `snapshot`, `restore`, `stop`, `start`, `delete`).
+- Skripty v hostu (`guest/`) dokončené z prototypu T-272: `provision.sh` navíc PowerShell 7.6.10 jako dotnet tool
+  s runtime .NET 10 a Pester (jako `docs/prerequisites.md`), Chromium distribuce (Debian, Arch) nebo s `--with-chrome`
+  Google Chrome na Ubuntu, `--switch-session`; `build-and-test.sh` testuje jako CI (alokační testy T-220 zvlášť);
+  nový `run-in-session.sh` (prostředí grafického sezení z `systemctl --user show-environment`) pro `verify`.
+- Heslo jde do VM jen jako soubor (`/root/test-vm-password`, 0600), `provision.sh` ho po `chpasswd` smaže; Pester test
+  hlídá, že se neobjeví v žádném argumentu volání poskytovatele.
+- Pester `tools/test-vms/test-vms.Tests.ps1` (zapojený do `LayerPeek.Scripts.Tests`): matice proti T-270 a
+  `Get-VerifyLinuxMatrixRow`, buňky a odmítnutí sezení, tajemství, `create` a `build` s falešným poskytovatelem, quoting
+  pro ssh. Na Linuxu i ve Windows 11 (VM `layerpeek-w1`) prošly; macOS (CI nebo Mac) → T-127.
+- `shellcheck` na hostiteli není, skripty v hostu kontrolované `bash -n`.
+- Nové závislosti žádné (jen pwsh, git a nástroje hypervisoru na hostiteli).

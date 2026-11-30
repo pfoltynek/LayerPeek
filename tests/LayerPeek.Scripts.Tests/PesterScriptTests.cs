@@ -14,7 +14,8 @@ namespace LayerPeek.Scripts.Tests;
 /// run with answers on standard input, an interrupted run and -RestoreOnly
 /// (tools/windows-verify.Tests.ps1, T-129; off Windows only its -ListChecks test runs) and the kept results of failed
 /// end-to-end runs of tools/run-e2e.ps1 (tools/RunE2E.Results.Tests.ps1, T-132) and tools/linux-verify.ps1 with its Linux
-/// helpers (tools/linux-verify.Tests.ps1, T-271; off Linux its stand-in runs are skipped). Skipped when pwsh or Pester 5+ is
+/// helpers (tools/linux-verify.Tests.ps1, T-271; off Linux its stand-in runs are skipped) and the test VM tool with a stand-in
+/// provider and a stand-in incus (tools/test-vms/test-vms.Tests.ps1, T-276..T-278). Skipped when pwsh or Pester 5+ is
 /// not installed. The
 /// Pester run uses the reserved <see cref="TestDirectories.Root"/> as its temp root (also TEMP / TMP / TMPDIR of the
 /// child pwsh), so nothing is left behind even when pwsh is killed.
@@ -51,6 +52,7 @@ public sealed class PesterScriptTests
     [InlineData("tools/windows-verify.Tests.ps1", 5)]
     [InlineData("tools/linux-verify.Tests.ps1", 5)]
     [InlineData("tools/RunE2E.Results.Tests.ps1", 5)]
+    [InlineData("tools/test-vms/test-vms.Tests.ps1", 5)]
     public async Task ScriptPesterTestsPass(string relativePath, int timeoutMinutes)
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;

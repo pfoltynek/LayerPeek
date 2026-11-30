@@ -266,7 +266,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-250 | Znovu posoudit napojení na Prusa Connect (cloud i Prusa Connect Local) – průzkum a návrh | all | architect | P2 | T-170 |
 | T-251 | Malý náhled kamery – štítek se skutečným a nastaveným fps v levém horním rohu (volitelný) | all | ui-dev | P2 | T-185 |
 | T-272 | Linux – virtuální stroje pro ruční ověření (matice T-270) na hostitelích Linux, Windows i macOS – průzkum a návrh | all | qa-reviewer | P2 | T-253 |
-| T-276 | Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test) | all | qa-reviewer | P3 | T-272 |
+| T-276 | Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test) (hotovo) | all | qa-reviewer | P3 | T-272 |
 | T-075 | Podpora projektu (GitHub Sponsors, Ko-fi) a financování podpisových certifikátů (blokováno 2026-11-22) | all | architect | P3 | – |
 
 ### Windows (`windows`)
