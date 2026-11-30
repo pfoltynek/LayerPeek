@@ -669,7 +669,12 @@ if (-not $pending -and ($selected | Where-Object { $_.Id -eq 'linux.profile-unch
     Save-ProfileSnapshot -Path $context.Shared.ProfileBefore
 }
 
-$results = Invoke-VerifyRun -Checks $selected -Context $context
+# In the repository: dotnet takes global.json (the SDK and the Microsoft.Testing.Platform runner that knows
+# 'dotnet test --solution') from the working folder; started elsewhere (e.g. pwsh ~/LayerPeek/tools/linux-verify.ps1
+# from the home folder, found in a test VM, T-277) dotnet test fell back to VSTest and failed with MSB1001.
+Push-Location -LiteralPath $script:Repo
+try { $results = Invoke-VerifyRun -Checks $selected -Context $context }
+finally { Pop-Location }
 $info = Get-VerifyRunInfo -RepoRoot $script:Repo -Script 'tools/linux-verify.ps1' -Unattended:$Unattended -Selected @($selected.Id) -StandIns $script:StandIns
 $info.MatrixRow = $found.Matrix.Text
 $info.Environment = $found.Environment

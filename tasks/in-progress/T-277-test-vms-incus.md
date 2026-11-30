@@ -50,3 +50,11 @@ Průběžný stav 2026-11-30 (večer; na přání uživatele mergnuté do `featu
   (desktop, prerekvizity, Chromium, .NET SDK 11.0.100, PowerShell 7.6.10, Pester, autologin, snímek `provisioned`);
   `build` přes `git bundle` (`feature/linux-support` 64406a96): `dotnet build` 158 s, 0 varování; `dotnet test` 11 849
   testů, 0 selhání, 901 přeskočených (7 min); alokační testy zvlášť 58, 0 selhání. Ostatní stroje se doplní.
+- `verify` na M5 GNOME našel dvě chyby, opravené:
+  - nečinný stroj se po 5 min zamkl a GNOME na zamčené obrazovce vypíná rozšíření, takže hostitel trayi
+    (AppIndicator) zmizel: `provision.sh` vypíná zámek, nečinnost a uspání (GNOME přes dconf, KDE přes `/etc/xdg`);
+    po `test-vms.ps1 session` hostitel SNI zase běží (`(true,)`);
+  - `tools/linux-verify.ps1` spuštěný mimo repozitář (`pwsh ~/LayerPeek/tools/linux-verify.ps1`) volal `dotnet test
+    --solution` bez `global.json` v pracovní složce, tedy v režimu VSTest (MSB1001); kontroly teď běží v kořeni
+    repozitáře (chyba skriptu z T-271, oprava jen přidává `Push-Location`).
+  `linux.container` ve stroji selže (Podman ani Docker tam nejsou; kontejner patří hostiteli a CI).
