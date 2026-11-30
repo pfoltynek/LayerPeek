@@ -1120,6 +1120,7 @@ Describe 'The verification scripts' {
     It '<Name> -Unattended -ListChecks lists checks of its OS with the criteria they close' -ForEach @(
         @{ Name = 'macos-verify.ps1'; Prefix = 'mac.' }
         @{ Name = 'windows-verify.ps1'; Prefix = 'win.' }
+        @{ Name = 'linux-verify.ps1'; Prefix = 'linux.' }
     ) {
         $run = Invoke-Script $Name @('-Unattended', '-ListChecks')
         $run.ExitCode | Should -Be 0 -Because $run.Text
@@ -1132,6 +1133,7 @@ Describe 'The verification scripts' {
     It '<Name> -Unattended -SelfTest passes' -ForEach @(
         @{ Name = 'macos-verify.ps1' }
         @{ Name = 'windows-verify.ps1' }
+        @{ Name = 'linux-verify.ps1' }
     ) {
         $run = Invoke-Script $Name @('-Unattended', '-SelfTest')
         $run.ExitCode | Should -Be 0 -Because $run.Text
@@ -1176,11 +1178,21 @@ Describe 'The verification scripts' {
         Test-Path -LiteralPath $out | Should -BeFalse
     }
 
-    It 'each script refuses to run its checks on the other OS' {
-        $other = if ($IsWindows) { 'macos-verify.ps1' } else { 'windows-verify.ps1' }
-        $run = Invoke-Script $other @('-Unattended', '-OutputRoot', (Join-Path $script:TempRoot 'out-other'))
+    It 'each script refuses to run its checks on another OS' {
+        $others = @(if (-not $IsMacOS) { 'macos-verify.ps1' }; if (-not $IsWindows) { 'windows-verify.ps1' }; if (-not $IsLinux) { 'linux-verify.ps1' })
+        foreach ($other in $others) {
+            $run = Invoke-Script $other @('-Unattended', '-OutputRoot', (Join-Path $script:TempRoot 'out-other'))
+            $run.ExitCode | Should -Be 2 -Because $other
+            $run.Text | Should -Match 'runs on (macOS|Windows|Linux) only'
+        }
+    }
+
+    It 'linux-verify.ps1 refuses an unknown check id before it creates anything' -Skip:(-not $IsLinux) {
+        $out = Join-Path $script:TempRoot 'out-linux'
+        $run = Invoke-Script 'linux-verify.ps1' @('-Unattended', '-Only', 'linux.nothing', '-OutputRoot', $out)
         $run.ExitCode | Should -Be 2
-        $run.Text | Should -Match 'runs on (macOS|Windows) only'
+        $run.Text | Should -Match "No check matches 'linux.nothing'"
+        Test-Path -LiteralPath $out | Should -BeFalse
     }
 }
 

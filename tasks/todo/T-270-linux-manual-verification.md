@@ -55,6 +55,22 @@ Každý bod: zaškrtávací pole, původní úkol a kritérium, řádky matice (
 postup. Body s automatickou kontrolou (`linux.X` z T-271) se odškrtávají podle pravidla automatických kontrol
 v `tasks/README.md` (obdoba `mac.X`).
 
+**Kontroly `tools/linux-verify.ps1` (T-271, postup v `docs/linux-manual-testing.md`):** každá zpráva uvádí řádek matice
+(„Matrix row (T-270)“). Kontroly podle bodů níže:
+- T-253 (prerequisites, kontejner): `linux.build`, `linux.test`, `linux.container`;
+- T-256 (ikona a menu, autostart dřív než panel): `linux.first-start`, `linux.autostart-login`; hostitel SNI zapíše
+  `linux.environment`;
+- T-258 (výsledek na každé distribuci, KWallet): `linux.keyring` a služba Secret Service z `linux.environment`;
+- T-259 (notifikace, klik): `linux.notification`;
+- T-260 (pravidlo okna KWin): `linux.mini-preview`;
+- T-262 / T-263 (skutečná kamera): `linux.real-printer`;
+- T-264 (smoke na distribuci, glibc): `linux.aot-smoke`, `linux.glibc`;
+- T-265 (FUSE, první spuštění, odinstalace): `linux.fuse`, `linux.install`, `linux.first-start`, `linux.uninstall`;
+  aktualizace přes testovací feed `linux.update-e2e`;
+- T-266 (soubor autostartu, přihlášení): `linux.first-start`, `linux.autostart-login`;
+- T-267 (místní běh jobu `linux-minimum`): `linux.container`;
+- T-269 (příručka 2.3 a 5.2): `linux.install`, `linux.mini-preview` (ruční zbytek bodu zůstává).
+
 ### Z T-253 (základ vývoje, 2026-11-28)
 - [ ] **T-253** (krit. „`docs/prerequisites.md` má oddíl Linux … postup podle něj na čistém systému vede k úspěšnému
       `dotnet build`“, část Debian a Arch; Ubuntu 24.04 ověřené kontejnerem, CachyOS hostitelem): na čisté instalaci
@@ -228,6 +244,17 @@ Ověřeno v T-266 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
 - [ ] **T-267** (krit. „Úlohy linux-minimum a linux-edge projdou na `develop`“; ověřeno lokálně stejným příkazem): po
       sloučení do `develop` první běh `.github/workflows/ci.yml` na GitHubu – oba linuxové joby zelené, zapsat dobu běhu
       (studený a teplý), trefení cache NuGet a FFmpeg a že při selhání vzniknou artefakty `test-results-linux-*`.
+
+### Z T-271 (ověřovací skript, 2026-11-30)
+
+- [ ] **T-271** (krit. „Kontroly typu Permission po sobě uklidí (klíčenka, autostart, nabídka aplikací, složky XDG) –
+      ověřeno během i `-RestoreOnly` po přerušení“; ověřeno Pester testy v sandboxu, automatické kontroly naostro na M5):
+      na M5 KDE (a pak na dalších řádcích matice) celý interaktivní běh `pwsh tools/linux-verify.ps1` podle
+      `docs/linux-manual-testing.md` (`linux.keyring`, `linux.install` → `linux.first-start` → `linux.notification` →
+      `linux.mini-preview` → odhlášení a přihlášení → `linux.autostart-login` → `linux.uninstall`); po něm
+      `linux.profile-unchanged` `PASS` a v klíčence žádná nová položka `LayerPeek/…`. Jednou běh přerušit (zavřít
+      terminál po `linux.first-start`), ukončit ověřovací AppImage a `-RestoreOnly` → profil, nabídka, autostart
+      a klíčenka jako předtím (`tools/profile-snapshot.ps1 -Compare`).
 
 ### Z T-269 (příručka, 2026-11-30)
 
