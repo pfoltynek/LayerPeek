@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
     Pester tests of the test VM tool (T-276, docs/test-vms.md): the matrix, the steps of the shared layer with a stand-in
-    provider (order, names, secrets never on a command line) and the Incus provider with a stand-in incus program
-    (T-277). No VM, no hypervisor; runs on every OS (dotnet test, PesterScriptTests).
+    provider (order, names, secrets never on a command line), the Incus provider with a stand-in incus program
+    (T-277) and the pure parts of the Hyper-V provider (T-278). No VM, no hypervisor; runs on every OS (dotnet test, PesterScriptTests).
 #>
 BeforeAll {
     $script:Tool = $PSScriptRoot
@@ -281,5 +281,40 @@ exit 0
         Mock -ModuleName Incus Write-TestVmStep { }
         Invoke-TestVmProviderFunction -Provider $script:Incus -Function New-TestVmInstance -Parameters @{ Name = $cell.Name; Cell = $cell }
         @(Get-Content -LiteralPath $script:IncusLog)[-1] | Should -Be 'init images:archlinux/cloud layerpeek-m5-kde --vm -c limits.cpu=4 -c limits.memory=10GiB -c security.secureboot=false -d root,size=40GiB'
+    }
+}
+
+Describe 'Hyper-V provider (parts without Hyper-V)' {
+    BeforeAll {
+        $script:HyperV = Import-Module (Join-Path $script:Tool 'providers' 'HyperV.psm1') -Force -PassThru
+    }
+
+    It 'finds the checksum of <name> in the format of its distribution' -ForEach @(
+        @{ name = 'noble-server-cloudimg-amd64.img'; text = "$('a' * 64) *noble-server-cloudimg-amd64.img`n$('b' * 64) *noble-server-cloudimg-arm64.img" ; expected = 'A' * 64 }
+        @{ name = 'debian-13-genericcloud-amd64.qcow2'; text = "$('c' * 128)  debian-13-genericcloud-amd64.qcow2"; expected = 'C' * 128 }
+        @{ name = 'Arch-Linux-x86_64-cloudimg.qcow2'; text = "$('d' * 64)  Arch-Linux-x86_64-cloudimg.qcow2"; expected = 'D' * 64 }
+        @{ name = 'x.img'; text = "SHA256 (x.img) = $('e' * 64)"; expected = 'E' * 64 }
+    ) {
+        & $script:HyperV { param($t, $n) Get-TestVmChecksum -Text $t -FileName $n } $text $name | Should -Be $expected
+    }
+
+    It 'has no checksum for a file that is not listed' {
+        & $script:HyperV { Get-TestVmChecksum -Text "$('a' * 64) *other.img" -FileName 'noble.img' } | Should -BeNullOrEmpty
+    }
+
+    It 'seeds an admin user with the public key and sudo, the KVP daemon and no password' {
+        $data = & $script:HyperV { New-TestVmCloudInitData -Name 'layerpeek-m4-kde' -PublicKey "ssh-ed25519 AAAA test`n" -Family debian }
+        $data.UserData | Should -BeLike '#cloud-config*'
+        $data.UserData | Should -Match '- ssh-ed25519 AAAA test\n'
+        $data.UserData | Should -Match 'NOPASSWD'
+        $data.UserData | Should -Match 'lock_passwd: true'
+        $data.UserData | Should -Match '- hyperv-daemons'
+        $data.UserData | Should -Not -Match 'passwd:\s*\$'
+        $data.MetaData | Should -Match 'local-hostname: layerpeek-m4-kde'
+    }
+
+    It 'quotes a command for sudo systemd-run over ssh' {
+        & $script:HyperV { ConvertTo-TestVmCommandLine -Arguments @('bash', '/opt/test-vms/build-and-test.sh', 'a b', "it's") } |
+            Should -Be "bash /opt/test-vms/build-and-test.sh 'a b' 'it'\''s'"
     }
 }
