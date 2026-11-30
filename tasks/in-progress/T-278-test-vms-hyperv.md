@@ -1,7 +1,7 @@
 ---
 id: T-278
 title: Testovací VM – poskytovatel Hyper-V (hostitel Windows)
-status: todo
+status: in-progress
 owner: qa-reviewer
 priority: P3
 platform: windows
@@ -42,4 +42,14 @@ stroje matice T-270 vytvořit a používat i z Windows se společnou vrstvou T-2
 - (žádné)
 
 ## Poznámky k implementaci
-(vyplní agent po dokončení)
+Průběžný stav 2026-11-30 (večer, na Linuxu; na přání uživatele mergnuté do `feature/linux-support`, aby šel poskytovatel
+ráno zkusit ve Windows 11 ve VM Incusu):
+- `tools/test-vms/providers/HyperV.psm1` podle rozhraní (popis a rizika v `docs/test-vms.md`, oddíl „Hyper-V“):
+  stažení a kontrolní součet cloud image, `qemu-img` → VHDX (mezipaměť), `Resize-VHD`, seed NoCloud jako VHDX s FAT32
+  `CIDATA`, správce `layerpeek` s klíčem SSH ze stavové složky a démonem KVP, `New-VM -Generation 2`, Secure Boot
+  (Arch bez), adresa z KVP nebo z tabulky sousedů, `ssh`/`scp`, `sudo systemd-run` jako u Incusu, kontrolní body,
+  `vmconnect.exe`. `check` vypíše chybějící Hyper-V, oprávnění správce, přepínač, `qemu-img`, `ssh`.
+- Pester (oddíl Hyper-V v `tools/test-vms/test-vms.Tests.ps1`): kontrolní součty ve formátech Ubuntu, Debianu, Archu
+  a BSD, `user-data` (klíč, `sudo`, žádné heslo, balíček KVP), quoting pro ssh; na Linuxu i ve Windows prošly.
+- **Na skutečném Hyper-V zatím neběžel**; postup první zkoušky je v `docs/test-vms.md`. Licence: QEMU (`qemu-img`)
+  GPL-2.0, jen nástroj na hostiteli; nic se nedistribuuje.

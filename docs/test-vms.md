@@ -231,6 +231,48 @@ a Debianu (snapy Ubuntu). Arch s geo-zrcadlem je nejrychlejší.
 
 Okno stroje: `incus console layerpeek-m1-kde --type=vga`.
 
+## Hyper-V (hostitel Windows, T-278)
+
+Poskytovatel `tools/test-vms/providers/HyperV.psm1` (napsaný 2026-11-30 na Linuxu, **na skutečném Hyper-V zatím
+nevyzkoušený**; jeho čisté části mají Pester testy). Postup:
+1. Cloud image řádku (`cloudImage.x64`) se stáhne do `%LOCALAPPDATA%\LayerPeek\test-vms\images\`, ověří se kontrolní
+   součet ze souboru distribuce a `qemu-img convert -O vhdx -o subformat=dynamic` ho jednou převede na VHDX (mezipaměť).
+2. Kopie VHDX pro stroj, `Resize-VHD` na velikost disku z matice.
+3. Seed cloud-init NoCloud: 64 MB VHDX s FAT32 a jmenovkou `CIDATA` (`New-VHD`, `Mount-VHD`, `Format-Volume`) s
+   `user-data` (správce `layerpeek` s `sudo` bez hesla a klíčem SSH ze stavové složky, balíček démona KVP Hyper-V:
+   Ubuntu `linux-cloud-tools-virtual`, Debian `hyperv-daemons`, Arch `hyperv`) a `meta-data`.
+4. `New-VM -Generation 2` ve stavové složce stroje, přepínač „Default Switch“ (`LAYERPEEK_HYPERV_SWITCH` ho změní),
+   pevná paměť, Secure Boot se šablonou `MicrosoftUEFICertificateAuthority` (Arch bez Secure Boot), standardní
+   kontrolní body, systémový disk první v pořadí zavádění.
+5. Adresa: z `Get-VMNetworkAdapter` (KVP), než démon běží, z tabulky sousedů hostitele podle MAC (`Get-NetNeighbor`).
+6. Příkazy přes `ssh layerpeek@<adresa> sudo -n systemd-run …` (stejně jako v Incusu vlastní jednotka; příkaz uživatele
+   `tester` s `--uid`/`--gid`), soubory přes `scp` do `/tmp` a `sudo install` s právy a vlastníkem.
+
+**Rizika k ověření:** jádro image Archu nemusí mít v initramfs ovladač disku Hyper-V (`hv_storvsc`); cesta k adrese
+přes tabulku sousedů funguje, jen když hostitel s VM už komunikoval; KVP démon Debianu se jmenuje
+`hyperv-daemons.hv-kvp-daemon` (seed zkouší všechna tři jména).
+
+**Postup první zkoušky (Windows 11 Pro ve VM Incusu `win11vm` na tomto hostiteli):**
+1. Na linuxovém hostiteli: vnořená virtualizace je zapnutá (`/sys/module/kvm_amd/parameters/nested` = 1). VM s
+   Hyper-V potřebuje víc paměti a procesorů než host v ní (výchozí 10 GiB): vypnout `win11vm` a
+   `incus config set win11vm limits.memory=24GiB limits.cpu=8` (dnes 8 GiB a 4 vCPU).
+2. Ve Windows (Pro, Enterprise nebo Education) jako správce:
+   `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All`, restart.
+3. Nástroje: PowerShell 7 (`winget install --id Microsoft.PowerShell --exact`), Git
+   (`winget install --id Git.Git --exact`), QEMU pro `qemu-img` (`winget install --id SoftwareFreedomConservancy.QEMU
+   --exact`, instaluje se do `C:\Program Files\qemu`, poskytovatel ho tam najde); klient OpenSSH je ve Windows.
+4. `git clone --branch feature/linux-support https://github.com/vkantos/LayerPeek.git`
+5. V PowerShellu 7 spuštěném **jako správce** v kořeni repozitáře:
+   ```powershell
+   pwsh tools/test-vms/test-vms.ps1 check
+   pwsh tools/test-vms/test-vms.ps1 create -Row M1 -Desktop gnome
+   pwsh tools/test-vms/test-vms.ps1 console -Row M1 -Desktop gnome
+   pwsh tools/test-vms/test-vms.ps1 build -Row M1 -Desktop gnome
+   pwsh tools/test-vms/test-vms.ps1 verify -Row M1 -Desktop gnome
+   ```
+   Logy a heslo uživatele `tester` jsou v `%LOCALAPPDATA%\LayerPeek\test-vms\layerpeek-m1-gnome\`. Při chybě pomůže
+   okno stroje (`console`) a `provision.log`.
+
 ## Host Windows 11 (W1)
 
 **Rozhodnutí uživatele 2026-11-30:** testovací VM s Windows 11 jde vytvořit automaticky i na Linuxu (Incus). Edice
