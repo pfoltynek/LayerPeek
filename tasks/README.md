@@ -266,6 +266,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-250 | Znovu posoudit napojení na Prusa Connect (cloud i Prusa Connect Local) – průzkum a návrh | all | architect | P2 | T-170 |
 | T-251 | Malý náhled kamery – štítek se skutečným a nastaveným fps v levém horním rohu (volitelný) | all | ui-dev | P2 | T-185 |
 | T-272 | Linux – virtuální stroje pro ruční ověření (matice T-270) na hostitelích Linux, Windows i macOS – průzkum a návrh | all | qa-reviewer | P2 | T-253 |
+| T-276 | Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test) | all | qa-reviewer | P3 | T-272 |
 | T-075 | Podpora projektu (GitHub Sponsors, Ko-fi) a financování podpisových certifikátů (blokováno 2026-11-22) | all | architect | P3 | – |
 
 ### Windows (`windows`)
@@ -314,6 +315,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-236 | CI – křížový build win-arm64 (Native AOT publish + kontrola architektury, bez spuštění) (hotovo) | windows | qa-reviewer | P3 | T-225, T-226 |
 | T-252 | Okno kamery ve vzdálené relaci (RDP) zůstane na „Connecting to the camera…“ – stav konzolového displeje se ignoruje (hotovo) | windows | ui-dev | P2 | T-186 |
 | T-273 | Windows – plná kontrola větve `feature/linux-support` před sloučením do develop (až po T-253 až T-272) | windows | qa-reviewer | P2 | – |
+| T-278 | Testovací VM – poskytovatel Hyper-V (hostitel Windows) | windows | qa-reviewer | P3 | T-276 |
 
 ### macOS (`macos`) – jen na Macu, později
 
@@ -371,6 +373,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-241 | macOS – menu ikony v Docku nevypisuje okna aplikace (Nastavení, okno kamery) (T-102) (hotovo) | macos | ui-dev | P3 | T-102, T-215 |
 | T-243 | macOS – panel „Exportovat timelapse do JPEG…“ dovolí vybrat i jiný soubor než .mp4 (⌘⇧G) (T-165 / T-213) (hotovo) | macos | ui-dev | P3 | T-165, T-213 |
 | T-274 | macOS – plná kontrola větve `feature/linux-support` před sloučením do develop (až po T-253 až T-272) | macos | qa-reviewer | P2 | – |
+| T-279 | Testovací VM – poskytovatel pro macOS (Apple Silicon; UTM nebo Lima, x64 nebo arm64) | macos | qa-reviewer | P3 | T-276 |
 
 ### Linux (`linux`) – jen na Linuxu
 
@@ -402,3 +405,5 @@ ruční ověření T-270 a skript T-271.
 | T-270 | Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání) | linux | qa-reviewer | P2 | T-253 |
 | T-271 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) (hotovo) | linux | qa-reviewer | P2 | T-270, T-265, T-266 |
 | T-275 | Linux – nahlásit upstream chyby StatusNotifierItem v Avalonii 12.1.6 (proměnlivé Id, premultiplikovaná ikona) | linux | ui-dev | P3 | T-256 |
+| T-277 | Testovací VM – poskytovatel Incus (hostitel Linux) a stroje pro celou matici T-270 | linux | qa-reviewer | P3 | T-276, T-271 |
+| T-280 | Testovací VM – host Windows 11 Pro v Incusu na Linuxu, bezobslužná instalace, build a testy | linux | qa-reviewer | P3 | T-276 |

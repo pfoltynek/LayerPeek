@@ -319,6 +319,10 @@ Balíčky (ověřené názvy pro Ubuntu 24.04; Debian a Arch podle stejných kni
 Na desktopové instalaci s GNOME nebo KDE Plasma je většina z toho už nainstalovaná; doinstalovat bývá potřeba jen
 .NET SDK a Podman.
 
+Virtuální stroje s desktopem pro ruční ověření na distribucích matice T-270, které nemáte nainstalované (Incus na
+Linuxu, Hyper-V na Windows, macOS později): návrh a postup v [test-vms.md](test-vms.md) (T-272, implementace T-276 až
+T-279).
+
 **Build a testy:**
 
 ```bash
