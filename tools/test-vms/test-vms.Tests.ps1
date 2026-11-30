@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Pester tests of the test VM tool (T-276, docs/test-vms.md): the matrix, the steps of the shared layer with a stand-in
-    provider (order, names, secrets never on a command line). No VM, no hypervisor; runs on every OS (dotnet test, PesterScriptTests).
+    provider (order, names, secrets never on a command line) and the Incus provider with a stand-in incus program
+    (T-277). No VM, no hypervisor; runs on every OS (dotnet test, PesterScriptTests).
 #>
 BeforeAll {
     $script:Tool = $PSScriptRoot
@@ -237,5 +238,48 @@ Describe 'Shell quoting (ssh command lines)' {
         @{ value = ''; expected = "''" }
     ) {
         ConvertTo-TestVmShellArgument -Argument $value | Should -Be $expected
+    }
+}
+
+Describe 'Incus provider with a stand-in incus' {
+    BeforeAll {
+        $script:IncusLog = Join-Path $TestDrive 'incus.log'
+        $fake = Join-Path $TestDrive 'incus.ps1'
+        Set-Content -LiteralPath $fake -Value @"
+`$line = `$args -join ' '
+Add-Content -LiteralPath '$($script:IncusLog)' -Value `$line
+if (`$line -like '* id -u *') { '1002' }
+if (`$line -like '* id -g *') { '1003' }
+exit 0
+"@
+        $env:LAYERPEEK_INCUS = $fake
+        $script:Incus = Import-TestVmProvider -Name Incus
+    }
+    AfterAll { Remove-Item Env:LAYERPEEK_INCUS -ErrorAction SilentlyContinue }
+    BeforeEach { Remove-Item -LiteralPath $script:IncusLog -ErrorAction SilentlyContinue }
+
+    It 'runs commands of the test user in their own systemd unit with the ids from the VM' {
+        Invoke-TestVmProviderFunction -Provider $script:Incus -Function Invoke-TestVmCommand -Parameters @{
+            Name = 'layerpeek-m1-gnome'; User = 'tester'; Arguments = @('bash', '/opt/test-vms/build-and-test.sh', 'b', 'main')
+        } | Select-Object -Last 1 | Should -Be 0
+        $last = @(Get-Content -LiteralPath $script:IncusLog)[-1]
+        $last | Should -Be 'exec layerpeek-m1-gnome -- systemd-run --wait --pipe --collect --quiet --uid=1002 --gid=1003 --working-directory=/home/tester -- bash /opt/test-vms/build-and-test.sh b main'
+    }
+
+    It 'runs root commands in a systemd unit without ids' {
+        $null = Invoke-TestVmProviderFunction -Provider $script:Incus -Function Invoke-TestVmCommand -Parameters @{ Name = 'vm'; User = 'root'; Arguments = @('mkdir', '-p', '/opt/test-vms') }
+        @(Get-Content -LiteralPath $script:IncusLog)[-1] | Should -Be 'exec vm -- systemd-run --wait --pipe --collect --quiet -- mkdir -p /opt/test-vms'
+    }
+
+    It 'pushes files with mode and owner' {
+        Invoke-TestVmProviderFunction -Provider $script:Incus -Function Copy-TestVmFile -Parameters @{ Name = 'vm'; Path = 'local.bundle'; Destination = '/home/tester/layerpeek.bundle'; Mode = '0644'; Owner = 'tester' }
+        @(Get-Content -LiteralPath $script:IncusLog)[-1] | Should -Be 'file push --create-dirs --mode 0644 --uid 1002 --gid 1003 local.bundle vm/home/tester/layerpeek.bundle'
+    }
+
+    It 'creates the VM from the image of the row with the defaults of the matrix' {
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row M5 -Desktop kde
+        Mock -ModuleName Incus Write-TestVmStep { }
+        Invoke-TestVmProviderFunction -Provider $script:Incus -Function New-TestVmInstance -Parameters @{ Name = $cell.Name; Cell = $cell }
+        @(Get-Content -LiteralPath $script:IncusLog)[-1] | Should -Be 'init images:archlinux/cloud layerpeek-m5-kde --vm -c limits.cpu=4 -c limits.memory=10GiB -c security.secureboot=false -d root,size=40GiB'
     }
 }

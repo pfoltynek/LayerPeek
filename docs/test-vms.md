@@ -43,9 +43,10 @@ tools/test-vms/
                           (alokační testy zvlášť)
     run-in-session.sh     příkaz uživatele v jeho grafickém sezení (prostředí z systemctl --user show-environment)
     windows/              host Windows 11 (T-280): autounattend.xml (šablona), provision.ps1, build-and-test.ps1
-  prototype/              prototypy z T-272 pro hostitele Linux (Incus), nahradí je test-vms.ps1 a poskytovatelé
-    make-linux-vm.sh      jeden linuxový stroj matice (T-277)
+  prototype/              prototyp z T-272 pro stroj s Windows (Incus), nahradí ho test-vms.ps1 (T-280); linuxový
+                          prototyp make-linux-vm.sh nahradil test-vms.ps1 s poskytovatelem Incus (T-277)
     make-windows-vm.sh    stroj W1 s Windows 11 (T-280)
+    windows-build-and-test.sh  build a testy ve W1 (naplánovaná úloha v přihlášeném sezení)
 ```
 
 **Proč takto:**
@@ -197,7 +198,7 @@ T-276 ano). Ostatní přeskočené jsou testy Windows a macOS jako všude.
 
 ### Celá matice (2026-11-30)
 
-Po zkoušce M1 vzniklo zbylých 8 strojů prototypem `tools/test-vms/prototype/make-linux-vm.sh` (tři najednou, 4 vCPU,
+Po zkoušce M1 vzniklo zbylých 8 strojů prototypem `make-linux-vm.sh` (dnes nahrazený `test-vms.ps1 create`; tři najednou, 4 vCPU,
 10 GiB, 40 GiB). Každý se přihlásil automaticky do Waylandu a hostitel SNI (`org.kde.StatusNotifierWatcher`) běžel ve
 všech deseti. Build a testy se spouštěly jen na M1 (v ostatních až T-277).
 
