@@ -1131,7 +1131,9 @@ Describe 'scripts/release.ps1 (throw-away clone)' {
         $result.Output | Should -Match 'simulated build failure'
         $result.Output | Should -Match "Tag v0\.2\.0, develop and the draft are on GitHub: the $($script:OtherName) machine may start its run now"
         $result.Output | Should -Match 'Release FAILED: scripts/release-build\.ps1 failed'
-        $result.Output | Should -Match 'NEXT STEP: fix the cause and re-run on this machine: pwsh scripts/release\.ps1 -Version 0\.2\.0'
+        # On the Mac the re-run command is wrapped in caffeinate (Get-ReleaseRunCommand, T-200).
+        $rerun = if ($IsMacOS) { 'caffeinate -d -i -u pwsh scripts/release\.ps1' } else { 'pwsh scripts/release\.ps1' }
+        $result.Output | Should -Match "NEXT STEP: fix the cause and re-run on this machine: $rerun -Version 0\.2\.0"
         # Gitflow is complete on the remote: tag on main, release merged into develop, local release branch deleted.
         $tagCommit = G $script:S.Work rev-parse 'v0.2.0^{commit}' | Select-Object -First 1
         G $script:S.Origin rev-parse 'v0.2.0^{commit}' | Should -BeExactly $tagCommit
