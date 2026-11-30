@@ -1,7 +1,7 @@
 ---
 id: T-277
 title: Testovací VM – poskytovatel Incus (hostitel Linux) a stroje pro celou matici T-270
-status: todo
+status: in-progress
 owner: qa-reviewer
 priority: P3
 platform: linux
@@ -27,7 +27,7 @@ s GNOME i s KDE, build a testy uvnitř a běh `tools/linux-verify.ps1` v grafick
 - Pester testy poskytovatele s falešným `incus` (jen kontrola sestavených příkazů), na všech OS.
 
 ## Akceptační kritéria
-- [ ] Poskytovatel Incus podle rozhraní; Pester testy
+- [x] Poskytovatel Incus podle rozhraní; Pester testy
 - [ ] Stroje M1–M5 × GNOME/KDE se vytvoří jedním příkazem `test-vms.ps1 create` a přihlásí se do grafického sezení
 - [ ] `test-vms.ps1 build` projde (build bez varování, testy bez selhání) na každém stroji; odchylky zapsané
 - [ ] `test-vms.ps1 verify` vytvoří zprávu s řádkem matice stroje (GNOME i KDE)
@@ -38,4 +38,15 @@ s GNOME i s KDE, build a testy uvnitř a běh `tools/linux-verify.ps1` v grafick
 - (žádné)
 
 ## Poznámky k implementaci
-(vyplní agent po dokončení)
+Průběžný stav 2026-11-30 (večer; na přání uživatele mergnuté do `feature/linux-support` před dokončením):
+- `tools/test-vms/providers/Incus.psm1` podle rozhraní z `docs/test-vms.md` (13 funkcí včetně
+  `Test-TestVmProviderPrerequisites`, `Get-TestVmInstanceState`, `Receive-TestVmFile`); poučení z T-272 v kódu:
+  `systemd-run --wait --pipe --collect` s `--uid`/`--gid` z `id` v hostu, `incus file push --mode --uid --gid`,
+  `incus stop --timeout 60`, pak `--force`; program `incus` jde přes `LAYERPEEK_INCUS` nahradit (Pester).
+- Pester (`tools/test-vms/test-vms.Tests.ps1`, oddíl Incus) s falešným `incus`: sestavené příkazy `exec`/`systemd-run`,
+  `file push`, `init`; prošly na Linuxu i ve Windows 11.
+- Prototyp `tools/test-vms/prototype/make-linux-vm.sh` odstraněný.
+- První průchod: `test-vms.ps1 create -Row M5 -Desktop gnome` (stroj z prototypu smazaný) za 3 min 4 s bez zásahu
+  (desktop, prerekvizity, Chromium, .NET SDK 11.0.100, PowerShell 7.6.10, Pester, autologin, snímek `provisioned`);
+  `build` přes `git bundle` (`feature/linux-support` 64406a96): `dotnet build` 158 s, 0 varování; `dotnet test` 11 849
+  testů, 0 selhání, 901 přeskočených (7 min); alokační testy zvlášť 58, 0 selhání. Ostatní stroje se doplní.
