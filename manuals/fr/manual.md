@@ -1,10 +1,14 @@
 # Manuel d'utilisation de LayerPeek
 
-*Pour LayerPeek 1.1 sous Windows 10/11 et macOS (Apple Silicon).* · [Autres langues](../README.md)
+*Pour LayerPeek 1.1 sous Windows 10/11 et macOS (Apple Silicon) ; Linux (x64) à partir de la première version qui le propose.* · [Autres langues](../README.md)
 
 LayerPeek surveille vos imprimantes 3D Prusa via votre réseau local et affiche leur état dans la zone de notification de
 Windows ou dans la barre des menus de macOS. Il n'a pas de fenêtre principale : tout part du menu de son icône. Ce manuel
 décrit les deux systèmes ; là où Windows et macOS diffèrent, le texte le précise ou montre les deux variantes.
+
+Sous **Linux**, l'icône se trouve dans la zone de notification du tableau de bord (KDE Plasma, ou GNOME avec l'extension
+AppIndicator). Là où Linux diffère, le texte le précise ; son installation et ses particularités sont dans
+[2.3 Linux](#23-linux).
 
 > [!NOTE]
 > LayerPeek est un projet communautaire indépendant, et non un produit officiel de Prusa Research.
@@ -35,6 +39,10 @@ décrit les deux systèmes ; là où Windows et macOS diffèrent, le texte le p
 - **Un ordinateur sur le même réseau local** que l'imprimante :
   - Windows 10 ou 11 (x64), Windows 11 (ARM64),
   - macOS 14 ou plus récent sur Apple Silicon (M1 ou plus récent).
+  - Linux (x64) avec KDE Plasma 5.27 ou plus récent, ou GNOME avec l'extension AppIndicator : Ubuntu et Kubuntu 24.04
+    et 26.04 LTS et la dernière version d'Ubuntu, Debian stable, Arch Linux et CachyOS. D'autres distributions dont le
+    bureau affiche des icônes dans la zone de notification (StatusNotifierItem) peuvent fonctionner, mais ne sont pas
+    testées ; Ubuntu 22.04 et Fedora ne sont pas pris en charge.
 - **Une caméra (facultatif) :** n'importe quelle caméra avec un flux **RTSP H.264** accessible depuis votre ordinateur,
   par exemple la caméra Prusa Buddy3D. Sans caméra, vous avez quand même l'icône, les notifications et le diagnostic.
 
@@ -94,6 +102,49 @@ Les utilisateurs avancés peuvent plutôt supprimer l'attribut de quarantaine da
 LayerPeek vit uniquement dans la barre des menus. Il n'a pas d'icône dans le Dock et n'apparaît pas dans le sélecteur
 d'apps (⌘⇥).
 
+### 2.3 Linux
+
+| Paquet | Ce qu'il fait |
+|---|---|
+| **AppImage** `LayerPeek-X.Y.Z-linux-x64.AppImage` | Un seul fichier qui contient tout : pas d'installation ni de droits d'administrateur. Il peut s'ajouter au menu des applications, démarrer à l'ouverture de session et se mettre à jour lui-même. |
+
+1. Enregistrez le fichier dans un dossier à vous, par exemple `~/Applications` (créez-le). Laissez-le là : LayerPeek ne
+   peut se mettre à jour que dans un dossier où vous pouvez écrire.
+2. Autorisez son exécution : dans le gestionnaire de fichiers, ouvrez les **Propriétés** du fichier et autorisez son
+   exécution comme programme, ou dans un terminal : `chmod +x ~/Applications/LayerPeek-*.AppImage`.
+3. Lancez-le par un double-clic ou depuis le terminal.
+
+Pour démarrer, l'AppImage a besoin de FUSE, qui est généralement installé. S'il ne démarre pas et signale que FUSE
+manque, installez le paquet `fuse3` (Ubuntu, Debian : `sudo apt install fuse3` ; Arch, CachyOS : `sudo pacman -S fuse3`) ;
+l'ancien `libfuse2` n'est pas nécessaire. Sans FUSE, il démarre aussi ainsi :
+`~/Applications/LayerPeek-X.Y.Z-linux-x64.AppImage --appimage-extract-and-run`.
+
+Au premier démarrage, la fenêtre **Configurer LayerPeek** propose **Ajouter au menu des applications (ses fenêtres et
+notifications affichent alors aussi l’icône de LayerPeek)** et **Démarrer à l’ouverture de session**, toutes deux
+cochées. **Appliquer** met en place ce qui est coché, **Pas maintenant** rien. La fenêtre ne revient pas ; les deux se
+modifient plus tard dans l'onglet **Démarrage, MàJ** des paramètres. Si vous déplacez l'AppImage dans un autre dossier,
+lancez-le une fois depuis là : l'entrée du menu et le démarrage à l'ouverture de session le suivent alors.
+
+**L'icône dans le tableau de bord.** KDE Plasma l'affiche dans la zone de notification ; si elle est cachée derrière la
+flèche, ouvrez les paramètres de la zone de notification (clic droit sur la flèche) et faites toujours afficher
+LayerPeek. GNOME n'affiche des icônes dans la zone de notification qu'avec l'extension **AppIndicator** : sous Ubuntu
+elle est déjà active ; sous Debian, Arch et CachyOS, installez le paquet `gnome-shell-extension-appindicator`, fermez la
+session, rouvrez-la et activez **AppIndicator and KStatusNotifierItem Support** dans l'application **Extensions**. Sans
+zone de notification, LayerPeek affiche la fenêtre **LayerPeek n'a pas d'icône dans la zone de notification** avec
+**Ouvrir le manuel** et se ferme.
+
+**Wayland et X11.** LayerPeek fonctionne par défaut sous Wayland (dans une session X11, sous X11). Sous Wayland, c'est le
+bureau qui place les fenêtres : l'écran et la position de la fenêtre de la caméra indiqués dans les paramètres ne sont
+pas utilisés et **Toujours au premier plan** n'a aucun effet (pour le mini-aperçu, voir
+[5.2](#52-toujours-au-premier-plan)). Si les fenêtres ne se comportent pas correctement, activez **Utiliser X11
+(XWayland) au lieu de Wayland** dans l'onglet **Général** ; le réglage s'applique après un redémarrage. Si LayerPeek ne
+démarre pas du tout sous Wayland, lancez-le une fois avec `--x11` (ou avec la variable d'environnement
+`LAYERPEEK_X11=1`) et activez l'option.
+
+**Mots de passe.** LayerPeek enregistre les mots de passe dans le trousseau de votre bureau (Secret Service : GNOME
+Keyring, KWallet, ou KeePassXC avec l'intégration Secret Service activée). Si aucun trousseau ne fonctionne, les
+paramètres de l'imprimante l'indiquent : le mot de passe ne vaut alors que jusqu'à la fermeture de LayerPeek.
+
 ## 3. Premiers pas
 
 ### 3.1 Activer PrusaLink sur l'imprimante
@@ -115,6 +166,7 @@ PrusaLink est activé et notez :
 2. Ouvrez le menu de l'icône (**Windows :** clic droit sur l'icône, **macOS :** clic sur l'icône) et choisissez
    **Ajouter une imprimante…**. La fenêtre **Paramètres** s'ouvre sur l'onglet **Imprimantes**.
 3. Remplissez :
+   - **Linux :** dans la zone de notification du tableau de bord (si elle manque, voir [2.3](#23-linux)).
    - **Nom :** le nom de votre choix, p. ex. `CORE One`.
    - **Adresse :** une adresse IP ou un nom d'hôte, p. ex. `192.168.1.20` ou `http://prusa-mk4.local`.
    - **Nom d'utilisateur** et **Mot de passe :** les valeurs de l'imprimante.
@@ -134,6 +186,8 @@ imprimante** dans l'onglet **Imprimantes**.
 Le mot de passe est stocké dans le **Gestionnaire d'identification** de Windows (Credential Manager) ou dans le
 **Trousseau** de macOS (Keychain), jamais dans le fichier de paramètres. Lorsque vous modifiez une imprimante plus tard,
 le champ du mot de passe affiche **Inchangé** ; laissez-le vide pour conserver le mot de passe enregistré.
+
+Sous Linux, le mot de passe va dans le trousseau de votre bureau (Secret Service, voir [2.3](#23-linux)).
 
 **Avertissement sous l'adresse :** une adresse `http://` qui peut se trouver hors du réseau local (une adresse IP
 publique, ou un nom d'hôte autre qu'un nom sans point ou se terminant par `.local`, `.lan` ou `.home.arpa`) affiche un
@@ -184,6 +238,7 @@ du fichier. Pendant l'enregistrement de la caméra d'une imprimante, l'info-bull
 
 - **Windows :** clic droit sur l'icône.
 - **macOS :** clic sur l'icône dans la barre des menus.
+- **Linux :** cliquez ou faites un clic droit sur l'icône, selon le bureau.
 
 Le menu contient :
 
@@ -222,7 +277,7 @@ la souris.
 |---|---|---|
 | **Fenêtre normale** | bouton dans la fenêtre, ou double-clic dans le mini-aperçu | pour bien regarder, à n'importe quelle taille, sur n'importe quel écran |
 | **Mini-aperçu** | bouton **Petit aperçu, toujours au premier plan** | une petite fenêtre qui reste au-dessus des autres fenêtres toute la journée |
-| **Plein écran** | **Windows :** F11 · **macOS :** ⌃⌘F · ou double-clic sur l'image ; **Esc** pour revenir | l'écran entier |
+| **Plein écran** | **Windows, Linux :** F11 · **macOS :** ⌃⌘F · ou double-clic sur l'image ; **Esc** pour revenir | l'écran entier |
 
 Le mini-aperçu comporte un bandeau d'informations sous l'image (progression, temps restant, heure de fin). Deux boutons
 déplient des lignes supplémentaires : le **nom de l'impression** et le **graphique des températures**. Le contenu du
@@ -253,6 +308,19 @@ dashcam, les timelapses et la détection des échecs d'impression continuent pen
 Le bouton en forme d'épingle de la fenêtre indique si la fenêtre reste au-dessus des autres fenêtres et permet de
 basculer d'un simple clic. La même option se trouve dans le menu contextuel de la fenêtre (**Toujours au premier
 plan**).
+
+**Linux sous Wayland :** le bouton n'y a aucun effet, c'est le bureau qui décide. Sous **KDE Plasma**, une règle de
+fenêtre garde le mini-aperçu au premier plan (libellés de l'interface anglaise) :
+
+1. Dans le mini-aperçu, appuyez sur **Alt+F3** (le menu de la fenêtre) et choisissez **More Actions → Configure Special
+   Window Settings…**. La règle est déjà réglée sur la classe de fenêtre `LayerPeek.MiniPreview`, que seul le
+   mini-aperçu possède.
+2. Cliquez sur **Add Property…**, choisissez **Keep above other windows** (Plasma 5 : **Keep above**), réglez-la sur
+   **Force** et **Yes**, puis confirmez avec **OK** ou **Apply**.
+
+Sous **GNOME**, appuyez sur **Alt+Espace** dans le mini-aperçu et choisissez **Always on Top** (Toujours au premier
+plan) ; GNOME ne s'en souvient pas pour la fois suivante. Sous X11 (aussi avec **Utiliser X11 (XWayland) au lieu de
+Wayland**, voir [2.3](#23-linux)), le bouton fonctionne comme sous Windows.
 
 ### 5.3 Menu contextuel de la fenêtre
 
@@ -341,6 +409,10 @@ parviennent bien.
 - **macOS :** la première notification demande l'autorisation ; cliquez sur **Autoriser**. Si les notifications sont
   désactivées dans **Réglages Système → Notifications**, les paramètres de LayerPeek proposent **Ouvrir les réglages
   Notifications**. Vérifiez aussi **Concentration**.
+- **Linux :** les notifications vont au service de notification du bureau. LayerPeek ne peut pas voir si vous les y
+  avez désactivées, ses paramètres n'affichent donc aucun avertissement. Si **Envoyer une notification de test**
+  échoue, aucun service de notification ne fonctionne (un bureau minimal peut en demander un, comme `dunst` ou `mako`).
+  Vérifiez aussi **Ne pas déranger**.
 
 Cliquer sur une notification d'imprimante ouvre l'interface web PrusaLink de l'imprimante. Une alerte d'échec
 d'impression ouvre la fenêtre de la caméra, un enregistrement échoué ouvre l'onglet **Enregistrement** des paramètres et
@@ -351,6 +423,8 @@ une conversion de timelapse terminée ouvre le dossier des enregistrements.
 Tous les enregistrements restent sur votre disque. Par défaut, ils vont dans le dossier **Vidéos** (Windows) ou
 **Films** (macOS), sous `LayerPeek`, avec un sous-dossier par imprimante, nommé d'après l'heure et l'impression. La
 vidéo est stockée en MP4 sans réencodage : elle ne sollicite presque pas le processeur.
+
+Sous Linux, ils vont dans votre dossier Vidéos (le dossier XDG `VIDEOS`, en général `~/Videos`) sous `LayerPeek`.
 
 <p align="center">
   <img src="../../docs/images/fr/camera-recording.jpg" alt="Haut de la fenêtre de la caméra avec les indicateurs TL et REC" width="860">
@@ -521,6 +595,7 @@ fonctions expérimentales portent un badge **Expérimental**.
   Français, Italiano, Polski. Elle ne modifie que les textes ; les nombres, les dates et les heures suivent les
   paramètres régionaux de votre système.
 - **Journalisation détaillée (Debug) :** ne l'activez que si on vous le demande lors d'un dépannage.
+- **Utiliser X11 (XWayland) au lieu de Wayland** (Linux uniquement) : voir [2.3](#23-linux).
 
 ### 11.5 Démarrage, MàJ
 
@@ -530,6 +605,9 @@ fonctions expérimentales portent un badge **Expérimental**.
   dossier Applications. Si vous avez désactivé LayerPeek dans **Réglages Système → Général → Ouverture et extensions**
   (Login Items & Extensions), vous seul pouvez l'y autoriser à nouveau ; le bouton **Ouvrir Réglages Système** vous y
   emmène.
+- **Linux :** **Démarrer à l’ouverture de session** et la section **Menu des applications** (**Ajouter au menu**,
+  **Retirer du menu**). Les deux ne fonctionnent que si LayerPeek tourne depuis son fichier AppImage. **Désinstaller…**
+  se trouve ici aussi (voir [16](#16-désinstallation)).
 - **Rechercher automatiquement les mises à jour**, **Proposer les versions préliminaires** et **Vérifier maintenant**
   (voir [12](#12-mises-à-jour)).
 
@@ -555,6 +633,7 @@ Paramètres de toutes les caméras (la caméra de chaque imprimante se configure
   Le test de la caméra et la détection des défauts d'impression utilisent toujours le processeur. Le changement
   s'applique après **Enregistrer** ; une fenêtre de caméra ouverte bascule à la prochaine image clé de la caméra (en
   général en quelques secondes), sans nouvelle connexion.
+  Sous Linux, **Automatique** décode aussi sur le processeur.
 
 ## 12. Mises à jour
 
@@ -570,6 +649,10 @@ dans le menu de l'icône et une seule fois sous forme de notification.
   relance pas (lancez-le depuis le menu Démarrer) et supprime les fichiers journaux de `%LOCALAPPDATA%\LayerPeek\logs`.
 - **macOS :** l'élément de menu télécharge la mise à jour et redémarre LayerPeek, mais seulement si l'app se trouve
   dans **Applications** (et non sur l'image disque ou dans Téléchargements).
+- **Linux :** l'élément du menu télécharge la mise à jour dans `/var/tmp`, remplace le fichier AppImage et lance la
+  nouvelle version, mais seulement si l'AppImage se trouve dans un dossier où vous pouvez écrire. Sinon, l'onglet
+  **Démarrage, MàJ** vous demande de le déplacer, par exemple dans `~/Applications`, et l'élément du menu ouvre la page
+  de la version.
 
 Vos paramètres et vos mots de passe sont conservés.
 
@@ -589,6 +672,18 @@ falsifiée : attendez la prochaine version ou suivez les annonces du projet.
 | Mots de passe | Gestionnaire d'identification Windows | trousseau de session (login) |
 | Journaux | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` |
 | Enregistrements | `Videos\LayerPeek` | `Movies/LayerPeek` |
+
+Sous Linux (les dossiers XDG ; les variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` et `XDG_CACHE_HOME`
+les déplacent) :
+
+| Quoi | Linux |
+|---|---|
+| Paramètres | `~/.config/LayerPeek/settings.json` |
+| Autres données (par exemple les images des imprimantes) | `~/.local/share/LayerPeek` |
+| Mots de passe | le trousseau (Secret Service), éléments `LayerPeek/…` |
+| Journaux | `~/.local/state/LayerPeek/logs` |
+| Cache | `~/.cache/LayerPeek` |
+| Enregistrements | `Videos/LayerPeek` |
 
 L'historique des températures est conservé uniquement en mémoire. LayerPeek se connecte uniquement aux imprimantes et
 caméras que vous ajoutez et, sauf si vous désactivez la recherche de mises à jour, à GitHub (la liste des versions, sans
@@ -724,6 +819,9 @@ système :
 - **macOS :** ouvrez **Trousseaux d'accès** (avec Spotlight), sélectionnez le trousseau **session** (login) et faites
   glisser le fichier dans la fenêtre. Double-cliquez sur le certificat, ouvrez **Se fier** et réglez **Lors de
   l'utilisation de ce certificat** sur **Toujours approuver** (Always Trust) ; confirmez avec votre mot de passe.
+- **Linux :** Ubuntu, Debian : `sudo cp ca.crt /usr/local/share/ca-certificates/printer-proxy-ca.crt` puis
+  `sudo update-ca-certificates` ; Arch, CachyOS : `sudo trust anchor --store ca.crt`. Quittez ensuite LayerPeek et
+  relancez-le.
 
 Relancez ensuite **Tester la connexion**.
 
@@ -755,6 +853,16 @@ d'accès](https://support.apple.com/guide/keychain-access/change-the-trust-setti
 
 **L'icône n'est pas visible (Windows).** Cliquez sur la flèche **`^`** dans la zone de notification et faites glisser
 l'icône de LayerPeek sur la barre des tâches.
+
+**Pas d'icône sous Linux.** GNOME a besoin de l'extension AppIndicator, et KDE peut cacher l'icône derrière la
+flèche : voir [2.3](#23-linux).
+
+**LayerPeek ne démarre pas sous Linux.** Si l'AppImage signale que FUSE manque, voir [2.3](#23-linux). S'il ne démarre
+qu'avec `--x11`, activez **Utiliser X11 (XWayland) au lieu de Wayland** dans l'onglet **Général**. Les journaux sont
+dans `~/.local/state/LayerPeek/logs`.
+
+**Le mot de passe disparaît après un redémarrage (Linux).** Aucun trousseau ne fonctionne. Installez et lancez GNOME
+Keyring, KWallet ou KeePassXC (avec l'intégration Secret Service activée) et saisissez de nouveau le mot de passe.
 
 **L'imprimante est Hors ligne.** Vérifiez que l'imprimante est allumée et connectée au réseau, que l'adresse est correcte
 (essayez-la dans un navigateur) et que votre ordinateur est sur le même réseau. Lancez **Tester la connexion** dans les
@@ -799,7 +907,13 @@ le modèle de votre imprimante, la version du firmware et votre système d'explo
 - **Windows, version ZIP :** quittez LayerPeek et supprimez son dossier.
 - **macOS :** quittez LayerPeek (**Quitter** dans son menu) et déplacez **LayerPeek** depuis **Applications** vers la
   Corbeille.
+- **Linux :** **Désinstaller…** dans l'onglet **Démarrage, MàJ** retire LayerPeek du menu des applications et du
+  démarrage à l'ouverture de session, puis le ferme ; supprimez ensuite le fichier AppImage (**Ouvrir le dossier** le
+  montre). Si vous supprimez seulement le fichier, l'entrée du menu reste.
 
 La désinstallation conserve vos paramètres, vos mots de passe et vos enregistrements. Pour les supprimer aussi, effacez
 les dossiers indiqués en [13](#13-où-sont-stockées-vos-données) et les entrées LayerPeek dans le Gestionnaire
 d'identification (Windows) ou dans Trousseaux d'accès (macOS).
+
+Sous Linux, supprimez les dossiers du chapitre [13](#13-où-sont-stockées-vos-données) et les éléments `LayerPeek/…` du
+trousseau (GNOME : l'application **Mots de passe et clés**, KDE : **KWalletManager**).

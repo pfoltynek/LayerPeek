@@ -86,7 +86,7 @@ X11), okno bez hostitele SNI (soukromá sběrnice `dbus-run-session`). Výsledky
       GNOME světlý / tmavý režim) a při škálování 200 % (32px bitmapa se v panelu zvětšuje – rozmazání zapsat; případná
       větší sada ikon pro Linux = nový úkol).
 - [ ] **T-256** (bez hostitele SNI): GNOME bez rozšíření AppIndicator (M4 GNOME před doinstalováním, nebo s vypnutým
-      rozšířením) → po 30 s okno „LayerPeek nemá ikonu v oznamovací oblasti“, „Otevřít příručku“ otevře příručku, Ukončit
+      rozšířením) → po 30 s okno „LayerPeek nemá ikonu v oznamovací oblasti“, „Otevřít příručku“ otevře kapitolu „2.3 Linux“ příručky (kotva `#23-linux`, T-269), Ukončit
       i zavření okna aplikaci ukončí (log: `No tray icon host … Missing after 30 s`).
 - [ ] **T-256** (autostart dřív než panel, až s T-266): přihlášení s autostartem → ikona se objeví (log: `A tray icon host
       appeared after … s`, nebo žádné čekání), žádné okno „nemá ikonu“.
@@ -228,6 +228,20 @@ Ověřeno v T-266 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
 - [ ] **T-267** (krit. „Úlohy linux-minimum a linux-edge projdou na `develop`“; ověřeno lokálně stejným příkazem): po
       sloučení do `develop` první běh `.github/workflows/ci.yml` na GitHubu – oba linuxové joby zelené, zapsat dobu běhu
       (studený a teplý), trefení cache NuGet a FFmpeg a že při selhání vzniknou artefakty `test-results-linux-*`.
+
+### Z T-269 (příručka, 2026-11-30)
+
+- [ ] **T-269** (krit. „Postup instalace z příručky ověřený na referenční distribuci“): na M1 (Kubuntu 24.04) a M5
+      (CachyOS KDE) a na jednom GNOME (Ubuntu 24.04) projít `manuals/en/manual.md` kapitolu 2.3 krok za krokem s vydaným
+      AppImage: uložení do `~/Applications`, spuštění přes **Vlastnosti** správce souborů (Dolphin, Nautilus – přesný
+      název volby zapsat) i `chmod +x`, chybějící FUSE (bez `fuse3` → hláška a `--appimage-extract-and-run`), okno
+      „Set up LayerPeek“, ikona v panelu (KDE „vždy zobrazit“ v nastavení oznamovací oblasti; GNOME Debian/Arch balíček
+      `gnome-shell-extension-appindicator` a název rozšíření v aplikaci Rozšíření), `--x11`. Kapitola 5.2: pravidlo KWin
+      přes **Alt+F3 → More Actions → Configure Special Window Settings…** (Plasma 6 i 5.27; vlastnost **Keep above other
+      windows** / Plasma 5 **Keep above**, potvrzení **OK** / **Apply**), GNOME **Alt+Space → Always on Top** u malého
+      náhledu bez titulku. Kapitola 16: aplikace **Passwords and Keys** (Seahorse) a **KWalletManager** ukazují položky
+      `LayerPeek/…`. Kapitola 14.5: `update-ca-certificates` / `trust anchor` a nový start LayerPeek → **Test connection**
+      přes proxy s vlastní CA projde. Odchylky opravit ve všech 8 příručkách.
 
 ### Z T-268 (E2E prohlížeče, 2026-11-30)
 

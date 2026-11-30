@@ -45,6 +45,17 @@ internal static class UserManual
         return SecurityChapterAnchors.TryGetValue(language, out string? anchor) ? ManualUri(language, anchor) : null;
     }
 
+    /// <summary>
+    /// The anchor of the section "2.3 Linux" (T-269), the same slug in every manual: it explains the tray icon on GNOME
+    /// (the AppIndicator extension) and KDE, linked from the window shown when the desktop has no tray (T-256).
+    /// </summary>
+    internal const string LinuxChapterAnchor = "23-linux";
+
+    /// <summary>
+    /// The section "2.3 Linux" of the manual of <paramref name="textCulture"/> (same language rule as <see cref="UriFor"/>).
+    /// </summary>
+    public static Uri LinuxChapterUriFor(CultureInfo textCulture) => ManualUri(LanguageOf(textCulture), LinuxChapterAnchor);
+
     private static string LanguageOf(CultureInfo textCulture)
     {
         ArgumentNullException.ThrowIfNull(textCulture);

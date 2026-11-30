@@ -1,10 +1,13 @@
 # Manual de usuario de LayerPeek
 
-*Para LayerPeek 1.1 en Windows 10/11 y macOS (Apple Silicon).* · [Otros idiomas](../README.md)
+*Para LayerPeek 1.1 en Windows 10/11 y macOS (Apple Silicon); Linux (x64) a partir de la primera versión que lo ofrezca.* · [Otros idiomas](../README.md)
 
 LayerPeek vigila sus impresoras 3D Prusa a través de la red local y muestra su estado en el área de notificación de
 Windows o en la barra de menús de macOS. No tiene ventana principal: todo empieza en el menú del icono. Este manual
 describe ambos sistemas; donde Windows y macOS se diferencian, el texto lo indica o muestra las dos variantes.
+
+En **Linux** el icono está en la bandeja del sistema del panel (KDE Plasma, o GNOME con la extensión AppIndicator).
+Donde Linux es distinto, el texto lo indica; su instalación y sus particularidades están en [2.3 Linux](#23-linux).
 
 > [!NOTE]
 > LayerPeek es un proyecto independiente de la comunidad, no un producto oficial de Prusa Research.
@@ -35,6 +38,10 @@ describe ambos sistemas; donde Windows y macOS se diferencian, el texto lo indic
 - **Un ordenador en la misma red local** que la impresora:
   - Windows 10 u 11 (x64), Windows 11 (ARM64),
   - macOS 14 o posterior en Apple Silicon (M1 o posterior).
+  - Linux (x64) con KDE Plasma 5.27 o posterior, o GNOME con la extensión AppIndicator: Ubuntu y Kubuntu 24.04 y
+    26.04 LTS y la última versión de Ubuntu, Debian stable, Arch Linux y CachyOS. Otras distribuciones cuyo escritorio
+    muestre iconos en la bandeja del sistema (StatusNotifierItem) pueden funcionar, pero no se han probado; Ubuntu 22.04
+    y Fedora no son compatibles.
 - **Una cámara (opcional):** cualquier cámara con una transmisión **RTSP H.264** accesible desde su ordenador, por
   ejemplo la cámara Prusa Buddy3D. Sin cámara sigue teniendo el icono, las notificaciones y el diagnóstico.
 
@@ -93,6 +100,47 @@ Los usuarios avanzados pueden, en su lugar, quitar el atributo de cuarentena en 
 
 LayerPeek vive solo en la barra de menús. No tiene icono en el Dock y no aparece en el selector de apps (⌘⇥).
 
+### 2.3 Linux
+
+| Paquete | Qué hace |
+|---|---|
+| **AppImage** `LayerPeek-X.Y.Z-linux-x64.AppImage` | Un solo archivo que lo contiene todo: sin instalación y sin derechos de administrador. Puede añadirse al menú de aplicaciones, iniciarse al iniciar sesión y actualizarse solo. |
+
+1. Guarde el archivo en una carpeta propia, por ejemplo `~/Applications` (créela). Déjelo allí: LayerPeek solo puede
+   actualizarse solo en una carpeta en la que usted pueda escribir.
+2. Permita ejecutarlo: abra las **Propiedades** del archivo en el gestor de archivos y permita ejecutarlo como
+   programa, o en un terminal: `chmod +x ~/Applications/LayerPeek-*.AppImage`.
+3. Inícielo con un doble clic o desde el terminal.
+
+El AppImage necesita FUSE para iniciarse, que suele estar instalado. Si no se inicia e indica que falta FUSE, instale el
+paquete `fuse3` (Ubuntu, Debian: `sudo apt install fuse3`; Arch, CachyOS: `sudo pacman -S fuse3`); el antiguo
+`libfuse2` no hace falta. Sin FUSE también se inicia así:
+`~/Applications/LayerPeek-X.Y.Z-linux-x64.AppImage --appimage-extract-and-run`.
+
+En el primer inicio, la ventana **Configurar LayerPeek** ofrece **Añadir al menú de aplicaciones (sus ventanas y
+notificaciones también mostrarán el icono de LayerPeek)** e **Iniciar al iniciar sesión**, ambas marcadas. **Aplicar**
+configura lo que está marcado, **Ahora no**, nada. La ventana no vuelve a aparecer; ambas cosas se pueden cambiar más
+tarde en la pestaña **Inicio y actualizaciones** de la configuración. Si mueve el AppImage a otra carpeta, inícielo una
+vez desde allí: la entrada del menú y el inicio al iniciar sesión lo siguen.
+
+**El icono en el panel.** KDE Plasma lo muestra en la bandeja del sistema; si está oculto tras la flecha, abra la
+configuración de la bandeja (clic derecho en la flecha) y haga que LayerPeek se muestre siempre. GNOME solo muestra
+iconos en la bandeja con la extensión **AppIndicator**: en Ubuntu ya está activada; en Debian, Arch y CachyOS instale el
+paquete `gnome-shell-extension-appindicator`, cierre la sesión, vuelva a entrar y active **AppIndicator and
+KStatusNotifierItem Support** en la aplicación **Extensiones**. Sin bandeja del sistema, LayerPeek muestra la ventana
+**LayerPeek no tiene icono en la bandeja del sistema** con **Abrir el manual** y se cierra.
+
+**Wayland y X11.** LayerPeek funciona en Wayland de forma predeterminada (en una sesión X11, en X11). En Wayland, el
+escritorio coloca las ventanas: el monitor y la posición de la ventana de la cámara de la configuración no se usan y
+**Siempre encima** no tiene efecto (para la vista mini, vea [5.2](#52-siempre-encima)). Si las ventanas no se comportan
+bien, active **Usar X11 (XWayland) en lugar de Wayland** en la pestaña **General**; se aplica tras reiniciar. Si
+LayerPeek no se inicia en absoluto en Wayland, inícielo una vez con `--x11` (o con la variable de entorno
+`LAYERPEEK_X11=1`) y active la opción.
+
+**Contraseñas.** LayerPeek guarda las contraseñas en el llavero de su escritorio (Secret Service: GNOME Keyring, KWallet,
+o KeePassXC con la integración de Secret Service activada). Si no hay ningún llavero en marcha, la configuración de la
+impresora lo indica: la contraseña solo sirve entonces hasta cerrar LayerPeek.
+
 ## 3. Primeros pasos
 
 ### 3.1 Activar PrusaLink en la impresora
@@ -113,6 +161,7 @@ PrusaLink está activado y anote:
 2. Abra el menú del icono (**Windows:** clic derecho en el icono, **macOS:** clic en él) y elija **Añadir impresora…**.
    Se abre la ventana **Configuración** en la pestaña **Impresoras**.
 3. Rellene:
+   - **Linux:** en la bandeja del sistema del panel (si falta, vea [2.3](#23-linux)).
    - **Nombre:** el nombre que prefiera, p. ej. `CORE One`.
    - **Dirección:** una dirección IP o un nombre de host, p. ej. `192.168.1.20` o `http://prusa-mk4.local`.
    - **Nombre de usuario** y **Contraseña:** los valores de la impresora.
@@ -132,6 +181,8 @@ impresora** en la pestaña **Impresoras**.
 La contraseña se guarda en el **Administrador de credenciales de Windows** o en el **Llavero de macOS**, nunca en el
 archivo de configuración. Cuando más adelante edite una impresora, el campo de la contraseña muestra **Sin cambios**;
 déjelo vacío para conservar la contraseña guardada.
+
+En Linux la contraseña se guarda en el llavero de su escritorio (Secret Service, vea [2.3](#23-linux)).
 
 **Advertencia bajo la dirección:** una dirección `http://` que puede estar fuera de la red local (una dirección IP
 pública, o un nombre de host que no sea un nombre sin punto ni termine en `.local`, `.lan` o `.home.arpa`) muestra una
@@ -183,6 +234,7 @@ el nombre del archivo. Mientras se graba la cámara de una impresora, la informa
 
 - **Windows:** haga clic derecho en el icono.
 - **macOS:** haga clic en el icono de la barra de menús.
+- **Linux:** haga clic o clic derecho en el icono, según el escritorio.
 
 El menú contiene:
 
@@ -217,7 +269,7 @@ Antes de añadir la primera impresora, el menú ofrece **Añadir impresora…** 
 |---|---|---|
 | **Ventana normal** | botón en la ventana, o doble clic en la vista mini | para verla bien, a cualquier tamaño y en cualquier monitor |
 | **Vista mini** | botón **Vista previa pequeña, siempre encima** | una ventana pequeña que se queda por encima de las demás todo el día |
-| **Pantalla completa** | **Windows:** F11 · **macOS:** ⌃⌘F · o doble clic en la imagen; **Esc** vuelve atrás | toda la pantalla |
+| **Pantalla completa** | **Windows, Linux:** F11 · **macOS:** ⌃⌘F · o doble clic en la imagen; **Esc** vuelve atrás | toda la pantalla |
 
 La vista mini tiene una franja de información debajo de la imagen (progreso, tiempo restante, hora de finalización).
 Dos botones despliegan filas adicionales: el **nombre de la impresión** y el **gráfico de temperaturas**. Lo que muestra
@@ -247,6 +299,18 @@ detección de fallos de impresión siguen funcionando mientras tanto.
 
 El botón de chincheta de la ventana indica si la ventana se queda por encima de las demás y lo cambia con un solo clic.
 La misma opción está en el menú contextual de la ventana (**Siempre encima**).
+
+**Linux en Wayland:** allí el botón no tiene efecto, decide el escritorio. En **KDE Plasma**, una regla de ventana
+mantiene la vista mini encima (nombres de la interfaz en inglés):
+
+1. En la vista mini pulse **Alt+F3** (el menú de la ventana) y elija **More Actions → Configure Special Window
+   Settings…**. La regla ya está ajustada a la clase de ventana `LayerPeek.MiniPreview`, que solo tiene la vista mini.
+2. Haga clic en **Add Property…**, elija **Keep above other windows** (Plasma 5: **Keep above**), ajústela a **Force** y
+   **Yes**, y confirme con **OK** o **Apply**.
+
+En **GNOME** pulse **Alt+Espacio** en la vista mini y elija **Always on Top** (Siempre encima); GNOME no lo recuerda para
+la próxima vez. En X11 (también con **Usar X11 (XWayland) en lugar de Wayland**, vea [2.3](#23-linux)) el botón funciona
+como en Windows.
 
 ### 5.3 Menú contextual de la ventana
 
@@ -334,6 +398,10 @@ El **Sonido** puede estar desactivado, activado solo para las notificaciones imp
 - **macOS:** la primera notificación pide permiso; haga clic en **Permitir**. Si las notificaciones están desactivadas
   en **Ajustes del Sistema → Notificaciones**, la configuración de LayerPeek ofrece **Abrir ajustes de
   Notificaciones**. Compruebe también los **Modos de concentración**.
+- **Linux:** las notificaciones van al servicio de notificaciones del escritorio. LayerPeek no puede ver si las ha
+  desactivado allí, así que su configuración no muestra ningún aviso. Si **Enviar notificación de prueba** falla, no hay
+  ningún servicio de notificaciones en marcha (un escritorio mínimo puede necesitar uno como `dunst` o `mako`).
+  Compruebe también **No molestar**.
 
 Al hacer clic en una notificación de la impresora se abre su interfaz web PrusaLink. Una alarma de fallo de impresión
 abre la ventana de la cámara, una grabación fallida abre la pestaña **Grabación** de la configuración y una conversión
@@ -344,6 +412,8 @@ de timelapse terminada abre la carpeta de grabaciones.
 Todas las grabaciones se quedan en su disco. De forma predeterminada se guardan en la carpeta **Vídeos** (Windows) o
 **Películas** (macOS), dentro de `LayerPeek`, con una subcarpeta por impresora y nombres según la hora y la impresión.
 El vídeo se guarda como MP4 sin recodificar, por lo que apenas consume CPU.
+
+En Linux van a su carpeta Vídeos (la carpeta XDG `VIDEOS`, normalmente `~/Videos`) dentro de `LayerPeek`.
 
 <p align="center">
   <img src="../../docs/images/es/camera-recording.jpg" alt="Parte superior de la ventana de la cámara con los indicadores TL y REC" width="860">
@@ -505,6 +575,7 @@ experimentales llevan la etiqueta **Experimental**.
 - **Idioma:** **Idioma del sistema** o uno de estos: English, Čeština, Slovenčina, Deutsch, Español, Français, Italiano,
   Polski. Solo cambia los textos; los números, las fechas y las horas siguen la configuración regional de su sistema.
 - **Registro detallado (Debug):** actívelo solo cuando se lo pidan durante la solución de un problema.
+- **Usar X11 (XWayland) en lugar de Wayland** (solo Linux): vea [2.3](#23-linux).
 
 ### 11.5 Inicio y actualizaciones
 
@@ -513,6 +584,9 @@ experimentales llevan la etiqueta **Experimental**.
 - **macOS:** **Abrir al iniciar sesión**. Desactivado de forma predeterminada; disponible solo cuando LayerPeek está en
   la carpeta Aplicaciones. Si desactivó LayerPeek en **Ajustes del Sistema → General → Ítems de inicio y extensiones**,
   solo usted puede volver a permitirlo allí; el botón **Abrir Ajustes del Sistema** le lleva a ese lugar.
+- **Linux:** **Iniciar al iniciar sesión** y la sección **Menú de aplicaciones** (**Añadir al menú**, **Quitar del
+  menú**). Ambos funcionan solo cuando LayerPeek se ejecuta desde su archivo AppImage. Aquí está también
+  **Desinstalar…** (vea [16](#16-desinstalación)).
 - **Buscar actualizaciones automáticamente**, **Ofrecer versiones preliminares** y **Comprobar ahora** (consulte
   [12](#12-actualizaciones)).
 
@@ -538,6 +612,7 @@ Ajustes para todas las cámaras (la cámara de cada impresora se configura en su
   La prueba de la cámara y la detección de errores de impresión usan siempre el procesador. El cambio se aplica después
   de **Guardar**; una ventana de la cámara abierta cambia en el siguiente fotograma clave de la cámara (normalmente en
   pocos segundos), sin volver a conectarse.
+  En Linux, **Automática** también decodifica en el procesador.
 
 ## 12. Actualizaciones
 
@@ -553,6 +628,10 @@ notificación.
   desde el menú Inicio) y borra los archivos de registro de `%LOCALAPPDATA%\LayerPeek\logs`.
 - **macOS:** el elemento del menú descarga la actualización y reinicia LayerPeek, pero solo cuando la app está en
   **Aplicaciones** (no en la imagen de disco ni en Descargas).
+- **Linux:** el elemento del menú descarga la actualización en `/var/tmp`, reemplaza el archivo AppImage e inicia la
+  nueva versión, pero solo si el AppImage está en una carpeta en la que usted puede escribir. Si no, la pestaña **Inicio
+  y actualizaciones** le pide moverlo, por ejemplo a `~/Applications`, y el elemento del menú abre la página de la
+  versión.
 
 Su configuración y sus contraseñas se conservan.
 
@@ -572,6 +651,18 @@ los anuncios del proyecto.
 | Contraseñas | Administrador de credenciales de Windows | llavero de inicio de sesión |
 | Registros | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` |
 | Grabaciones | `Videos\LayerPeek` | `Movies/LayerPeek` |
+
+En Linux (las carpetas XDG; las variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` y `XDG_CACHE_HOME`
+las cambian de sitio):
+
+| Qué | Linux |
+|---|---|
+| Configuración | `~/.config/LayerPeek/settings.json` |
+| Otros datos (p. ej., imágenes de impresoras) | `~/.local/share/LayerPeek` |
+| Contraseñas | el llavero (Secret Service), elementos `LayerPeek/…` |
+| Registros | `~/.local/state/LayerPeek/logs` |
+| Caché | `~/.cache/LayerPeek` |
+| Grabaciones | `Videos/LayerPeek` |
 
 El historial de temperaturas se guarda solo en memoria. LayerPeek se conecta únicamente a las impresoras y cámaras que
 usted añada y, salvo que desactive la búsqueda de actualizaciones, a GitHub (la lista de versiones, sin ninguna cuenta,
@@ -706,6 +797,9 @@ concreto; añada el certificado de su CA (`ca.crt` o el `root.crt` de Caddy) al 
 - **macOS:** abra **Acceso a Llaveros** (búsquelo con Spotlight), seleccione el llavero **Inicio de sesión** (login) y
   arrastre el archivo a la ventana. Haga doble clic en el certificado, abra **Confiar** y ajuste **Al utilizar este
   certificado** en **Confiar siempre** (Always Trust); confirme con su contraseña.
+- **Linux:** Ubuntu, Debian: `sudo cp ca.crt /usr/local/share/ca-certificates/printer-proxy-ca.crt` y después
+  `sudo update-ca-certificates`; Arch, CachyOS: `sudo trust anchor --store ca.crt`. Después cierre LayerPeek y vuelva a
+  iniciarlo.
 
 Después ejecute de nuevo **Probar conexión**.
 
@@ -737,6 +831,16 @@ Llaveros](https://support.apple.com/guide/keychain-access/change-the-trust-setti
 
 **El icono no se ve (Windows).** Haga clic en la flecha **`^`** del área de notificación y arrastre el icono de
 LayerPeek a la barra de tareas.
+
+**No hay icono en Linux.** GNOME necesita la extensión AppIndicator, y KDE puede ocultar el icono tras la flecha: vea
+[2.3](#23-linux).
+
+**LayerPeek no se inicia en Linux.** Si el AppImage indica que falta FUSE, vea [2.3](#23-linux). Si solo se inicia con
+`--x11`, active **Usar X11 (XWayland) en lugar de Wayland** en la pestaña **General**. Los registros están en
+`~/.local/state/LayerPeek/logs`.
+
+**La contraseña desaparece tras reiniciar (Linux).** No hay ningún llavero en marcha. Instale e inicie GNOME Keyring,
+KWallet o KeePassXC (con la integración de Secret Service activada) y vuelva a introducir la contraseña.
 
 **La impresora está Sin conexión.** Compruebe que la impresora está encendida y conectada a la red, que la dirección es
 correcta (pruébela en un navegador) y que su ordenador está en la misma red. Ejecute **Probar conexión** en la
@@ -780,7 +884,13 @@ el modelo de su impresora, la versión del firmware y el sistema operativo.
 - **Windows, versión instalada:** **Configuración → Aplicaciones → Aplicaciones instaladas → LayerPeek → Desinstalar**.
 - **Windows, versión ZIP:** salga de LayerPeek y elimine su carpeta.
 - **macOS:** salga de LayerPeek (**Salir** en su menú) y mueva **LayerPeek** de **Aplicaciones** a la Papelera.
+- **Linux:** **Desinstalar…** en la pestaña **Inicio y actualizaciones** quita LayerPeek del menú de aplicaciones y del
+  inicio al iniciar sesión y lo cierra; después borre el archivo AppImage (**Abrir carpeta** lo muestra). Si solo borra
+  el archivo, la entrada del menú se queda.
 
 La desinstalación conserva su configuración, sus contraseñas y sus grabaciones. Para eliminarlas también, borre las
 carpetas de [13](#13-dónde-se-guardan-sus-datos) y las entradas de LayerPeek en el Administrador de credenciales
 (Windows) o en Acceso a Llaveros (macOS).
+
+En Linux borre las carpetas de [13](#13-dónde-se-guardan-sus-datos) y los elementos `LayerPeek/…` del llavero (GNOME: la
+aplicación **Contraseñas y claves**, KDE: **KWalletManager**).
