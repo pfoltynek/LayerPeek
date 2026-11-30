@@ -8,8 +8,9 @@ using LayerPeek.Tests.Shared;
 namespace LayerPeek.E2E.Tests.Infrastructure;
 
 /// <summary>
-/// The installed Microsoft Edge (Playwright <c>Channel = "msedge"</c>, headless) for the whole test assembly. Nothing is
-/// ever downloaded: without Edge every browser test is skipped (<see cref="Assert.Skip(string)"/>).
+/// The installed Microsoft Edge (Playwright <c>Channel = "msedge"</c>, headless; on Linux the distribution's Chromium,
+/// Google Chrome or Edge, <see cref="BrowserChoice"/>) for the whole test assembly. Nothing is ever downloaded: without
+/// the browser every browser test is skipped (<see cref="Assert.Skip(string)"/>).
 /// <para>
 /// Everything the driver and the browser write (profiles, artifacts, temporary files) lies under
 /// <see cref="Root"/>, which is removed before the first test (leftovers of a crashed run, including still running
@@ -34,9 +35,6 @@ public sealed class EdgeFixture : IAsyncLifetime
 
     /// <summary>How the <c>--user-data-dir</c> of a process started by these tests begins (no match for a sibling name).</summary>
     public static readonly string ProcessMarker = Root + Path.DirectorySeparatorChar;
-
-    /// <summary>Playwright's name of the installed stable Edge.</summary>
-    public const string Channel = "msedge";
 
     private static readonly TimeSpan ProcessExitTimeout = TimeSpan.FromSeconds(15);
 

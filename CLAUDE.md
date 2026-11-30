@@ -59,7 +59,7 @@ src/
   LayerPeek.App            Avalonia tray app, composition root, platform specifics
 tests/
   <Project>.Tests          one xUnit v3 project per src library
-  LayerPeek.E2E.Tests      cross-cutting browser E2E tests (Playwright + installed Edge, skipped without Edge)
+  LayerPeek.E2E.Tests      cross-cutting browser E2E tests (Playwright + installed Edge; on Linux distribution Chromium/Chrome; skipped without a browser)
   LayerPeek.App.UiTests    cross-cutting Avalonia headless UI tests (T-031)
   Shared/                  test helpers shared by several test projects (linked files, no copies)
   PrusaSimulator.Tests     tests of the developer simulator (tools/PrusaSimulator)

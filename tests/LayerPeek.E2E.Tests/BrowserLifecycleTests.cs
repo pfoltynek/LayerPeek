@@ -41,6 +41,81 @@ public sealed class BrowserLifecycleTests(EdgeFixture edge)
     }
 
     [Fact]
+    public void WindowsAndMacOSUseEdge()
+    {
+        Assert.SkipWhen(OperatingSystem.IsLinux(), "Linux chooses among Chromium, Google Chrome and Edge (see the ForLinux tests).");
+
+        Assert.Same(BrowserChoice.Edge, BrowserChoice.Current);
+        Assert.Equal("msedge", BrowserChoice.Current.Channel);
+    }
+
+    [Fact]
+    public void LinuxPrefersTheDistributionChromiumThenChromeThenEdge()
+    {
+        string[] all = [.. BrowserChoice.LinuxChromiumPaths, BrowserChoice.LinuxChromePath, BrowserChoice.LinuxEdgePath];
+
+        BrowserChoice chromium = BrowserChoice.ForLinux(all.Contains, static _ => false);
+        BrowserChoice olderUbuntu = BrowserChoice.ForLinux(static p => p == "/usr/bin/chromium-browser", static _ => false);
+        BrowserChoice chrome = BrowserChoice.ForLinux(static p => p is BrowserChoice.LinuxChromePath or BrowserChoice.LinuxEdgePath, static _ => false);
+        BrowserChoice edge = BrowserChoice.ForLinux(static p => p == BrowserChoice.LinuxEdgePath, static _ => false);
+
+        Assert.Equal(("/usr/bin/chromium", (string?)null, (string?)null), (chromium.ExecutablePath, chromium.Channel, chromium.MissingReason));
+        Assert.Equal("/usr/bin/chromium-browser", olderUbuntu.ExecutablePath);
+        Assert.Equal(("chrome", (string?)null), (chrome.Channel, chrome.ExecutablePath));
+        Assert.Same(BrowserChoice.Edge, edge);
+    }
+
+    [Fact]
+    public void LinuxSkipsASnapChromiumAndSaysWhy()
+    {
+        Func<string, bool> ubuntu = static p => p == "/usr/bin/chromium-browser";
+
+        BrowserChoice snapOnly = BrowserChoice.ForLinux(ubuntu, static _ => true);
+        BrowserChoice snapAndChrome = BrowserChoice.ForLinux(static p => p is "/usr/bin/chromium-browser" or BrowserChoice.LinuxChromePath, static _ => true);
+        BrowserChoice none = BrowserChoice.ForLinux(static _ => false, static _ => false);
+
+        Assert.Contains("snap", snapOnly.MissingReason, StringComparison.Ordinal);
+        Assert.Equal("chrome", snapAndChrome.Channel);
+        Assert.Null(snapAndChrome.MissingReason);
+        Assert.Contains("No Chromium, Google Chrome or Microsoft Edge is installed", none.MissingReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UbuntuTransitionalChromiumScriptIsASnapWrapper()
+    {
+        // Ubuntu 24.04, package chromium-browser 2:1snap1-0ubuntu2: /usr/bin/chromium-browser.
+        Assert.True(BrowserChoice.IsSnapWrapper("#! /bin/sh\n\nexec /snap/bin/chromium \"$@\"\n"));
+        Assert.False(BrowserChoice.IsSnapWrapper("#!/bin/sh\nexec /usr/lib/chromium/chromium \"$@\"\n"));
+        Assert.False(BrowserChoice.IsSnapWrapper("\u007fELF\u0002\u0001 /snap/bin/"));
+    }
+
+    [Fact]
+    public void LinkIntoSnapIsASnap()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need extra rights on Windows; the check is used on Linux only.");
+
+        string directory = Path.Combine(EdgeFixture.Root, "snap-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string script = Path.Combine(directory, "chromium");
+            File.WriteAllText(script, "#!/bin/sh\nexec /usr/lib/chromium/chromium \"$@\"\n");
+            string toScript = Path.Combine(directory, "via-link");
+            File.CreateSymbolicLink(toScript, script);
+            string toSnap = Path.Combine(directory, "snap-link");
+            File.CreateSymbolicLink(toSnap, "/snap/bin/chromium");
+
+            Assert.False(BrowserChoice.IsSnap(script));
+            Assert.False(BrowserChoice.IsSnap(toScript));
+            Assert.True(BrowserChoice.IsSnap(toSnap));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OnlyTheBrowserProfileSwitchMarksAnOwnProcess()
     {
         string marker = EdgeFixture.ProcessMarker;
@@ -133,7 +208,7 @@ public sealed class BrowserLifecycleTests(EdgeFixture edge)
         List<System.Diagnostics.Process> running = OwnProcesses.Find(EdgeFixture.ProcessMarker);
         try
         {
-            Assert.Contains(running, static p => p.ProcessName.Contains("edge", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(running, static p => p.ProcessName.Contains(BrowserChoice.Current.ProcessName, StringComparison.OrdinalIgnoreCase));
         }
         finally
         {
