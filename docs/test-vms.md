@@ -29,15 +29,19 @@ Starší rozhodnutí (2026-11-28, v T-272): svobodné nástroje s licencí sluč
 ```
 tools/test-vms/
   matrix.json             sdílený popis matice (řádky, desktopy, sezení, zdroj image)
-  TestVms.psm1            společná vrstva na hostiteli (pwsh 7): čtení matice, jména strojů, heslo, git bundle, kroky
-  test-vms.ps1            vstupní bod: test-vms.ps1 <příkaz> -Row M1 -Desktop kde [-Session x11]
+  TestVms.psm1            společná vrstva na hostiteli (pwsh 7): čtení matice, jména strojů, heslo, git bundle, kroky (T-276)
+  test-vms.ps1            vstupní bod: test-vms.ps1 <příkaz> -Row M1 -Desktop kde [-Session x11] (T-276)
+  test-vms.Tests.ps1      Pester: matice, kroky s falešným poskytovatelem, Incus s falešným incus, čisté části Hyper-V
   providers/
     Incus.psm1            poskytovatel Linux (T-277)
     HyperV.psm1           poskytovatel Windows (T-278)
     Lima.psm1 nebo Utm.psm1  poskytovatel macOS (T-279, až po rozhodnutí)
-  guest/                  (prototyp z T-272 už v repozitáři, T-276 ho dokončí)
-    provision.sh          společná vrstva v hostu (bash, root): desktop buňky, prerekvizity, uživatel s autologinem, .NET SDK
-    build-and-test.sh     společná vrstva v hostu (bash, uživatel): clone z bundle, dotnet build, dotnet test
+  guest/
+    provision.sh          společná vrstva v hostu (bash, root): desktop buňky, prerekvizity, uživatel s autologinem, .NET SDK,
+                          PowerShell 7 a Pester, prohlížeč pro E2E; --switch-session jen přepne autologin
+    build-and-test.sh     společná vrstva v hostu (bash, uživatel): clone z bundle, dotnet build, dotnet test jako CI
+                          (alokační testy zvlášť)
+    run-in-session.sh     příkaz uživatele v jeho grafickém sezení (prostředí z systemctl --user show-environment)
     windows/              host Windows 11 (T-280): autounattend.xml (šablona), provision.ps1, build-and-test.ps1
   prototype/              prototypy z T-272 pro hostitele Linux (Incus), nahradí je test-vms.ps1 a poskytovatelé
     make-linux-vm.sh      jeden linuxový stroj matice (T-277)
@@ -57,7 +61,12 @@ tools/test-vms/
 
 ### Rozhraní poskytovatele
 
-Každý poskytovatel je modul s těmito funkcemi (společná vrstva nic jiného nevolá):
+Každý poskytovatel je modul s těmito funkcemi (společná vrstva nic jiného nevolá; `Import-TestVmProvider` odmítne modul,
+kterému některá chybí). Navíc oproti prvnímu návrhu: `Test-TestVmProviderPrerequisites` (příkaz `check`, seznam
+problémů s návodem), `Get-TestVmInstanceState` (`list`, stav nebo nic) a `Receive-TestVmFile` (zpráva `verify` zpět).
+Všechny dostávají `-StateDirectory` (soukromá složka stroje: klíč SSH, `known_hosts`, disky Hyper-V);
+`Invoke-TestVmCommand` bere příkaz jako pole argumentů (`-Arguments`, Incus je předá beze změny, Hyper-V je pro ssh
+uzavře do apostrofů) a vrací kód ukončení, výstup jde na konzoli a s `-LogPath` do logu.
 
 | Funkce | Incus | Hyper-V |
 |---|---|---|
@@ -74,11 +83,14 @@ Každý poskytovatel je modul s těmito funkcemi (společná vrstva nic jiného 
 
 | Příkaz | Co udělá |
 |---|---|
+| `check` | co hostitel pro poskytovatele ještě potřebuje (s návodem) |
 | `list` | buňky matice (`M1-gnome-wayland` …) a stav jejich strojů |
-| `create` | `New-TestVmInstance`, start, `provision.sh` s desktopem a sezením buňky, snímek `provisioned` |
-| `build` | `git bundle` aktuální větve → host, `build-and-test.sh` (clone/fetch, `dotnet build`, `dotnet test`) |
+| `create` | `New-TestVmInstance`, start, `provision.sh` s desktopem a sezením buňky, restart do grafického sezení, snímek `provisioned`; `-WithChrome` na Ubuntu nainstaluje Google Chrome pro E2E |
+| `session` | přepne autologin hotového stroje na `-Session` (`provision.sh --switch-session`) a restartuje ho |
+| `build` | `git bundle` větve `-Ref` (výchozí aktuální) → host, `build-and-test.sh` (clone/fetch, `dotnet build`, `dotnet test` jako CI); kód ukončení testů |
+| `stop` / `start` | vypne / spustí stroj |
 | `copy-appimage` | AppImage z `artifacts/release/<verze>/dist/` do `~/Applications` hosta (pro `linux.install` z T-271) |
-| `verify` | `pwsh tools/linux-verify.ps1` v grafickém sezení hosta; zprávu z `artifacts/verify/` zkopíruje zpět na hostitele |
+| `verify` | `pwsh tools/linux-verify.ps1 -Unattended` v grafickém sezení hosta (po `build`, který tam dal repozitář); zprávu zkopíruje zpět do stavové složky stroje (`<stav>/verify/`). Interaktivní běh s ručními body spustí uživatel v okně stroje (`console`) |
 | `console` | okno stroje |
 | `snapshot` / `restore` | snímek a návrat (výchozí `provisioned`) |
 | `delete` | smaže stroj |
@@ -86,9 +98,10 @@ Každý poskytovatel je modul s těmito funkcemi (společná vrstva nic jiného 
 Jméno stroje: `layerpeek-<řádek>-<desktop>` (např. `layerpeek-m1-kde`); sezení (Wayland/X11) se přepíná v rámci jednoho
 stroje (`provision.sh --session` jen přepíše autologin), takže na buňku matice nevzniká zvláštní stroj.
 
-**Heslo uživatele VM** se vygeneruje při `create` (náhodné, 16 B base64) a uloží jen na hostiteli mimo repozitář:
-`~/.local/state/LayerPeek/test-vms/<jméno>.password` (Linux, podle `XDG_STATE_HOME`), `%LOCALAPPDATA%\LayerPeek\test-vms\`
-(Windows), `~/Library/Application Support/LayerPeek/test-vms/` (macOS), s právy jen pro uživatele. Do hosta jde jako
+**Heslo uživatele VM** se vygeneruje při `create` (náhodné, 16 B base64) a uloží jen na hostiteli mimo repozitář do
+stavové složky stroje: `~/.local/state/LayerPeek/test-vms/<jméno>/password` (Linux, podle `XDG_STATE_HOME`),
+`%LOCALAPPDATA%\LayerPeek\test-vms\<jméno>\` (Windows), `~/Library/Application Support/LayerPeek/test-vms/<jméno>/`
+(macOS), s právy jen pro uživatele (složka 0700, soubor 0600); tam jsou i logy (`provision.log`, `build-*.log`). Do hosta jde jako
 soubor, který `provision.sh` po použití smaže; v příkazové řádce ani v logu se neobjeví. Stejně klíč SSH pro Hyper-V.
 
 ## Sdílený popis matice `tools/test-vms/matrix.json`
@@ -310,7 +323,7 @@ Desktop v Limě se zobrazí přes `video.display: "vz"` nebo `"cocoa"` (okno na 
 
 | Úkol | Platforma | Obsah |
 |---|---|---|
-| [T-276](../tasks/todo/T-276-test-vms-shared-layer.md) | all | společná vrstva: `matrix.json`, `guest/provision.sh` a `guest/build-and-test.sh` (z prototypu T-272), `TestVms.psm1`, `test-vms.ps1`, Pester s falešným poskytovatelem |
+| [T-276](../tasks/done/T-276-test-vms-shared-layer.md) | all | společná vrstva: `matrix.json`, `guest/provision.sh` a `guest/build-and-test.sh` (z prototypu T-272), `TestVms.psm1`, `test-vms.ps1`, Pester s falešným poskytovatelem |
 | [T-277](../tasks/todo/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
 | [T-278](../tasks/todo/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
 | [T-279](../tasks/todo/T-279-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |

@@ -1,0 +1,241 @@
+<#
+.SYNOPSIS
+    Pester tests of the test VM tool (T-276, docs/test-vms.md): the matrix, the steps of the shared layer with a stand-in
+    provider (order, names, secrets never on a command line). No VM, no hypervisor; runs on every OS (dotnet test, PesterScriptTests).
+#>
+BeforeAll {
+    $script:Tool = $PSScriptRoot
+    $script:Repo = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
+    Import-Module (Join-Path $script:Tool 'TestVms.psm1') -Force
+    Import-Module (Join-Path $script:Repo 'tools' 'VerifyTools.psm1') -Force
+    $script:Matrix = Get-TestVmMatrix
+    $env:LAYERPEEK_TEST_VMS_STATE = Join-Path $TestDrive 'state'
+
+    # A provider that records its calls instead of running a hypervisor.
+    function script:New-FakeProvider {
+        param([string] $ExistingState, [int] $CommandExitCode = 0)
+        New-Module -Name "FakeProvider$([guid]::NewGuid().ToString('N'))" -ArgumentList $ExistingState, $CommandExitCode -ScriptBlock {
+            param($existing, $exitCode)
+            $script:Calls = [System.Collections.Generic.List[object]]::new()
+            function Record { param($Function, $Parameters) $script:Calls.Add([pscustomobject]@{ Function = $Function; Parameters = $Parameters }) }
+            function Get-FakeCalls { $script:Calls }
+            function Test-TestVmProviderPrerequisites { }
+            function Get-TestVmInstanceState { param($Name) Record 'Get-TestVmInstanceState' $PSBoundParameters; if ($existing) { $existing } else { $null } }
+            function New-TestVmInstance { param($Name, $Cell, $StateDirectory) Record 'New-TestVmInstance' $PSBoundParameters }
+            function Start-TestVmInstance { param($Name, $StateDirectory) Record 'Start-TestVmInstance' $PSBoundParameters }
+            function Stop-TestVmInstance { param($Name, $StateDirectory) Record 'Stop-TestVmInstance' $PSBoundParameters }
+            function Wait-TestVmReady { param($Name, $StateDirectory) Record 'Wait-TestVmReady' $PSBoundParameters }
+            function Invoke-TestVmCommand { param($Name, $User, $Arguments, $StateDirectory, $LogPath) Record 'Invoke-TestVmCommand' $PSBoundParameters; if (@($Arguments) -match 'build-and-test') { $exitCode } else { 0 } }
+            function Copy-TestVmFile {
+                param($Name, $Path, $Destination, $Mode, $Owner, $StateDirectory)
+                $copy = @{} + $PSBoundParameters
+                $copy.Existed = Test-Path -LiteralPath $Path
+                Record 'Copy-TestVmFile' $copy
+            }
+            function Receive-TestVmFile { param($Name, $Path, $Destination, $StateDirectory) Record 'Receive-TestVmFile' $PSBoundParameters }
+            function Checkpoint-TestVmInstance { param($Name, $Snapshot, $StateDirectory) Record 'Checkpoint-TestVmInstance' $PSBoundParameters }
+            function Restore-TestVmInstance { param($Name, $Snapshot, $StateDirectory) Record 'Restore-TestVmInstance' $PSBoundParameters }
+            function Show-TestVmConsole { param($Name, $StateDirectory) Record 'Show-TestVmConsole' $PSBoundParameters }
+            function Remove-TestVmInstance { param($Name, $StateDirectory) Record 'Remove-TestVmInstance' $PSBoundParameters }
+            Export-ModuleMember -Function *
+        }
+    }
+}
+
+AfterAll {
+    Remove-Item Env:LAYERPEEK_TEST_VMS_STATE -ErrorAction SilentlyContinue
+}
+
+Describe 'matrix.json' {
+    It 'has the rows M1 to M5 of T-270, each with GNOME and KDE and a Wayland session' {
+        @($script:Matrix.rows.row) | Should -Be @('M1', 'M2', 'M3', 'M4', 'M5')
+        foreach ($row in $script:Matrix.rows) {
+            @($row.desktops.Keys | Sort-Object) | Should -Be @('gnome', 'kde')
+            foreach ($desktop in $row.desktops.Values) { $desktop.sessions['wayland'] | Should -Not -BeNullOrEmpty }
+        }
+    }
+
+    It 'matches the rows of the table in T-270' {
+        $task = Get-ChildItem (Join-Path $script:Repo 'tasks') -Recurse -Filter 'T-270-*.md' | Select-Object -First 1
+        $table = Get-Content -Raw -LiteralPath $task.FullName
+        foreach ($row in $script:Matrix.rows) { $table | Should -Match "\|\s*$($row.row)\s*\|" }
+    }
+
+    It 'gives each row the Incus image that linux-verify.ps1 recognizes as that row (<row>)' -ForEach @(
+        @{ row = 'M1' }, @{ row = 'M2' }, @{ row = 'M3' }, @{ row = 'M4' }, @{ row = 'M5' }
+    ) {
+        $entry = $script:Matrix.rows | Where-Object row -eq $row
+        $parts = $entry.incus -split '/'
+        $osRelease = switch ($parts[0]) {
+            'ubuntu' { [ordered]@{ ID = 'ubuntu'; VERSION_ID = $parts[1]; PRETTY_NAME = "Ubuntu $($parts[1])" } }
+            'debian' { [ordered]@{ ID = 'debian'; VERSION_ID = $parts[1]; PRETTY_NAME = "Debian $($parts[1])" } }
+            'archlinux' { [ordered]@{ ID = 'arch'; PRETTY_NAME = 'Arch Linux' } }
+            default { throw "unknown image $($entry.incus)" }
+        }
+        (Get-VerifyLinuxMatrixRow -OsRelease $osRelease -Desktop 'GNOME' -Session 'wayland').Row | Should -Be $row
+    }
+
+    It 'has a checksum file next to every cloud image and only sha256 or sha512' {
+        foreach ($row in $script:Matrix.rows) {
+            foreach ($image in @($row.cloudImage.x64, $row.cloudImage.arm64) | Where-Object { $_ }) {
+                $image.url | Should -Match '^https://'
+                $image.checksums | Should -Match '^https://'
+                $image.checksumType | Should -BeIn 'sha256', 'sha512'
+            }
+        }
+    }
+}
+
+Describe 'Cells and names' {
+    It 'names the VM after the row and desktop' {
+        (Get-TestVmCell -Matrix $script:Matrix -Row m1 -Desktop kde).Name | Should -Be 'layerpeek-m1-kde'
+        (Get-TestVmCell -Matrix $script:Matrix -Row M4 -Desktop gnome -Session x11).SessionName | Should -Be 'gnome-xorg'
+    }
+
+    It 'refuses a session the distribution does not have, naming the sessions it has' {
+        { Get-TestVmCell -Matrix $script:Matrix -Row M2 -Desktop gnome -Session x11 } | Should -Throw '*no x11 session*wayland*'
+        { Get-TestVmCell -Matrix $script:Matrix -Row M5 -Desktop kde -Session x11 } | Should -Throw '*no x11 session*'
+        { Get-TestVmCell -Matrix $script:Matrix -Row M9 -Desktop kde } | Should -Throw '*No row M9*'
+    }
+
+    It 'lists every cell once, Wayland first' {
+        $cells = @(Get-TestVmCells -Matrix $script:Matrix)
+        $cells.Count | Should -Be 16
+        ($cells | Where-Object Name -eq 'layerpeek-m1-gnome')[0].Session | Should -Be 'wayland'
+    }
+
+    It 'takes the defaults of the matrix (10 GiB: 6 GiB ran out of memory in dotnet test, T-272)' {
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row M1 -Desktop gnome
+        $cell.MemoryGiB | Should -BeGreaterOrEqual 10
+        $cell.User | Should -Be 'tester'
+    }
+}
+
+Describe 'Secrets' {
+    It 'writes a random secret readable by the user only and keeps an existing one' {
+        $path = Join-Path $TestDrive 'secret'
+        New-TestVmSecretFile -Path $path | Should -Be $path
+        $first = Get-Content -Raw -LiteralPath $path
+        $first.Trim().Length | Should -BeGreaterOrEqual 20
+        New-TestVmSecretFile -Path $path | Out-Null
+        Get-Content -Raw -LiteralPath $path | Should -Be $first
+        if (-not $IsWindows) { [System.IO.File]::GetUnixFileMode($path) | Should -Be ([System.IO.UnixFileMode] 'UserRead, UserWrite') }
+    }
+
+    It 'keeps the state folder private' -Skip:$IsWindows {
+        $directory = Get-TestVmStateDirectory -Name 'layerpeek-m1-gnome'
+        $directory | Should -BeLike "$env:LAYERPEEK_TEST_VMS_STATE*"
+        [System.IO.File]::GetUnixFileMode($directory) | Should -Be ([System.IO.UnixFileMode] 'UserRead, UserWrite, UserExecute')
+    }
+}
+
+Describe 'create with a stand-in provider' {
+    BeforeAll {
+        $script:Provider = New-FakeProvider
+        $script:Cell = Get-TestVmCell -Matrix $script:Matrix -Row M4 -Desktop kde -Session x11
+        Mock -ModuleName TestVms Write-Host { }
+        New-TestVm -Provider (Import-TestVmProvider -Module $script:Provider) -Cell $script:Cell -WithChrome
+        $script:Calls = @(& $script:Provider { Get-FakeCalls })
+        $script:Password = (Get-Content -Raw -LiteralPath (Join-Path (Get-TestVmStateDirectory -Name 'layerpeek-m4-kde') 'password')).Trim()
+    }
+
+    It 'runs the steps in order and ends with the snapshot provisioned' {
+        $steps = @($script:Calls.Function | Where-Object { $_ -ne 'Get-TestVmInstanceState' })
+        $steps[0..2] | Should -Be @('New-TestVmInstance', 'Start-TestVmInstance', 'Wait-TestVmReady')
+        $steps[-1] | Should -Be 'Checkpoint-TestVmInstance'
+        $script:Calls[-1].Parameters.Snapshot | Should -Be 'provisioned'
+        $stop = [array]::IndexOf($steps, 'Stop-TestVmInstance')
+        $stop | Should -BeGreaterThan ([array]::IndexOf($steps, 'Invoke-TestVmCommand'))
+    }
+
+    It 'provisions the desktop and session of the cell with the SDK of global.json' {
+        $provision = $script:Calls | Where-Object { $_.Function -eq 'Invoke-TestVmCommand' -and $_.Parameters.Arguments -contains '/opt/test-vms/provision.sh' }
+        $arguments = @($provision.Parameters.Arguments)
+        $provision.Parameters.User | Should -Be 'root'
+        $arguments | Should -Contain 'kde'
+        $arguments[[array]::IndexOf($arguments, '--session') + 1] | Should -Be 'x11'
+        $arguments[[array]::IndexOf($arguments, '--sdk') + 1] | Should -Be (Get-TestVmSdkVersion)
+        $arguments | Should -Contain '--with-chrome'
+        $provision.Parameters.LogPath | Should -BeLike '*provision.log'
+    }
+
+    It 'passes the password as a root-only file, never as an argument' {
+        $script:Password | Should -Not -BeNullOrEmpty
+        $copy = $script:Calls | Where-Object { $_.Function -eq 'Copy-TestVmFile' -and $_.Parameters.Destination -eq '/root/test-vm-password' }
+        $copy.Parameters.Mode | Should -Be '0600'
+        $copy.Parameters.Owner | Should -Be 'root'
+        foreach ($call in $script:Calls) {
+            foreach ($value in $call.Parameters.Values) { "$(@($value) -join ' ')" | Should -Not -Match ([regex]::Escape($script:Password)) }
+        }
+    }
+
+    It 'copies the guest scripts executable into /opt/test-vms' {
+        $copies = @($script:Calls | Where-Object { $_.Function -eq 'Copy-TestVmFile' -and $_.Parameters.Destination -like '/opt/test-vms/*' })
+        @($copies.Parameters.Destination | Sort-Object) | Should -Be @('/opt/test-vms/build-and-test.sh', '/opt/test-vms/provision.sh', '/opt/test-vms/run-in-session.sh')
+        $copies | ForEach-Object { $_.Parameters.Mode | Should -Be '0755' }
+    }
+
+    It 'refuses to create a VM that exists' {
+        $existing = Import-TestVmProvider -Module (New-FakeProvider -ExistingState 'Running')
+        { New-TestVm -Provider $existing -Cell $script:Cell } | Should -Throw '*already exists*'
+    }
+
+    It 'refuses a provider that lacks a function of the interface' {
+        $partial = New-Module -Name "Partial$([guid]::NewGuid().ToString('N'))" -ScriptBlock { function New-TestVmInstance { } }
+        { Import-TestVmProvider -Module $partial } | Should -Throw '*lacks*Start-TestVmInstance*'
+    }
+}
+
+Describe 'build with a stand-in provider' {
+    BeforeAll {
+        Mock -ModuleName TestVms Write-Host { }
+        $script:Git = Join-Path $TestDrive 'repo'
+        $null = New-Item -ItemType Directory -Path $script:Git
+        & git -C $script:Git init -q -b main
+        & git -C $script:Git -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m first
+    }
+
+    It 'copies a bundle of the ref for the test user, runs build-and-test.sh as that user and removes the local bundle' {
+        $provider = New-FakeProvider -CommandExitCode 0
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row M1 -Desktop gnome
+        InModuleScope TestVms -Parameters @{ Git = $script:Git } { param($Git) $script:Repo = $Git }
+        try {
+            Invoke-TestVmBuild -Provider (Import-TestVmProvider -Module $provider) -Cell $cell -Ref main | Should -Be 0
+        }
+        finally { InModuleScope TestVms -Parameters @{ Repo = $script:Repo } { param($Repo) $script:Repo = $Repo } }
+        $calls = @(& $provider { Get-FakeCalls })
+        $bundle = $calls | Where-Object { $_.Function -eq 'Copy-TestVmFile' -and $_.Parameters.Destination -eq '/home/tester/layerpeek.bundle' }
+        $bundle.Parameters.Owner | Should -Be 'tester'
+        $bundle.Parameters.Existed | Should -BeTrue
+        Test-Path -LiteralPath $bundle.Parameters.Path | Should -BeFalse
+        $run = $calls | Where-Object { $_.Function -eq 'Invoke-TestVmCommand' } | Select-Object -Last 1
+        $run.Parameters.User | Should -Be 'tester'
+        @($run.Parameters.Arguments) | Should -Be @('bash', '/opt/test-vms/build-and-test.sh', '/home/tester/layerpeek.bundle', 'main')
+    }
+
+    It 'returns the exit code of the tests' {
+        $provider = New-FakeProvider -CommandExitCode 2
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row M1 -Desktop gnome
+        InModuleScope TestVms -Parameters @{ Git = $script:Git } { param($Git) $script:Repo = $Git }
+        try {
+            Invoke-TestVmBuild -Provider (Import-TestVmProvider -Module $provider) -Cell $cell -Ref main | Should -Be 2
+        }
+        finally { InModuleScope TestVms -Parameters @{ Repo = $script:Repo } { param($Repo) $script:Repo = $Repo } }
+    }
+
+    It 'refuses a ref that does not exist' {
+        { New-TestVmBundle -Ref 'no-such-branch' -Path (Join-Path $TestDrive 'x.bundle') -Repository $script:Git } | Should -Throw '*No commit*'
+    }
+}
+
+Describe 'Shell quoting (ssh command lines)' {
+    It 'quotes <value> as <expected>' -ForEach @(
+        @{ value = 'plain/path-1.sh'; expected = 'plain/path-1.sh' }
+        @{ value = 'with space'; expected = "'with space'" }
+        @{ value = "it's"; expected = "'it'\''s'" }
+        @{ value = '$(rm -rf /)'; expected = "'`$(rm -rf /)'" }
+        @{ value = ''; expected = "''" }
+    ) {
+        ConvertTo-TestVmShellArgument -Argument $value | Should -Be $expected
+    }
+}
