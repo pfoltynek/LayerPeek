@@ -10,6 +10,16 @@ older versions always load.
 
 ### Added
 
+- **Linux (x64):** LayerPeek now runs on Linux as an AppImage (`LayerPeek-X.Y.Z-linux-x64.AppImage`), with the same
+  features as on Windows and macOS: the icon in the system tray (KDE Plasma 5.27 or later, or GNOME with the
+  AppIndicator extension), notifications, the camera window with recording, dashcam and timelapse, and print failure
+  detection. Supported: Ubuntu and Kubuntu 24.04 and 26.04 LTS and the latest Ubuntu release, Debian stable, Arch Linux
+  and CachyOS; Ubuntu 22.04 and Fedora are not supported. The first start offers to add LayerPeek to the application
+  menu and to start it after you log in; the AppImage updates itself when it is in a folder you can write to.
+  Passwords go to the keyring of your desktop (Secret Service). LayerPeek runs on Wayland by default; **Settings →
+  General → Use X11 (XWayland) instead of Wayland** switches to X11. On Wayland the desktop places the windows, so the
+  mini preview stays on top only through a window rule on KDE (see the user manual, section 2.3). The release attaches
+  the sources of the FFmpeg libraries and of the AppImage runtime (libfuse, LGPL-2.1).
 - **Frame rate in the mini preview:** a small label in the top left corner of the picture shows how many frames per
   second the mini preview really shows and its limit, for example "14 / 15 fps" ("24 fps / no limit" with **Smooth**),
   refreshed once a second while the picture streams. It fades out while the window buttons need its room. **Settings →

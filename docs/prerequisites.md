@@ -292,7 +292,7 @@ Podporuje se jen Apple Silicon (`osx-arm64`), Intel Macy (`osx-x64`) ani univers
 
 Vývoj na Linuxu (T-253, rozhodnutí uživatele 2026-11-28). Port je rozpracovaný v úkolech T-253 až T-271 v integrační větvi
 `feature/linux-support`; Linux zatím **není podporovaná platforma** a nic se pro něj nevydává (první vydání až po celém
-rozpadu, T-265). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a poslední ne-LTS, Debian stable, Arch/CachyOS
+rozpadu T-253 až T-271). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a poslední ne-LTS, Debian stable, Arch/CachyOS
 (GNOME i KDE Plasma), jen `linux-x64`, minimální glibc 2.39. Ověřeno 2026-11-28 na CachyOS x64 (KDE Plasma, Wayland).
 
 | Co | Poznámka |
@@ -377,7 +377,7 @@ Nativní závislosti publikované aplikace (ověřeno 2026-11-29, publish z kont
 | `libz.so.1` | systém | |
 
 D-Bus (tray, klíčenka, notifikace, logind) jde přes spravovaný Tmds.DBus, bez `libdbus`. Publish složka obsahuje i
-`LayerPeek.dbg` (ladicí symboly, ~87 MB) a `*.pdb`; co z toho jde do AppImage, řeší T-265.
+`LayerPeek.dbg` (ladicí symboly, ~87 MB) a `*.pdb`; do AppImage nejdou (`build/linux/pack-appimage.sh` je vynechá, T-265).
 
 **Referenční snímky UI testů Linuxu** (`tests/LayerPeek.App.UiTests/Snapshots/linux/`, T-255) vznikají jen v kontejneru
 (rozhodnutí uživatele 2026-11-28), aby nezávisely na distribuci hostitele:

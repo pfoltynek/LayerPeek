@@ -360,7 +360,7 @@ public partial class App : Application, ITrayAppCommands
         TrayUnavailableWindow window = new()
         {
             // Never throws: launch problems are logged by the launcher.
-            OpenManual = () => _ = host.UrlLauncher.OpenAsync(UserManual.UriFor(UiLanguage.CurrentTextCulture())),
+            OpenManual = () => _ = host.UrlLauncher.OpenAsync(UserManual.LinuxChapterUriFor(UiLanguage.CurrentTextCulture())),
         };
         window.Closed += (_, _) => ((ITrayAppCommands)this).Quit();
         window.Show();

@@ -1,10 +1,13 @@
 # Používateľská príručka LayerPeek
 
-*Pre LayerPeek 1.1 vo Windows 10/11 a v macOS (Apple Silicon).* · [Ďalšie jazyky](../README.md)
+*Pre LayerPeek 1.1 vo Windows 10/11 a v macOS (Apple Silicon); Linux (x64) od prvého vydania, ktoré ho ponúkne.* · [Ďalšie jazyky](../README.md)
 
 LayerPeek sleduje vaše 3D tlačiarne Prusa cez lokálnu sieť a ich stav zobrazuje v oznamovacej oblasti Windows alebo
 na paneli s ponukami macOS. Nemá hlavné okno: všetko začína v ponuke ikony. Táto príručka popisuje oba systémy;
 tam, kde sa Windows a macOS líšia, to text uvádza alebo ukazuje obe varianty.
+
+V **Linuxe** je ikona v oblasti oznámení panela (KDE Plasma alebo GNOME s rozšírením AppIndicator). Kde sa Linux líši,
+text to hovorí; inštalácia a jeho zvláštnosti sú v [2.3 Linux](#23-linux).
 
 > [!NOTE]
 > LayerPeek je nezávislý komunitný projekt, nie oficiálny produkt spoločnosti Prusa Research.
@@ -35,6 +38,10 @@ tam, kde sa Windows a macOS líšia, to text uvádza alebo ukazuje obe varianty.
 - **Počítač v rovnakej lokálnej sieti** ako tlačiareň:
   - Windows 10 alebo 11 (x64), Windows 11 (ARM64),
   - macOS 14 a novší na Apple Silicon (M1 alebo novší).
+  - Linux (x64) s KDE Plasma 5.27 alebo novším, alebo GNOME s rozšírením AppIndicator: Ubuntu a Kubuntu 24.04
+    a 26.04 LTS a najnovšie vydanie Ubuntu, Debian stable, Arch Linux a CachyOS. Iné distribúcie, ktorých prostredie
+    zobrazuje ikony v oblasti oznámení (StatusNotifierItem), môžu fungovať, ale nie sú vyskúšané; Ubuntu 22.04
+    a Fedora podporované nie sú.
 - **Kamera (voliteľné):** akákoľvek kamera so streamom **RTSP H.264**, ktorá je dostupná z vášho počítača, napríklad
   kamera Prusa Buddy3D. Aj bez kamery máte ikonu, upozornenia a diagnostiku.
 
@@ -93,6 +100,45 @@ Pokročilí používatelia môžu namiesto toho odstrániť príznak karantény 
 
 LayerPeek žije iba na paneli s ponukami. Nemá ikonu v Docku a nezobrazuje sa v prepínači aplikácií (⌘⇥).
 
+### 2.3 Linux
+
+| Balík | Čo robí |
+|---|---|
+| **AppImage** `LayerPeek-X.Y.Z-linux-x64.AppImage` | Jeden súbor, v ktorom je všetko: žiadna inštalácia a žiadne práva správcu. Vie sa pridať do ponuky aplikácií, spúšťať po prihlásení a sám sa aktualizovať. |
+
+1. Uložte súbor do vlastného priečinka, napríklad `~/Applications` (vytvorte ho). Nechajte ho tam: LayerPeek sa vie sám
+   aktualizovať len v priečinku, do ktorého môžete zapisovať.
+2. Povoľte spúšťanie: v správcovi súborov otvorte **Vlastnosti** súboru a povoľte jeho spúšťanie ako programu, alebo
+   v termináli: `chmod +x ~/Applications/LayerPeek-*.AppImage`.
+3. Spustite ho dvojklikom alebo z terminálu.
+
+AppImage na spustenie potrebuje FUSE, ktoré býva nainštalované. Keď sa nespustí a hlási, že FUSE chýba, nainštalujte
+balík `fuse3` (Ubuntu, Debian: `sudo apt install fuse3`; Arch, CachyOS: `sudo pacman -S fuse3`); staršie `libfuse2`
+potrebné nie je. Bez FUSE sa spustí aj takto:
+`~/Applications/LayerPeek-X.Y.Z-linux-x64.AppImage --appimage-extract-and-run`.
+
+Pri prvom spustení okno **Nastaviť LayerPeek** ponúkne **Pridať do ponuky aplikácií (okná a oznámenia potom budú mať aj
+ikonu LayerPeek)** a **Spúšťať po prihlásení**, oboje zaškrtnuté. **Použiť** nastaví, čo je zaškrtnuté, **Teraz nie**
+nič. Okno sa už neukáže; oboje sa dá neskôr zmeniť na karte **Štart a aktualizácie** v nastaveniach. Keď AppImage
+presuniete do iného priečinka, spustite ho odtiaľ raz: položka v ponuke aj spúšťanie po prihlásení ho potom nasledujú.
+
+**Ikona v paneli.** KDE Plasma ju ukazuje v oblasti oznámení; keď je schovaná za šípkou, otvorte nastavenia oblasti
+oznámení (pravým tlačidlom na šípku) a nastavte, aby sa LayerPeek zobrazoval vždy. GNOME ukazuje ikony v oblasti
+oznámení len s rozšírením **AppIndicator**: v Ubuntu je už zapnuté; v Debiane, Archu a CachyOS nainštalujte balík
+`gnome-shell-extension-appindicator`, odhláste sa a znova prihláste a v aplikácii **Rozšírenia** zapnite **AppIndicator
+and KStatusNotifierItem Support**. Bez oblasti oznámení LayerPeek ukáže okno **LayerPeek nemá ikonu v oblasti
+oznámení** s tlačidlom **Otvoriť príručku** a skončí.
+
+**Wayland a X11.** LayerPeek beží predvolene na Waylande (v relácii X11 na X11). Na Waylande okná umiestňuje prostredie:
+monitor a pozícia okna kamery z nastavení sa nepoužijú a **Vždy navrchu** nemá žiadny účinok (malý náhľad pozri
+[5.2](#52-vždy-navrchu)). Keď okná nefungujú, ako majú, zapnite na karte **Všeobecné** voľbu **Používať X11 (XWayland)
+namiesto Waylandu**; platí po reštarte. Keď sa LayerPeek na Waylande vôbec nespustí, spustite ho raz s `--x11` (alebo
+s premennou prostredia `LAYERPEEK_X11=1`) a voľbu zapnite.
+
+**Heslá.** LayerPeek ukladá heslá do kľúčenky vášho prostredia (Secret Service: GNOME Keyring, KWallet alebo KeePassXC
+so zapnutou integráciou Secret Service). Keď nebeží žiadna kľúčenka, nastavenia tlačiarne to povedia: heslo potom platí
+len do ukončenia LayerPeek.
+
 ## 3. Začíname
 
 ### 3.1 Zapnutie PrusaLinku v tlačiarni
@@ -113,6 +159,7 @@ PrusaLink zapnutý, a poznačte si:
 2. Otvorte ponuku ikony (**Windows:** kliknite na ikonu pravým tlačidlom, **macOS:** kliknite na ňu) a vyberte
    **Pridať tlačiareň…**. Otvorí sa okno **Nastavenia** na karte **Tlačiarne**.
 3. Vyplňte:
+   - **Linux:** v oblasti oznámení panela (keď chýba, pozri [2.3](#23-linux)).
    - **Názov:** akýkoľvek názov, napr. `CORE One`.
    - **Adresa:** IP adresa alebo názov hostiteľa, napr. `192.168.1.20` alebo `http://prusa-mk4.local`.
    - **Používateľské meno** a **Heslo:** údaje z tlačiarne.
@@ -131,6 +178,8 @@ Ikona hneď začne ukazovať stav tlačiarne. Ďalšie tlačiarne pridáte rovna
 
 Heslo sa ukladá do **Správcu poverení Windows** alebo do **Kľúčenky macOS**, nikdy nie do súboru s nastaveniami.
 Keď tlačiareň neskôr upravujete, pole hesla ukazuje **Bez zmeny**; ak ho necháte prázdne, uložené heslo zostane.
+
+V Linuxe sa heslo ukladá do kľúčenky vášho prostredia (Secret Service, pozri [2.3](#23-linux)).
 
 **Varovanie pod adresou:** adresa `http://`, ktorá môže byť mimo miestnej siete (verejná IP adresa alebo iný názov
 hostiteľa ako názov bez bodky alebo s koncovkou `.local`, `.lan` či `.home.arpa`), ukáže namiesto nápovedy varovanie.
@@ -180,6 +229,7 @@ kamera tlačiarne, bublina ukazuje **Nahráva sa**.
 
 - **Windows:** kliknite na ikonu pravým tlačidlom.
 - **macOS:** kliknite na ikonu na paneli s ponukami.
+- **Linux:** kliknite na ikonu ľavým alebo pravým tlačidlom, podľa prostredia.
 
 Ponuka obsahuje:
 
@@ -214,7 +264,7 @@ Otvoríte ho položkou **Zobraziť kameru** v podponuke tlačiarne. Okno ukazuje
 |---|---|---|
 | **Normálne okno** | tlačidlo v okne alebo dvojklik v malom náhľade | poriadny pohľad, ľubovoľná veľkosť, ľubovoľný monitor |
 | **Malý náhľad** | tlačidlo **Malý náhľad vždy navrchu** | malé okno, ktoré celý deň zostáva nad ostatnými oknami |
-| **Celá obrazovka** | **Windows:** F11 · **macOS:** ⌃⌘F · alebo dvojklik na obraz; **Esc** sa vráti späť | celá obrazovka |
+| **Celá obrazovka** | **Windows, Linux:** F11 · **macOS:** ⌃⌘F · alebo dvojklik na obraz; **Esc** sa vráti späť | celá obrazovka |
 
 Malý náhľad má pod obrazom informačný pásik (priebeh, zostávajúci čas, čas dokončenia). Dve tlačidlá rozbalia ďalšie
 riadky: **názov tlače** a **graf teplôt**. Čo pásik ukazuje, nastavíte na podkarte tlačiarne **Okno kamery**
@@ -242,6 +292,18 @@ bežia ďalej.
 
 Tlačidlo so špendlíkom v okne ukazuje, či okno zostáva nad ostatnými oknami, a jedným kliknutím to prepína.
 Rovnaká voľba je aj v kontextovej ponuke okna (**Vždy navrchu**).
+
+**Linux na Waylande:** tlačidlo tam nemá účinok, rozhoduje prostredie. V **KDE Plasma** udrží malý náhľad navrchu
+pravidlo okna (názvy podľa anglického prostredia):
+
+1. V malom náhľade stlačte **Alt+F3** (ponuka okna) a zvoľte **More Actions → Configure Special Window Settings…**.
+   Pravidlo je už nastavené na triedu okna `LayerPeek.MiniPreview`, ktorú má len malý náhľad.
+2. Kliknite na **Add Property…**, zvoľte **Keep above other windows** (Plasma 5: **Keep above**), nastavte **Force**
+   a **Yes** a potvrďte **OK** alebo **Apply**.
+
+V **GNOME** stlačte v malom náhľade **Alt+medzerník** a zvoľte **Always on Top** (Vždy navrchu); GNOME si to na budúce
+nepamätá. Na X11 (aj s voľbou **Používať X11 (XWayland) namiesto Waylandu**, pozri [2.3](#23-linux)) tlačidlo funguje
+ako vo Windows.
 
 ### 5.3 Kontextová ponuka okna
 
@@ -324,6 +386,9 @@ upozornenie** ukáže ukážku, takže si overíte, že sa k vám upozornenia do
 - **macOS:** pri prvom upozornení sa systém spýta na povolenie; kliknite na **Povoliť**. Ak sú upozornenia vypnuté
   v **Systémové nastavenia → Hlásenia**, nastavenia LayerPeeku ponúknu **Otvoriť nastavenia hlásení**. Skontrolujte aj
   režim **Sústredenie** (Focus).
+- **Linux:** upozornenia idú do služby upozornení prostredia. LayerPeek nevidí, či ste ich tam vypli, takže jeho
+  nastavenia žiadne varovanie neukazujú. Keď **Poslať skúšobné upozornenie** zlyhá, nebeží žiadna služba upozornení
+  (minimálne prostredie môže nejakú potrebovať, napríklad `dunst` alebo `mako`). Skontrolujte aj **Nerušiť**.
 
 Kliknutie na upozornenie tlačiarne otvorí webové rozhranie PrusaLink tlačiarne. Poplach pri chybe tlače otvorí okno
 kamery, neúspešné nahrávanie otvorí kartu **Nahrávanie** v nastaveniach a dokončený prevod timelapse otvorí priečinok
@@ -334,6 +399,8 @@ s nahrávkami.
 Všetky nahrávky zostávajú na vašom disku. Predvolene sa ukladajú do priečinka **Videá** (Windows) alebo **Filmy**
 (macOS) do podpriečinka `LayerPeek`, pre každú tlačiareň do vlastného podpriečinka, pomenované podľa času a tlače. Video
 sa ukladá ako MP4 bez prekódovania, takže procesor takmer nezaťaží.
+
+V Linuxe idú do vášho priečinka Videá (priečinok XDG `VIDEOS`, zvyčajne `~/Videos`) pod `LayerPeek`.
 
 <p align="center">
   <img src="../../docs/images/sk/camera-recording.jpg" alt="Horná časť okna kamery s indikátormi TL a REC" width="860">
@@ -482,6 +549,7 @@ označené štítkom **Experimentálne**.
 - **Jazyk:** **Podľa systému** alebo jeden z jazykov English, Čeština, Slovenčina, Deutsch, Español, Français, Italiano,
   Polski. Mení iba texty; čísla, dátumy a časy sa riadia miestnymi nastaveniami vášho systému.
 - **Podrobné logovanie (Debug):** zapnite ho iba vtedy, keď vás o to pri riešení problému požiadajú.
+- **Používať X11 (XWayland) namiesto Waylandu** (len Linux): pozri [2.3](#23-linux).
 
 ### 11.5 Štart a aktualizácie
 
@@ -491,6 +559,9 @@ označené štítkom **Experimentálne**.
   Aplikácie. Ak ste LayerPeek vypli v **Systémové nastavenia → Všeobecné → Položky a rozšírenia spúšťané pri
   prihlásení** (Login Items & Extensions), môžete ho tam znova povoliť iba vy; tlačidlo **Otvoriť Systémové
   nastavenia** vás tam zavedie.
+- **Linux:** **Spúšťať po prihlásení** a časť **Ponuka aplikácií** (**Pridať do ponuky**, **Odobrať z ponuky**).
+  Oboje funguje, len keď LayerPeek beží zo svojho súboru AppImage. Je tu aj **Odinštalovať…** (pozri
+  [16](#16-odinštalovanie)).
 - **Automaticky kontrolovať aktualizácie**, **Ponúkať predbežné verzie** a **Skontrolovať teraz** (pozrite
   [12](#12-aktualizácie)).
 
@@ -513,6 +584,7 @@ Nastavenia pre všetky kamery (kameru jednotlivej tlačiarne nastavíte na jej p
   **Automaticky** dekóduje procesorom. Test kamery a detekcia chýb tlače používajú vždy procesor. Zmena platí po
   **Uložiť**; otvorené okno kamery prejde od ďalšej kľúčovej snímky kamery (zvyčajne do niekoľkých sekúnd), bez nového
   pripojenia.
+  V Linuxe dekóduje aj **Automaticky** na procesore.
 
 ## 12. Aktualizácie
 
@@ -526,6 +598,9 @@ sa ukáže ako **Je dostupná nová verzia X.Y.Z** v ponuke ikony a raz aj ako u
   v priečinku `%LOCALAPPDATA%\LayerPeek\logs`.
 - **macOS:** položka ponuky stiahne aktualizáciu a LayerPeek reštartuje, ale iba keď je aplikácia v priečinku
   **Aplikácie** (nie na obraze disku ani v priečinku Stiahnuté súbory).
+- **Linux:** položka ponuky stiahne aktualizáciu do `/var/tmp`, nahradí súbor AppImage a spustí novú verziu, ale len
+  keď je AppImage v priečinku, do ktorého môžete zapisovať. Inak vás karta **Štart a aktualizácie** požiada o jeho
+  presun, napríklad do `~/Applications`, a položka ponuky otvorí stránku vydania.
 
 Vaše nastavenia a heslá zostanú zachované.
 
@@ -544,6 +619,17 @@ počkajte na ďalšie vydanie alebo sledujte oznámenia projektu.
 | Heslá | Správca poverení Windows | prihlasovacia kľúčenka (login) |
 | Logy | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` |
 | Nahrávky | `Videos\LayerPeek` | `Movies/LayerPeek` |
+
+V Linuxe (priečinky XDG; premenné `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` a `XDG_CACHE_HOME` ich presunú):
+
+| Čo | Linux |
+|---|---|
+| Nastavenia | `~/.config/LayerPeek/settings.json` |
+| Ostatné údaje (napr. obrázky tlačiarní) | `~/.local/share/LayerPeek` |
+| Heslá | kľúčenka (Secret Service), položky `LayerPeek/…` |
+| Logy | `~/.local/state/LayerPeek/logs` |
+| Vyrovnávacia pamäť | `~/.cache/LayerPeek` |
+| Nahrávky | `Videos/LayerPeek` |
 
 História teplôt sa uchováva iba v pamäti. LayerPeek sa pripája iba k tlačiarňam a kamerám, ktoré pridáte, a ak
 kontrolu aktualizácií nevypnete, aj ku GitHubu (zoznam vydaní, bez akéhokoľvek účtu, a stiahnutie aktualizácie, ktoré
@@ -670,6 +756,9 @@ pridajte certifikát svojej CA (`ca.crt` alebo `root.crt` od Caddy) do systému:
 - **macOS:** otvorte aplikáciu **Prístup ku kľúčenke** (nájdete ju cez Spotlight), vyberte kľúčenku **prihlásenie**
   (login) a pretiahnite súbor do okna. Dvakrát kliknite na certifikát, rozbaľte **Dôvera** a pri **Pri použití tohto
   certifikátu** nastavte **Vždy dôverovať** (Always Trust); potvrďte heslom.
+- **Linux:** Ubuntu, Debian: `sudo cp ca.crt /usr/local/share/ca-certificates/printer-proxy-ca.crt` a potom
+  `sudo update-ca-certificates`; Arch, CachyOS: `sudo trust anchor --store ca.crt`. Potom LayerPeek ukončite a spustite
+  znova.
 
 Potom znova spustite **Otestovať spojenie**.
 
@@ -699,6 +788,16 @@ kľúčenke](https://support.apple.com/guide/keychain-access/change-the-trust-se
 
 **Ikona nie je vidieť (Windows).** Kliknite na šípku **`^`** v oznamovacej oblasti a pretiahnite ikonu LayerPeek na
 panel úloh.
+
+**Žiadna ikona v Linuxe.** GNOME potrebuje rozšírenie AppIndicator a KDE môže ikonu schovať za šípku: pozri
+[2.3](#23-linux).
+
+**LayerPeek sa v Linuxe nespustí.** Keď AppImage hlási, že chýba FUSE, pozri [2.3](#23-linux). Keď sa spustí len
+s `--x11`, zapnite na karte **Všeobecné** voľbu **Používať X11 (XWayland) namiesto Waylandu**. Logy sú
+v `~/.local/state/LayerPeek/logs`.
+
+**Heslo po reštarte zmizne (Linux).** Nebeží žiadna kľúčenka. Nainštalujte a spustite GNOME Keyring, KWallet alebo
+KeePassXC (so zapnutou integráciou Secret Service) a zadajte heslo znova.
 
 **Tlačiareň je v stave Nedostupná.** Skontrolujte, či je tlačiareň zapnutá a pripojená k sieti, či je adresa správna
 (skúste ju v prehliadači) a či je váš počítač v rovnakej sieti. V nastaveniach tlačiarne spustite **Otestovať
@@ -743,7 +842,13 @@ tlačiarne, verziu firmvéru a operačný systém.
 - **Windows, verzia ZIP:** ukončite LayerPeek a vymažte jeho priečinok.
 - **macOS:** ukončite LayerPeek (**Ukončiť** v jeho ponuke) a presuňte **LayerPeek** z priečinka **Aplikácie** do
   Koša.
+- **Linux:** **Odinštalovať…** na karte **Štart a aktualizácie** odoberie LayerPeek z ponuky aplikácií a zo spúšťania
+  po prihlásení a ukončí ho; potom zmažte súbor AppImage (**Otvoriť priečinok** ho ukáže). Keď zmažete len súbor,
+  položka v ponuke zostane.
 
 Odinštalovanie ponechá vaše nastavenia, heslá a nahrávky. Ak ich chcete odstrániť tiež, vymažte priečinky
 z [13](#13-kde-sú-uložené-vaše-údaje) a záznamy LayerPeek v Správcovi poverení (Windows) alebo v aplikácii Prístup ku
 kľúčenke (macOS).
+
+V Linuxe zmažte priečinky z [13](#13-kde-sú-uložené-vaše-údaje) a položky `LayerPeek/…` v kľúčenke (GNOME: aplikácia
+**Heslá a kľúče**, KDE: **KWalletManager**).

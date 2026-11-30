@@ -24,7 +24,7 @@
   <a href="https://github.com/pfoltynek/LayerPeek/releases"><img src="https://img.shields.io/github/v/release/pfoltynek/LayerPeek?label=release" alt="Poslední vydání"></a>
   <a href="https://github.com/pfoltynek/LayerPeek/actions/workflows/ci.yml?query=branch%3Adevelop"><img src="https://github.com/pfoltynek/LayerPeek/actions/workflows/ci.yml/badge.svg?branch=develop" alt="Stav CI (develop)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue.svg" alt="Licence: GPL-3.0-only"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS%20(Apple%20Silicon)-0078D4.svg" alt="Platforma: Windows 10/11 | macOS (Apple Silicon)">
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS%20(Apple%20Silicon)%20%7C%20Linux-0078D4.svg" alt="Platforma: Windows 10/11 | macOS (Apple Silicon) | Linux">
   <img src="https://img.shields.io/badge/.NET-11%20Native%20AOT-512BD4.svg" alt=".NET 11 Native AOT">
   <a href="https://github.com/pfoltynek/LayerPeek/stargazers"><img src="https://img.shields.io/github/stars/pfoltynek/LayerPeek?style=social" alt="Hvězdičky na GitHubu"></a>
 </p>
@@ -38,7 +38,7 @@
 Spustíš devítihodinový tisk a vrátíš se k práci. Drží první vrstva? Nezamotala se cívka? Kolik ještě zbývá?
 Obvykle se jdeš podívat k tiskárně, nebo máš otevřenou záložku v prohlížeči a pořád ji obnovuješ.
 
-**LayerPeek** ti odpověď dá na jeden pohled. Ikona v oznamovací oblasti Windows nebo v řádku nabídek macOS ukazuje
+**LayerPeek** ti odpověď dá na jeden pohled. Ikona v oznamovací oblasti Windows, v řádku nabídek macOS nebo v oznamovací oblasti linuxového prostředí ukazuje
 stav a průběh tisku všech tiskáren. Jedním kliknutím otevřeš **živé okno kamery** s průběhem tisku, teplotami a časem
 dokončení přímo v obraze. Když se něco stane, hned přijde **systémová notifikace**: tisk je hotový, tiskárna vyžaduje
 zásah, chyba, tiskárna je offline.
@@ -58,7 +58,7 @@ z kamery i údaje o tisku zůstávají ve tvé síti: žádná cloudová služba
   a čas dokončení. Špagety nebo nepovedená první vrstva? Uvidíš to hned.
 - **Tiskárenská farma.** Přidej tolik tiskáren, kolik máš. Jedna ikona ukazuje nejdůležitější stav, každá tiskárna má
   vlastní podmenu, okno kamery i rozložení widgetů.
-- **Klid, i když nejsi u stolu.** Nativní notifikace na Windows i macOS při dokončení, pozastavení a zastavení tisku,
+- **Klid, i když nejsi u stolu.** Nativní notifikace na Windows, macOS i Linuxu při dokončení, pozastavení a zastavení tisku,
   při chybě, když tiskárna vyžaduje zásah nebo přestane odpovídat.
 - **Soukromí.** Všechno se děje v tvé lokální síti. Funguje to, i když nejde internet, a obraz z kamery nikdy neteče
   přes cizí server.
@@ -74,13 +74,13 @@ z kamery i údaje o tisku zůstávají ve tvé síti: žádná cloudová služba
   a se snímkem dá vědět, když díl zmizí nebo se objeví špagety. Běží lokálně, bez cloudu.
 - 🧩 **Widgety si rozmístíš sám. Stav, časy, teploty s grafem, název tisku s náhledem z G-code a chladnutí, každý ve
   třech velikostech, rozmístěné přetažením přímo v okně kamery, pro každou tiskárnu zvlášť.
-- 🔔 **Dozvíš se to, když na tom záleží.** Nativní notifikace na Windows i macOS a připomínka pár minut před koncem
+- 🔔 **Dozvíš se to, když na tom záleží.** Nativní notifikace na Windows, macOS i Linuxu a připomínka pár minut před koncem
   tisku.
 - 🖨️ **Celá tiskárenská farma v jedné ikoně.** Společná ikona ukazuje nejdůležitější stav a každá tiskárna má
   vlastní podmenu.
 - 🪶 **Malá a tichá.** Jeden nativní spustitelný soubor (Native AOT), žádný .NET k instalaci, žádné hlavní okno,
-  žádná služba na pozadí. Prostě žije v oznamovací oblasti Windows nebo v řádku nabídek macOS.
-- 🔒 **Bezpečná k heslům.** Hesla jsou ve Správci pověření Windows nebo v Klíčence macOS. Webové rozhraní PrusaLink se
+  žádná služba na pozadí. Prostě žije v oznamovací oblasti Windows, v řádku nabídek macOS nebo v oznamovací oblasti Linuxu.
+- 🔒 **Bezpečná k heslům.** Hesla jsou ve Správci pověření Windows, v Klíčence macOS nebo v linuxové klíčence (Secret Service). Webové rozhraní PrusaLink se
   otevře rovnou přihlášené a heslo se do prohlížeče nikdy nepředává.
 - 🌍 **Mluví tvým jazykem.** Angličtina, čeština, slovenština, němčina, španělština, francouzština, italština
   a polština.
@@ -191,7 +191,7 @@ záznamu kamery Buddy3D a simulovaná data tiskárny), viz [docs/readme-screensh
   nahrávání v okně kamery, nebo **Automaticky nahrávat tisk** na podzáložce **Kamera** tiskárny (ve výchozím stavu
   vypnuté), které nahraje každý tisk od začátku do minuty po jeho konci, i když okno kamery není otevřené.
   **Přehrát poslední nahrávku** a **Otevřít složku s nahrávkami** jsou v menu tiskárny.
-- Nahrávky se ukládají do složky Videa (Windows) / Filmy (macOS) pod `LayerPeek`, každá tiskárna má vlastní podsložku
+- Nahrávky se ukládají do složky Videa (Windows, Linux) / Filmy (macOS) pod `LayerPeek`, každá tiskárna má vlastní podsložku
   a soubory se jmenují podle času a tisku. Na záložce **Nahrávání** změníš složku a celkový limit velikosti (výchozí
   50 GB): nad ním se mažou nejstarší nahrávky a při méně než 5 GB volného místa se nahrávání zastaví.
 - **Dashcam:** **Uchovávat poslední minuty (dashcam)** na podzáložce **Kamera** tiskárny (ve výchozím stavu vypnuté)
@@ -327,7 +327,7 @@ Každá tiskárna Prusa s **firmwarem Buddy 6.x a PrusaLink**:
 
 Všechny tiskárny s firmwarem Buddy 6.x mají stejné PrusaLink API. Používáš aplikaci s jiným modelem? Vyplň prosím
 krátké [hlášení kompatibility tiskárny](https://github.com/pfoltynek/LayerPeek/issues/new?template=printer_compatibility.yml) (zaškrtávací seznam v angličtině, stačí jedna zkouška
-na Windows nebo macOS), ať ho můžeme označit jako otestovaný.
+na Windows, macOS nebo Linuxu), ať ho můžeme označit jako otestovaný.
 
 Kamera je volitelná. I bez ní máš ikonu, notifikace a diagnostiku. Kamera musí poskytovat stream **RTSP H.264**
 dostupný z tvého počítače, například kamera Prusa Buddy3D nebo většina IP kamer.
@@ -337,11 +337,12 @@ dostupný z tvého počítače, například kamera Prusa Buddy3D nebo většina 
 | Windows 10 nebo 11 (x64) | ✅ podporováno |
 | Windows 11 (ARM64) | ✅ podporováno |
 | macOS 14 nebo novější (Apple Silicon) | ✅ podporováno od 0.3.0 (aplikace v menu baru) |
+| Linux (x64): KDE Plasma 5.27+ nebo GNOME s rozšířením AppIndicator; Ubuntu/Kubuntu 24.04 a 26.04 LTS a nejnovější Ubuntu, Debian stable, Arch Linux, CachyOS | ✅ podporováno od prvního vydání pro Linux (AppImage); Ubuntu 22.04 a Fedora podporované nejsou |
 
 ## Rychlý start
 
 > [!TIP]
-> Celá **[uživatelská příručka](manuals/cs/manual.md)** popisuje všechny funkce na Windows i macOS. Je i v dalších
+> Celá **[uživatelská příručka](manuals/cs/manual.md)** popisuje všechny funkce na Windows, macOS i Linuxu. Je i v dalších
 > jazycích: English, Slovenčina, Deutsch, Español, Français, Italiano a Polski, viz [všechny jazyky](manuals/README.md).
 
 ### 1. Stažení
@@ -396,6 +397,19 @@ stáhnout zde: každé vydání na stránce [Releases](https://github.com/pfolty
 `ffmpeg-source-X.Y.Z-windows.tar.xz` a `ffmpeg-source-X.Y.Z-macos.tar.xz` (viz
 [Komponenty třetích stran](#komponenty-třetích-stran)).
 
+#### Linux (x64)
+
+- **AppImage** `LayerPeek-X.Y.Z-linux-x64.AppImage`: jeden soubor, žádná instalace a žádná práva správce. Ulož ho do
+  vlastní složky, třeba `~/Applications`, povol spouštění (`chmod +x`) a spusť ho. První spuštění nabídne přidání
+  LayerPeeku do nabídky aplikací a spouštění po přihlášení.
+
+LayerPeek ve výchozím stavu běží na Waylandu (X11 na přání) a žije v oznamovací oblasti: v KDE Plasma rovnou, v GNOME
+s rozšířením AppIndicator (v Ubuntu zapnuté ve výchozím stavu). Hesla ukládá do klíčenky prostředí (Secret Service:
+GNOME Keyring, KWallet nebo KeePassXC). Na Waylandu okna umisťuje prostředí, takže „vždy navrchu“ malého náhledu
+potřebuje v KDE pravidlo okna; [uživatelská příručka](manuals/cs/manual.md#23-linux) to vysvětluje, stejně jako FUSE,
+aktualizace a odinstalaci. Vydání pro Linux přikládá zdrojové kódy jako `ffmpeg-source-X.Y.Z-linux.tar.xz`
+a `appimage-runtime-source-X.Y.Z-linux.tar.xz` (běhové prostředí AppImage s libfuse, LGPL-2.1).
+
 ### 2. Zapni PrusaLink na tiskárně
 
 Na tiskárně otevři **Nastavení → Síť → PrusaLink**. Zkontroluj, že je PrusaLink zapnutý, a poznamenej si
@@ -403,7 +417,7 @@ Na tiskárně otevři **Nastavení → Síť → PrusaLink**. Zkontroluj, že je
 
 ### 3. Přidej tiskárnu
 
-1. V oznamovací oblasti Windows nebo v řádku nabídek macOS se objeví ikona Prusa. Na Windows ji možná budeš muset
+1. V oznamovací oblasti Windows, v řádku nabídek macOS nebo v oznamovací oblasti Linuxu se objeví ikona Prusa. Na Windows ji možná budeš muset
    připnout ze skrytých ikon (`^`).
 2. V menu ikony zvol **Přidat tiskárnu…** a vyplň:
    - **Název:** libovolné pojmenování.
@@ -426,29 +440,32 @@ jméno ani heslo do adresy nepiš. Klikni na **Otestovat kameru**, ulož a v pod
 - **Nahrávání:** složka a limit velikosti nahrávek, dashcam a experimentální timelapse a detekce chyb tisku.
 - **Widgety:** které widgety se ukazují přes obraz, jejich nastavení (např. prahy vychladnutí trysky a podložky
   u každé tiskárny), neprůhlednost karet a rozložení.
-- **Obecné:** jak často se aplikace ptá tiskáren na stav, jazyk a podrobné logování.
+- **Obecné:** jak často se aplikace ptá tiskáren na stav, jazyk a podrobné logování; v Linuxu i X11 (XWayland) místo
+  Waylandu.
 - **Kamera:** nastavení pro všechny kamery: snímková frekvence malého náhledu (Úsporný 10 fps, ve výchozím stavu Vyvážený
   15 fps, Plynulý s každým snímkem, nebo vlastní omezení 1–30 fps), štítek se snímkovou frekvencí v malém náhledu (ve
   výchozím stavu zapnutý) a hardwarové dekódování (ve výchozím stavu **Automaticky**, nebo **Vypnuto**; ve Windows
-  zatím v obou režimech dekóduje procesor).
+  a v Linuxu zatím v obou režimech dekóduje procesor).
 - **Spuštění a aktualizace:** spouštění LayerPeeku po přihlášení do Windows (ve výchozím stavu zapnuté – zapne ho instalátor;
   jen v nainstalované verzi). Na macOS: **Otevřít při přihlášení** (ve výchozím stavu vypnuté, jen pro LayerPeek.app
   zkopírovanou z obrazu disku, např. do Aplikací). Pokud jsi LayerPeek vypnul v Nastavení systému → Obecné → Položky
-  při přihlášení, povolit ho jde jen tam; okno nastavení nabídne tlačítko, které tu stránku otevře. **Automaticky
+  při přihlášení, povolit ho jde jen tam; okno nastavení nabídne tlačítko, které tu stránku otevře. V Linuxu:
+  **Spouštět po přihlášení**, položka v nabídce aplikací a **Odinstalovat…** (jen když LayerPeek běží ze svého
+  AppImage). **Automaticky
   kontrolovat aktualizace** (ve výchozím stavu zapnuté: krátce po spuštění a pak jednou denně se LayerPeek zeptá
   GitHubu na novou verzi), jestli aktualizace nabízejí předběžné verze a **Zkontrolovat teď**. Nová verze se ukáže jako
   položka v nabídce v oznamovací oblasti / menu baru a jednou jako notifikace: nainstalovaná verze pro Windows
   a LayerPeek.app na macOS ji stáhnou, ukončí se a spustí novou verzi; verze ZIP otevře stránku vydání. Na macOS se
   aplikace aktualizuje sama jen z trvalého místa, např. ze složky Aplikace, ne přímo z obrazu disku nebo ze Stažených
-  souborů.
+  souborů; v Linuxu AppImage nahradí sám sebe, jen ve složce, do které můžeš zapisovat.
 
 ### Kde jsou uložená data
 
-| Co | Kde (Windows) | Kde (macOS) |
-|---|---|---|
-| Nastavení | `%APPDATA%\LayerPeek\settings.json` | `~/Library/Application Support/LayerPeek/settings.json` |
-| Hesla | Správce pověření Windows | přihlašovací Klíčenka |
-| Logy | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` |
+| Co | Kde (Windows) | Kde (macOS) | Kde (Linux) |
+|---|---|---|---|
+| Nastavení | `%APPDATA%\LayerPeek\settings.json` | `~/Library/Application Support/LayerPeek/settings.json` | `~/.config/LayerPeek/settings.json` |
+| Hesla | Správce pověření Windows | přihlašovací Klíčenka | klíčenka (Secret Service) |
+| Logy | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` | `~/.local/state/LayerPeek/logs` |
 
 Historie teplot je jen v paměti a na disk se nikdy neukládá. Co si pamatuje kontrola aktualizací (kdy naposledy
 kontrolovala, nejnovější nalezenou verzi), je v `update-state.json` vedle nastavení. Aplikace se nepřipojuje nikam
@@ -489,11 +506,12 @@ Ne. Na stav se ptá jednou za pár sekund (nastavitelné), stejně jako web Prus
   používají se jen stabilní vydání SDK, žádné preview.
 - Git.
 - Jen pro **Native AOT publish**: na Windows Visual Studio Build Tools s workloadem *Desktop development with C++*
-  (pro Windows ARM64 navíc komponenta *MSVC ARM64/ARM64EC build tools*), na macOS Xcode Command Line Tools.
+  (pro Windows ARM64 navíc komponenta *MSVC ARM64/ARM64EC build tools*), na macOS Xcode Command Line Tools, na Linuxu
+  `clang` a `lld` (sestavení pro vydání vznikají v buildovacím kontejneru Ubuntu 24.04, `build/linux/container.sh`).
 - První build stáhne oficiální zdrojový kód FFmpeg (~12 MB, ověřený přes SHA-256) a jednou z něj přeloží minimální
   LGPL build knihoven kamery: na Windows přes [MSYS2](https://www.msys2.org/) a MinGW-w64 (`winget install
   MSYS2.MSYS2`, pak balíčky `make diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm`; pár minut), na macOS přes
-  Xcode Command Line Tools (asi minuta). Bez toolchainu build hned skončí s návodem; `dotnet build
+  Xcode Command Line Tools (asi minuta), na Linuxu přes `clang`, `make` a `nasm`. Bez toolchainu build hned skončí s návodem; `dotnet build
   -p:LayerPeekFFmpegEnabled=false` sestaví aplikaci bez knihoven kamery.
 
 Podrobnosti jsou v [docs/prerequisites.md](docs/prerequisites.md).
@@ -517,9 +535,11 @@ Nemáš po ruce tiskárnu? V repozitáři je [simulátor](docs/simulator.md) tis
 dotnet publish src/LayerPeek.App -c Release -r win-x64     # na Windows
 dotnet publish src/LayerPeek.App -c Release -r win-arm64   # na Windows x64, pro Windows na ARM64
 dotnet publish src/LayerPeek.App -c Release -r osx-arm64   # na macOS
+dotnet publish src/LayerPeek.App -c Release -r linux-x64   # na Linuxu
 ```
 
-AOT nejde kompilovat napříč operačními systémy: binárky pro Windows se sestavují na Windows, pro macOS na macOS.
+AOT nejde kompilovat napříč operačními systémy: binárky pro Windows se sestavují na Windows, pro macOS na macOS
+a pro Linux na Linuxu.
 Verze pro Windows ARM64 se překládá křížově na Windows x64 (knihovny kamery přes
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), který se stáhne při prvním takovém buildu); spustit se tam nedá.
 
@@ -607,7 +627,9 @@ Aplikace obsahuje nativní knihovny **FFmpeg** pod licencí LGPL. Jsou linkovan�
 licence FFmpeg je přibalený jako `FFmpeg-LICENSE.txt`. Všechny komponenty třetích stran, jejich verze a plná znění
 licencí najdeš v aplikaci v okně **O aplikaci → Licence třetích stran…**. Každé vydání obsahuje přesně ten zdrojový
 kód FFmpeg, ze kterého jsou knihovny sestavené, se skripty buildu a řádkem configure
-(`ffmpeg-source-<verze>-windows.tar.xz`, `ffmpeg-source-<verze>-macos.tar.xz`).
+(`ffmpeg-source-<verze>-windows.tar.xz`, `ffmpeg-source-<verze>-macos.tar.xz`, `ffmpeg-source-<verze>-linux.tar.xz`).
+Linuxové AppImage se spouští přes běhové prostředí AppImage, které obsahuje libfuse (LGPL-2.1); jeho přesný zdrojový
+kód je přiložený jako `appimage-runtime-source-<verze>-linux.tar.xz`.
 
 ---
 
