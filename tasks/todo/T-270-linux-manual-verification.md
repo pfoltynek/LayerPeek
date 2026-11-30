@@ -229,6 +229,15 @@ Ověřeno v T-266 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       sloučení do `develop` první běh `.github/workflows/ci.yml` na GitHubu – oba linuxové joby zelené, zapsat dobu běhu
       (studený a teplý), trefení cache NuGet a FFmpeg a že při selhání vzniknou artefakty `test-results-linux-*`.
 
+### Z T-268 (E2E prohlížeče, 2026-11-30)
+
+- [ ] **T-268** (krit. „E2E testy proxy … projdou s distribučním Chromium (Ubuntu/Debian/Arch – kde je k dispozici)“;
+      Arch a Debian 13 ověřeny, Ubuntu 24.04 v kontejneru jen přeskočení): na skutečném Ubuntu 24.04 (M1/M2, VM z T-272)
+      se snapovým Chromiem `dotnet test --project tests/LayerPeek.E2E.Tests` → 18 testů přeskočených s důvodem „Only the
+      snap of Chromium is installed…“; po instalaci Google Chrome z `.deb` → testy běží s kanálem `chrome` a projdou.
+      Volitelně zkusit, zda by snapové Chromium s Playwrightem fungovalo (`ExecutablePath = /snap/bin/chromium`, profil
+      v `/tmp`); výsledek zapsat do `docs/architecture.md` („Prohlížeč E2E testů“).
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

@@ -389,7 +389,7 @@ ruční ověření T-270 a skript T-271.
 | T-265 | Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases) (hotovo) | linux | qa-reviewer + ui-dev | P2 | T-264 |
 | T-266 | Linux – spuštění po přihlášení (XDG Autostart) (hotovo) | linux | ui-dev | P2 | T-256, T-265 |
 | T-267 | CI – Linux v GitHub Actions (minimum Ubuntu 24.04 a edge Arch: build, testy, AOT publish `linux-x64`) (hotovo) | linux | qa-reviewer | P2 | T-253, T-255, T-264 |
-| T-268 | Linux – E2E testy a vývojářské skripty (pwsh, Pester, Playwright) | linux | qa-reviewer | P3 | T-253 |
+| T-268 | Linux – E2E testy a vývojářské skripty (pwsh, Pester, Playwright) (hotovo) | linux | qa-reviewer | P3 | T-253 |
 | T-269 | Linux – uživatelská dokumentace (README, příručky ve všech jazycích, CHANGELOG, snímky) | linux | ui-dev | P2 | T-254, T-256, T-258, T-259, T-260, T-262, T-265, T-266 |
 | T-270 | Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání) | linux | qa-reviewer | P2 | T-253 |
 | T-271 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) | linux | qa-reviewer | P2 | T-270, T-265, T-266 |
