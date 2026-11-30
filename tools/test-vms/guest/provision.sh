@@ -140,20 +140,30 @@ if [ "$desktop" = gnome ]; then
     install -d /var/lib/AccountsService/users
     printf '[User]\nSession=%s\nSystemAccount=false\n' "$xsession" > "/var/lib/AccountsService/users/$user"
     systemctl enable gdm 2>/dev/null || systemctl enable gdm3 2>/dev/null || true
+    install -d /etc/dconf/profile /etc/dconf/db/local.d
+    printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+    # No screen lock, blanking or suspend: GNOME disables extensions on the lock screen, so the AppIndicator extension
+    # (the tray host) is inactive once the idle VM locks itself (T-277 trial); the window stays usable for manual checks.
+    printf "[org/gnome/desktop/session]\nidle-delay=uint32 0\n\n[org/gnome/desktop/screensaver]\nlock-enabled=false\n\n[org/gnome/settings-daemon/plugins/power]\nsleep-inactive-ac-type='nothing'\n" \
+        > /etc/dconf/db/local.d/00-layerpeek-idle
     if [ "$family" != ubuntu ]; then
         # Debian and Arch ship the AppIndicator extension disabled: switch it on by default for every user (dconf system
         # database). "GNOME without the extension" of T-270 is checked by switching it off by hand.
-        install -d /etc/dconf/profile /etc/dconf/db/local.d
-        printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
         # The UUID differs: Debian packages it as ubuntu-appindicators@ubuntu.com, Arch as appindicatorsupport@rgcjonas.gmail.com.
         uuid=$(basename "$(ls -d /usr/share/gnome-shell/extensions/*appindicator* | head -1)")
         printf "[org/gnome/shell]\nenabled-extensions=['%s']\n" "$uuid" > /etc/dconf/db/local.d/00-layerpeek-extensions
-        dconf update
     fi
+    dconf update
 else
     install -d /etc/sddm.conf.d
     printf '[Autologin]\nUser=%s\nSession=%s\n' "$user" "$xsession" > /etc/sddm.conf.d/autologin.conf
     systemctl enable sddm 2>/dev/null || true
+    # No screen lock, blanking or suspend (system defaults in /etc/xdg; Plasma 6 powerdevilrc, Plasma 5
+    # powermanagementprofilesrc).
+    install -d /etc/xdg
+    printf '[Daemon]\nAutolock=false\nLockOnResume=false\nTimeout=0\n' > /etc/xdg/kscreenlockerrc
+    printf '[AC][Display]\nDimDisplayWhenIdle=false\nTurnOffDisplayWhenIdle=false\n\n[AC][SuspendAndShutdown]\nAutoSuspendAction=0\n' > /etc/xdg/powerdevilrc
+    printf '[AC][DPMSControl]\nidleTime=0\n\n[AC][DimDisplay]\nidleTime=0\n' > /etc/xdg/powermanagementprofilesrc
 fi
 systemctl set-default graphical.target
 [ "$switch_only" = 0 ] || { log "done (session $session)"; exit 0; }
