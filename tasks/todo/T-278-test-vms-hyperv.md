@@ -1,0 +1,45 @@
+---
+id: T-278
+title: Testovací VM – poskytovatel Hyper-V (hostitel Windows)
+status: todo
+owner: qa-reviewer
+priority: P3
+platform: windows
+depends_on: [T-276]
+---
+
+> **Rozhodnutí uživatele 2026-11-30 (T-272):** na hostiteli Windows Hyper-V. Vyzkoušet jde i ve Windows 11 ve VM
+> Incusu na linuxovém hostiteli (vnořená virtualizace AMD, Windows 11 22H2+, edice Pro / Enterprise / Education,
+> paměť VM aspoň 16 GiB); rychlost grafiky tam nic neříká.
+
+## Cíl
+Poskytovatel `tools/test-vms/providers/HyperV.psm1` podle rozhraní v [docs/test-vms.md](../../docs/test-vms.md), aby šly
+stroje matice T-270 vytvořit a používat i z Windows se společnou vrstvou T-276.
+
+## Rozsah
+- Image: cloud image distribuce (`matrix.json`, klíč `cloudImage.x64`) převedený na VHDX (`qemu-img convert -O vhdx -o
+  subformat=dynamic`, QEMU pro Windows, GPL-2.0, jen nástroj na hostiteli; VHD pro Azure má Ubuntu jen pro 24.04, proto
+  jeden postup pro všechny řádky), kontrolní součet podle `matrix.json`, `Resize-VHD`, mezipaměť stažených image.
+- Seed cloud-init NoCloud jako malý VHDX s FAT32 a jmenovkou `CIDATA` (`New-VHD`, `Mount-VHD`, `Format-Volume`) bez
+  `oscdimg`; uživatel, klíč SSH (vygenerovaný lokálně, jen mimo repozitář), `hv_sock`/integrační služby.
+- `New-VM -Generation 2`, Secure Boot se šablonou `MicrosoftUEFICertificateAuthority` (ověřit pro Arch, jinak vypnout),
+  „Default Switch“, `Set-VMProcessor`, dynamická paměť vypnutá; adresa hosta z `Get-VMNetworkAdapter`; příkazy a kopie
+  přes `ssh` / `scp` (OpenSSH klient Windows).
+- Snímky `Checkpoint-VM` (standardní), okno `vmconnect.exe`; Enhanced Session jen jako poznámka (mění sezení).
+- Kontrola předpokladů s návodem: edice Windows, zapnutá funkce Hyper-V, oprávnění (správce nebo skupina
+  „Hyper-V Administrators“), `qemu-img`, `ssh`.
+- Vyzkoušet aspoň M1 GNOME a M1 KDE (`create`, `build`, `verify`), doplnit čas a odchylky do `docs/test-vms.md`.
+- Pester testy poskytovatele s falešnými cmdlety (na všech OS).
+
+## Akceptační kritéria
+- [ ] Poskytovatel Hyper-V podle rozhraní; Pester testy
+- [ ] M1 GNOME a M1 KDE se vytvoří jedním příkazem a přihlásí se do grafického sezení
+- [ ] `test-vms.ps1 build` a `verify` projdou na obou strojích
+- [ ] Postup, předpoklady a doba přípravy zapsané v `docs/test-vms.md`
+- [ ] `dotnet build` a `dotnet test` bez chyb a varování
+
+## Otevřené otázky
+- (žádné)
+
+## Poznámky k implementaci
+(vyplní agent po dokončení)

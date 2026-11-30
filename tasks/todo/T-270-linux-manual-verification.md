@@ -44,6 +44,13 @@ volba. Verze prostředí v závorce ověřit při prvním běhu a doplnit.
 Ubuntu (GNOME) má rozšíření AppIndicator (`ubuntu-appindicators`) ve výchozí instalaci. Fedora ani Ubuntu 22.04
 podporované nejsou.
 
+**Zjištění T-272 (2026-11-30), sezení X11 (ověřeno přihlášením ve virtuálních strojích):** přihlašovací sezení X11
+mají M1 GNOME i KDE, M2 a M3 KDE (Kubuntu 26.04 / 26.10 až po doinstalování `plasma-session-x11`, výchozí je jen
+Wayland) a M4 GNOME i KDE. Nemají ho M2, M3 a M5 GNOME (GNOME 50+) a M5 KDE (Plasma 6.8). Na nich „X11“ v bodech níže
+znamená volbu aplikace (`--x11`, XWayland) ve Waylandu. Verze prostředí ze strojů: M2 GNOME 50.1 / KWin 6.6.7, M3 GNOME
+51.0 / KWin 6.7.5, M4 GNOME 48.7 / KWin 6.3.6, M5 GNOME 51.1 / Plasma 6.8.3. Virtuální stroje pro všechny řádky matice:
+[docs/test-vms.md](../../docs/test-vms.md) (T-276 až T-280).
+
 **Poznámka architekta 2026-11-28:** Kubuntu 24.04 (M1) má KDE Plasma 5.27, ne Plasma 6; KWin 6.7 s
 `xdg-toplevel-tag-v1` (T-260) je jen na novějších Kubuntu, M4 a M5 (verzi KWin na M2–M4 ověřit). Na Plasma 5 funguje
 „vždy navrchu“ malého náhledu jen přes ručně vytvořené pravidlo okna KWin (přijaté omezení). Secret Service přes KWallet

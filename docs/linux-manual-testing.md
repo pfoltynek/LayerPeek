@@ -20,6 +20,7 @@ Protějšky: [windows-manual-testing.md](windows-manual-testing.md), [macos-manu
   (na Linuxu v buildovacím kontejneru; `artifacts/release/<verze>/dist/LayerPeek-<verze>-linux-x64.AppImage`
   a `artifacts/release/<verze>/publish/linux-x64`). Bez nich jsou tyto kontroly `SKIP`.
 - LayerPeek nesmí běžet (kontroly se zásahem na jeho ukončení počkají, nejvýš 3 minuty).
+- Jiný řádek matice než váš systém: virtuální stroj s desktopem podle [test-vms.md](test-vms.md) (T-276 až T-279).
 - Hesla ani API klíče nikdy nevkládejte do chatu ani do úkolů. Heslo simulátoru (`simulator`) tajné není.
 
 ## Spuštění
