@@ -105,3 +105,11 @@ aot-smoke, profile-unchanged; FAIL `linux.container` (bez Podmanu) a `linux.test
 VM Incusu → Hyper-V) bude mít s časově citlivými testy problémy vždy. Nové zjištění pro T-270: Kubuntu 24.04 bez Secret
 Service (zapsáno tam). Zbývá M5 (Arch) a podle možností běh na skutečném hostiteli s Hyper-V.
 
+M5 GNOME (Arch) 2026-12-01: `create` prošel (initramfs s ovladačem disku Hyper-V v pořádku, Secure Boot vypnutý),
+`build` 143 s bez varování, 11 850 testů s 1 selháním (`RtspCameraTests.FramesArePacedAtTheFrameRate`, potřetí),
+alokační 58 prošly; `verify` PASS environment (Secret Service v pořádku), fuse, build, aot-smoke, profile-unchanged;
+FAIL `linux.test` (1 test) a `linux.container`. Souhrnná tabulka v `docs/test-vms.md` („Zkouška Hyper-V 2026-12-01“).
+**Stav kritérií:** poskytovatel a Pester ✓; M1 GNOME i KDE se vytvoří jedním příkazem a přihlásí ✓; `build`/`verify`
+projdou jen až na časově citlivé testy ve trojí virtualizaci a `linux.container` – úkol zůstává rozpracovaný, dokud
+neproběhne běh na hostiteli s Hyper-V bez vnoření (nebo uživatel nerozhodne jinak).
+
