@@ -298,6 +298,14 @@ Ověřeno v T-266 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       Volitelně zkusit, zda by snapové Chromium s Playwrightem fungovalo (`ExecutablePath = /snap/bin/chromium`, profil
       v `/tmp`); výsledek zapsat do `docs/architecture.md` („Prohlížeč E2E testů“).
 
+### Z T-278 (testovací VM pod Hyper-V, 2026-12-01)
+
+- [ ] **T-278** (krit. „`test-vms.ps1 build` a `verify` projdou na obou strojích“): na hostiteli s Windows a Hyper-V
+      **bez vnořené virtualizace** `pwsh tools/test-vms/test-vms.ps1 create/build/verify -Row M1 -Desktop gnome` a totéž
+      s `-Desktop kde`; `build` exit 0, `verify` bez FAIL kromě `linux.container` (ve VM není Podman). Ve trojí
+      virtualizaci (2026-12-01) selhávaly pokaždé jiné časově citlivé testy (`docs/test-vms.md`, „Zkouška Hyper-V
+      2026-12-01“). Zapsat časy `create` a `build` do `docs/test-vms.md`.
+
 ## Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách

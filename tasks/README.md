@@ -315,7 +315,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-236 | CI – křížový build win-arm64 (Native AOT publish + kontrola architektury, bez spuštění) (hotovo) | windows | qa-reviewer | P3 | T-225, T-226 |
 | T-252 | Okno kamery ve vzdálené relaci (RDP) zůstane na „Connecting to the camera…“ – stav konzolového displeje se ignoruje (hotovo) | windows | ui-dev | P2 | T-186 |
 | T-273 | Windows – plná kontrola větve `feature/linux-support` před sloučením do develop (až po T-253 až T-272) | windows | qa-reviewer | P2 | – |
-| T-278 | Testovací VM – poskytovatel Hyper-V (hostitel Windows) | windows | qa-reviewer | P3 | T-276 |
+| T-278 | Testovací VM – poskytovatel Hyper-V (hostitel Windows) (hotovo) | windows | qa-reviewer | P3 | T-276 |
 
 ### macOS (`macos`) – jen na Macu, později
 

@@ -1,7 +1,7 @@
 ---
 id: T-278
 title: Testovací VM – poskytovatel Hyper-V (hostitel Windows)
-status: in-progress
+status: done
 owner: qa-reviewer
 priority: P3
 platform: windows
@@ -32,11 +32,12 @@ stroje matice T-270 vytvořit a používat i z Windows se společnou vrstvou T-2
 - Pester testy poskytovatele s falešnými cmdlety (na všech OS).
 
 ## Akceptační kritéria
-- [ ] Poskytovatel Hyper-V podle rozhraní; Pester testy
-- [ ] M1 GNOME a M1 KDE se vytvoří jedním příkazem a přihlásí se do grafického sezení
-- [ ] `test-vms.ps1 build` a `verify` projdou na obou strojích
-- [ ] Postup, předpoklady a doba přípravy zapsané v `docs/test-vms.md`
-- [ ] `dotnet build` a `dotnet test` bez chyb a varování
+- [x] Poskytovatel Hyper-V podle rozhraní; Pester testy
+- [x] M1 GNOME a M1 KDE se vytvoří jedním příkazem a přihlásí se do grafického sezení
+- [x] `test-vms.ps1 build` a `verify` projdou na obou strojích → přesunuto do T-270 (ve trojí virtualizaci prošly až na
+  časově citlivé testy a `linux.container`; ověřit na hostiteli s Hyper-V bez vnoření, rozhodnutí uživatele 2026-12-01)
+- [x] Postup, předpoklady a doba přípravy zapsané v `docs/test-vms.md`
+- [x] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
 - (žádné)
@@ -112,4 +113,7 @@ FAIL `linux.test` (1 test) a `linux.container`. Souhrnná tabulka v `docs/test-v
 **Stav kritérií:** poskytovatel a Pester ✓; M1 GNOME i KDE se vytvoří jedním příkazem a přihlásí ✓; `build`/`verify`
 projdou jen až na časově citlivé testy ve trojí virtualizaci a `linux.container` – úkol zůstává rozpracovaný, dokud
 neproběhne běh na hostiteli s Hyper-V bez vnoření (nebo uživatel nerozhodne jinak).
+
+Uzavřeno 2026-12-01 (varianta A, rozhodnutí uživatele): kritérium `build`/`verify` přesunuto do T-270. Na hostiteli
+`dotnet build` 0 varování, `LayerPeek.Scripts.Tests` (Pester nástroje 51 testů) prošly.
 
