@@ -270,8 +270,8 @@ k ručnímu ověření).
 
 ## Hyper-V (hostitel Windows, T-278)
 
-Poskytovatel `tools/test-vms/providers/HyperV.psm1` (napsaný 2026-11-30 na Linuxu, **na skutečném Hyper-V zatím
-nevyzkoušený**; jeho čisté části mají Pester testy). Postup:
+Poskytovatel `tools/test-vms/providers/HyperV.psm1` (napsaný 2026-11-30 na Linuxu, vyzkoušený 2026-12-01 na Hyper-V
+ve Windows 11 ve VM Incusu, výsledky níže; jeho čisté části mají Pester testy). Postup:
 1. Cloud image řádku (`cloudImage.x64`) se stáhne do `%LOCALAPPDATA%\LayerPeek\test-vms\images\`, ověří se kontrolní
    součet ze souboru distribuce a `qemu-img convert -O vhdx -o subformat=dynamic` ho jednou převede na VHDX (mezipaměť).
 2. Kopie VHDX pro stroj, `Resize-VHD` na velikost disku z matice.
@@ -304,9 +304,9 @@ pro úložiště výchozího profilu podle `incus storage info <pool> --bytes`; 
 konfigurace, NetworkManager rozhraní ještě nespravuje). `provision.sh` (`ensure_network`) proto při chybějící výchozí
 trase IPv4 spustí `netplan apply`; adresa se tím může změnit.
 
-**Rizika k ověření:** jádro image Archu nemusí mít v initramfs ovladač disku Hyper-V (`hv_storvsc`); cesta k adrese
-přes tabulku sousedů funguje, jen když hostitel s VM už komunikoval; KVP démon Debianu se jmenuje
-`hyperv-daemons.hv-kvp-daemon` (seed zkouší všechna tři jména).
+**Rizika k ověření:** obava, že jádro image Archu nemá v initramfs ovladač disku Hyper-V (`hv_storvsc`), se
+nepotvrdila (M5 nastartoval i se síťí). Zbývá: cesta k adrese přes tabulku sousedů funguje, jen když hostitel s VM už
+komunikoval; KVP démon Debianu se jmenuje `hyperv-daemons.hv-kvp-daemon` (seed zkouší všechna tři jména; M4 nezkoušen).
 
 **Postup první zkoušky (Windows 11 Pro ve VM Incusu `win11vm` na tomto hostiteli):**
 1. Na linuxovém hostiteli: vnořená virtualizace je zapnutá (`/sys/module/kvm_amd/parameters/nested` = 1). VM s
@@ -329,6 +329,23 @@ přes tabulku sousedů funguje, jen když hostitel s VM už komunikoval; KVP dé
    ```
    Logy a heslo uživatele `tester` jsou v `%LOCALAPPDATA%\LayerPeek\test-vms\layerpeek-m1-gnome\`. Při chybě pomůže
    okno stroje (`console`) a `provision.log`.
+
+### Zkouška Hyper-V 2026-12-01
+
+Windows 11 Pro ve VM Incusu (24 GiB, 8 vCPU) s Hyper-V, tedy trojí virtualizace (Linux → Windows → Hyper-V → host).
+Opravy během zkoušky: příkazy jako oddělené jednotky (spadlé SSH je neukončí), `ensure_network` v `provision.sh`
+(NetworkManager na Ubuntu), přihlášení správce na konzoli, hesla jen z malých písmen, kontrola volného místa.
+
+| Stroj | `create` | `build` | `verify` |
+|---|---|---|---|
+| M1 GNOME (Ubuntu 24.04) | prošel, síť po desktopu vrácena `netplan apply` za 3 s | exit 0, ~10 min | PASS environment, fuse, build, aot-smoke, profile-unchanged; FAIL `linux.test` (2–3 časově citlivé testy, pokaždé jiné), `linux.container` (bez Podmanu) |
+| M1 KDE (Kubuntu 24.04) | prošel (první pokus spadl na plný disk hostitele) | exit 2 (selhal hlavní běh testů; alokační 57 + 1 přeskočený prošly) | jako M1 GNOME; navíc „no Secret Service“ (→ T-270) |
+| M5 GNOME (Arch) | prošel (initramfs s ovladači Hyper-V v pořádku) | build 143 s bez varování; 11 850 testů, 1 selhal (`RtspCameraTests.FramesArePacedAtTheFrameRate`, limit 30 s); alokační 58 prošly | jako M1 GNOME, `linux.test` 1 selhání |
+
+**Rozhodnutí uživatele 2026-12-01:** časově citlivé testy, které ve trojí virtualizaci selhávají
+(`UpdateNotificationTests.AClickStartsTheUpdateActionAlsoWhenItCameBeforeTheUi`, `RtspCameraTests.FramesArePacedAtTheFrameRate`
+a další, pokaždé jiné), se neopravují; vnořená virtualizace bude mít problémy vždy. Plné výsledky `linux.test` dá až
+hostitel s Hyper-V bez vnoření.
 
 ## Host Windows 11 (W1)
 
