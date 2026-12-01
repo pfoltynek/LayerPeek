@@ -342,6 +342,9 @@ Opravy během zkoušky: příkazy jako oddělené jednotky (spadlé SSH je neuko
 | M1 KDE (Kubuntu 24.04) | prošel (první pokus spadl na plný disk hostitele) | exit 2 (selhal hlavní běh testů; alokační 57 + 1 přeskočený prošly) | jako M1 GNOME; navíc „no Secret Service“ (→ T-270) |
 | M5 GNOME (Arch) | prošel (initramfs s ovladači Hyper-V v pořádku) | build 143 s bez varování; 11 850 testů, 1 selhal (`RtspCameraTests.FramesArePacedAtTheFrameRate`, limit 30 s); alokační 58 prošly | jako M1 GNOME, `linux.test` 1 selhání |
 
+`linux.container` dává od 2026-12-01 ve strojích bez Podmanu a Dockeru SKIP místo FAIL (rozhodnutí uživatele:
+kontejner dává všude stejný výsledek, stačí ho ověřit na jednom stroji, který ho má).
+
 **Rozhodnutí uživatele 2026-12-01:** časově citlivé testy, které ve trojí virtualizaci selhávají
 (`UpdateNotificationTests.AClickStartsTheUpdateActionAlsoWhenItCameBeforeTheUi`, `RtspCameraTests.FramesArePacedAtTheFrameRate`
 a další, pokaždé jiné), se neopravují; vnořená virtualizace bude mít problémy vždy. Plné výsledky `linux.test` dá až

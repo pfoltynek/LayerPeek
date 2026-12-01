@@ -405,6 +405,12 @@ $checks = @(
     New-VerifyCheck -Id 'linux.container' -Kind Auto -Title 'build, tests and AOT publish in the build container (build/linux/container.sh, the CI minimum job)' `
         -Closes 'T-253 (krit. „Buildovací kontejner … projdou se stejným výsledkem jako na hostiteli“)', 'T-267 (lokální běh jobu linux-minimum)' -Action {
         param($c)
+        # Without an engine there is nothing to check (the test VMs of the matrix have none): SKIP, not FAIL. The
+        # container gives the same result on every distribution, so one machine with Podman or Docker covers it.
+        $engine = if ($env:LAYERPEEK_CONTAINER_ENGINE) { $env:LAYERPEEK_CONTAINER_ENGINE } else {
+            @('podman', 'docker') | Where-Object { Get-Command $_ -CommandType Application -ErrorAction SilentlyContinue } | Select-Object -First 1
+        }
+        if (-not $engine) { return New-VerifyResult SKIP 'no Podman or Docker on this host (docs/prerequisites.md); the container gives the same result everywhere, run this check on a machine that has one.' }
         $result = Invoke-VerifyTool -Context $c -Label 'container-ci' -FilePath 'bash' -ArgumentList @((Join-Path $script:Repo 'build' 'linux' 'container.sh'), '--', 'bash', 'build/linux/ci.sh', 'minimum') -Environment $script:DotnetEnv -Show
         $glibc = @($result.Output | Where-Object { "$_" -match 'Newest glibc needed' } | Select-Object -Last 1)
         if ($result.ExitCode -ne 0) { return New-VerifyResult FAIL "build/linux/ci.sh minimum failed in the container (exit code $($result.ExitCode)); see container-ci.txt (Podman or Docker, docs/prerequisites.md)." }
