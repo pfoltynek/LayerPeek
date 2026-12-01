@@ -99,7 +99,10 @@ uzavře do apostrofů) a vrací kód ukončení, výstup jde na konzoli a s `-Lo
 Jméno stroje: `layerpeek-<řádek>-<desktop>` (např. `layerpeek-m1-kde`); sezení (Wayland/X11) se přepíná v rámci jednoho
 stroje (`provision.sh --session` jen přepíše autologin), takže na buňku matice nevzniká zvláštní stroj.
 
-**Heslo uživatele VM** se vygeneruje při `create` (náhodné, 16 B base64) a uloží jen na hostiteli mimo repozitář do
+**Heslo uživatele VM** se vygeneruje při `create` (náhodné, 20 malých písmen
+bez `a m q w y z`, asi 86 bitů: písmena, která jsou na stejných klávesách v rozložení QWERTY, QWERTZ i AZERTY, bez číslic,
+protože česká klávesnice na číselné řadě píše `ěščř…`; heslo se tak dá opsat do okna VM, které nezobrazuje psané znaky
+a může mít jiné rozložení než hostitel; existující soubor se při novém `create` ponechá) a uloží jen na hostiteli mimo repozitář do
 stavové složky stroje: `~/.local/state/LayerPeek/test-vms/<jméno>/password` (Linux, podle `XDG_STATE_HOME`),
 `%LOCALAPPDATA%\LayerPeek\test-vms\<jméno>\` (Windows), `~/Library/Application Support/LayerPeek/test-vms/<jméno>/`
 (macOS), s právy jen pro uživatele (složka 0700, soubor 0600); tam jsou i logy (`provision.log`, `build-*.log`). Do hosta jde jako
