@@ -703,6 +703,25 @@ function Invoke-TestVmWindowsBuild {
     $code
 }
 
+function Receive-TestVmWindowsVerify {
+    <#
+    .SYNOPSIS
+        The report folder C:\Users\<user>\verify of the guest into <state>/verify: tar.exe of Windows (forward slashes;
+        a zip of Compress-Archive in Windows PowerShell 5.1 has backslashes, which tar and unzip on Linux keep in the
+        file names), scp, tar on the host.
+    #>
+    param([Parameter(Mandatory)] [string] $Address, [Parameter(Mandatory)] [pscustomobject] $Cell, [Parameter(Mandatory)] [string] $StateDirectory)
+    $userHome = "C:\Users\$($Cell.User)"
+    $result = Invoke-TestVmWindowsCommand -Address $Address -StateDirectory $StateDirectory -User $Cell.User `
+        -Script "& tar.exe -czf '$userHome\verify.tar.gz' -C '$userHome' verify; exit `$LASTEXITCODE"
+    if ($result.ExitCode -ne 0) { Write-TestVmStep "no report folder to copy ($($result.Output -join ' '))"; return }
+    $local = Join-Path $StateDirectory 'verify.tar.gz'
+    & scp @((Get-TestVmWindowsSshArguments -StateDirectory $StateDirectory) + @('-q', "$($Cell.User)@${Address}:C:/Users/$($Cell.User)/verify.tar.gz", $local))
+    if ($LASTEXITCODE -ne 0) { Write-TestVmStep "scp of the report failed with exit code $LASTEXITCODE"; return }
+    & tar -xzf $local -C $StateDirectory
+    Remove-Item -LiteralPath $local -Force
+}
+
 function Invoke-TestVmWindowsVerify {
     <#
     .SYNOPSIS
@@ -720,14 +739,7 @@ function Invoke-TestVmWindowsVerify {
     Write-TestVmStep "windows-verify.ps1 -Unattended in the session of $($Cell.Name); log: $log"
     $code = Invoke-TestVmWindowsSessionScript -Address $address -Cell $Cell -StateDirectory $state -TaskName 'LayerPeekVerify' -LogPath $log `
         -Script "Set-Location '$userHome\LayerPeek'; & '$userHome\LayerPeek\tools\windows-verify.ps1' -Unattended -OutputRoot '$userHome\verify'$only"
-    $archive = "$userHome\verify.zip"
-    $null = Invoke-TestVmWindowsCommand -Address $address -StateDirectory $state -User $Cell.User -Script "Compress-Archive -Path '$userHome\verify' -DestinationPath '$archive' -Force"
-    $local = Join-Path $state 'verify.zip'
-    & scp @((Get-TestVmWindowsSshArguments -StateDirectory $state) + @('-q', "$($Cell.User)@${address}:C:/Users/$($Cell.User)/verify.zip", $local))
-    if ($LASTEXITCODE -eq 0) {
-        Expand-Archive -LiteralPath $local -DestinationPath $state -Force
-        Remove-Item -LiteralPath $local -Force
-    }
+    Receive-TestVmWindowsVerify -Address $address -Cell $Cell -StateDirectory $state
     Write-TestVmStep "windows-verify.ps1 in $($Cell.Name): exit $code; reports: $(Join-Path $state 'verify')"
     $code
 }
@@ -791,4 +803,4 @@ Export-ModuleMember -Function Get-TestVmMatrix, Get-TestVmName, Get-TestVmCell, 
     ConvertTo-TestVmShellArgument, Invoke-TestVmNative, Write-TestVmStep, Restart-TestVm, Get-TestVmFreeSpaceProblem,
     Get-TestVmWindowsCell, Get-TestVmWindowsIsoLanguage, New-TestVmWindowsSeed, ConvertTo-TestVmEncodedCommand,
     Invoke-TestVmWindowsCommand, Copy-TestVmWindowsFile, Wait-TestVmWindowsReady, New-TestVmWindows,
-    Invoke-TestVmWindowsSessionScript, Invoke-TestVmWindowsBuild, Invoke-TestVmWindowsVerify
+    Invoke-TestVmWindowsSessionScript, Invoke-TestVmWindowsBuild, Invoke-TestVmWindowsVerify, Receive-TestVmWindowsVerify

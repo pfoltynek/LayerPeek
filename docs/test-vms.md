@@ -377,7 +377,8 @@ navíc `7z` a `mkisofs` z cdrtools, `test-vms.ps1 check` je vypíše):
 3. Seed ISO (`mkisofs`, jmenovka `LPSEED`): `autounattend.xml` vyplněný ze šablony, `provision.ps1`, `seed.json`
    (verze SDK z `global.json`, verze PowerShellu), veřejný klíč. Instalátor Windows najde `autounattend.xml` sám na
    kořeni každého připojeného média.
-4. `incus init --empty --vm`, disk NVMe 80 GiB (bez ovladače), vTPM, Secure Boot (výchozí v Incusu), 4 vCPU, 8 GiB.
+4. `incus init --empty --vm`, disk NVMe 80 GiB (bez ovladače), vTPM, Secure Boot (výchozí v Incusu), 8 vCPU, 12 GiB
+   (`matrix.json`; na 4 vCPU / 8 GiB časově citlivé testy kolísaly, 2026-12-01).
    Všechna ISO přes **USB** (`io.bus=usb`): výchozí sběrnici ISO v Incusu (virtio-scsi) Windows PE nezná a Setup by
    skončil na „A media driver your computer needs is missing“. Disk má **vyšší prioritu zavádění** než ISO
    (`boot.priority` 20 a 10): prázdný disk firmware přeskočí, po prvním restartu Setupu nabootuje Windows (ISO bez výzvy
@@ -405,6 +406,23 @@ navíc `7z` a `mkisofs` z cdrtools, `test-vms.ps1 check` je vypíše):
 9. `test-vms.ps1 verify -Row W1` stejně spustí `tools/windows-verify.ps1 -Unattended` (po `build`, repozitář je
    v `C:\Users\tester\LayerPeek`); zpráva se vrátí do `<stavová složka>/verify/`. Ruční kontroly jdou v okně VM
    (`test-vms.ps1 console -Row W1`).
+
+### Zkouška W1 2026-12-01 (T-280, `test-vms.ps1`, instalace načisto)
+
+Stejné ISO a hostitel jako 30. 11.; `test-vms.ps1 create -Row W1 -Iso … -VirtioIso …` bez jediného zásahu.
+
+| Krok | Výsledek |
+|---|---|
+| přebalení ISO v PowerShellu (`7z` + `mkisofs`) a import | 2 min |
+| instalace Windows + `provision.ps1` | **33 min bez zásahu** (OOBE bez zastavení na výběru země, SSH přes firewall pro všechny profily) |
+| `create` celkem (včetně odebrání médií, smazání seedu, snímku a restartu) | 36 min; seed svazek po instalaci neexistuje, heslo v logu `create` ani v repozitáři není |
+| `build` na 4 vCPU / 8 GiB | build 0 varování (8 min první, s FFmpeg); testy 19 min, v každém běhu 1–2 jiná selhání časově citlivých testů (Pester `ReleaseWinget` přes limit 5 min, sám 5 s; `LiveLoopPlaysSmoothly`; `GeneralTabWithTheTestNotification…(fr)`); alokační 58 prošly |
+| `build` na **8 vCPU / 12 GiB** (`matrix.json` od 2026-12-01) | build 94 s bez varování, testy 14 min, 1 selhání (`LogindMonitorTests…` přes limit 10 s); alokační 58 prošly |
+| `verify` (`windows-verify.ps1 -Unattended` v sezení) | 15 min: PASS `win.build` (Debug a Release bez varování), **`win.test` 12 430 testů, 0 selhání**, `win.aot-smoke`; ostatní SKIP (potřebují svolení nebo člověka) |
+
+Opravy během zkoušky: úloha v sezení se spouští až po automatickém přihlášení (hned po startu odpovídá SSH dřív a
+`Start-ScheduledTask` pak tiše nic nespustí) a kontroluje, že se rozběhla; zpráva `verify` se balí přes `tar.exe`
+Windows (zip z `Compress-Archive` ve Windows PowerShellu 5.1 má zpětná lomítka, na Linuxu z nich jsou názvy souborů).
 
 ### Zkouška W1 2026-11-30
 
