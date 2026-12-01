@@ -647,8 +647,22 @@ Remove-Item '$exitFile', '$logFile' -ErrorAction SilentlyContinue
 Register-ScheduledTask -TaskName '$TaskName' -Action `$action -Principal `$principal -Settings `$settings -Force | Out-Null
 Start-ScheduledTask -TaskName '$TaskName'
 "@
+    # An interactive task starts only while the user is logged on: right after a boot SSH answers before the auto logon
+    # has finished, and Start-ScheduledTask then does nothing (no error, task state Ready; T-280 trial 2026-12-01).
+    $session = "[bool] (@(quser 2>`$null) -match '^\s*>?$($Cell.User)\s+console\s+\d+\s+Active')"
+    $deadline = [DateTime]::UtcNow.AddMinutes(5)
+    while (-not ((Invoke-TestVmWindowsCommand -Address $Address -StateDirectory $StateDirectory -User $Cell.User -Script $session).Output -contains 'True')) {
+        if ([DateTime]::UtcNow -gt $deadline) { throw "$($Cell.User) is not logged on in $($Cell.Name) after 5 minutes (auto logon; window: test-vms.ps1 console -Row $($Cell.Row))." }
+        Start-Sleep -Seconds 10
+    }
     $result = Invoke-TestVmWindowsCommand -Address $Address -StateDirectory $StateDirectory -User $Cell.User -Script $register
     if ($result.ExitCode -ne 0) { throw "Starting the task $TaskName in $($Cell.Name) failed: $($result.Output -join ' ')" }
+    $deadline = [DateTime]::UtcNow.AddMinutes(2)
+    $check = "(Test-Path -Path '$logFile') -or (Test-Path -Path '$exitFile') -or ((Get-ScheduledTask -TaskName '$TaskName').State -eq 'Running')"
+    while (-not ((Invoke-TestVmWindowsCommand -Address $Address -StateDirectory $StateDirectory -User $Cell.User -Script "[bool] ($check)").Output -contains 'True')) {
+        if ([DateTime]::UtcNow -gt $deadline) { throw "The task $TaskName did not start in the session of $($Cell.User) in $($Cell.Name)." }
+        Start-Sleep -Seconds 5
+    }
     Write-TestVmStep "$TaskName runs in the session of $($Cell.User); log in the VM: $logFile"
     $deadline = [DateTime]::UtcNow.AddHours($TimeoutHours).AddMinutes(5)
     $code = $null
