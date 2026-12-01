@@ -276,7 +276,9 @@ nevyzkoušený**; jeho čisté části mají Pester testy). Postup:
    součet ze souboru distribuce a `qemu-img convert -O vhdx -o subformat=dynamic` ho jednou převede na VHDX (mezipaměť).
 2. Kopie VHDX pro stroj, `Resize-VHD` na velikost disku z matice.
 3. Seed cloud-init NoCloud: 64 MB VHDX s FAT32 a jmenovkou `CIDATA` (`New-VHD`, `Mount-VHD`, `Format-Volume`) s
-   `user-data` (správce `layerpeek` s `sudo` bez hesla a klíčem SSH ze stavové složky, balíček démona KVP Hyper-V:
+   `user-data` (správce `layerpeek` s `sudo` bez hesla a klíčem SSH ze stavové složky; heslem ze souboru `password`
+   stavové složky, stejným jako má `tester`, se přihlásí jen na konzoli VM, přes SSH ne: jediná cesta dovnitř, když VM
+   ztratí síť, protože `tester` vzniká až v `provision.sh` po instalaci desktopu, balíček démona KVP Hyper-V:
    Ubuntu `linux-cloud-tools-virtual`, Debian `hyperv-daemons`, Arch `hyperv`) a `meta-data`.
 4. `New-VM -Generation 2` ve stavové složce stroje, přepínač „Default Switch“ (`LAYERPEEK_HYPERV_SWITCH` ho změní),
    pevná paměť, Secure Boot se šablonou `MicrosoftUEFICertificateAuthority` (Arch bez Secure Boot), standardní

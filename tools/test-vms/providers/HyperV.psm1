@@ -17,7 +17,7 @@
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot '..' 'TestVms.psm1') -Scope Local -Function Invoke-TestVmNative, Write-TestVmStep, ConvertTo-TestVmShellArgument, Get-TestVmStateRoot
+Import-Module (Join-Path $PSScriptRoot '..' 'TestVms.psm1') -Scope Local -Function Invoke-TestVmNative, Write-TestVmStep, ConvertTo-TestVmShellArgument, Get-TestVmStateRoot, New-TestVmSecretFile
 
 $script:AdminUser = 'layerpeek'
 $script:Switch = if ($env:LAYERPEEK_HYPERV_SWITCH) { $env:LAYERPEEK_HYPERV_SWITCH } else { 'Default Switch' }
@@ -124,8 +124,13 @@ function Get-TestVmKvpPackage {
 }
 
 function New-TestVmCloudInitData {
-    <# .SYNOPSIS user-data and meta-data of the NoCloud seed (the admin user with the public key and sudo, the KVP daemon). #>
-    param([Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [string] $PublicKey, [string] $Family)
+    <#
+    .SYNOPSIS
+        user-data and meta-data of the NoCloud seed: the admin user with the public key and sudo, the KVP daemon. With
+        -Password the admin user can also log in on the console of the VM (never over SSH): the only way in when the
+        network of the VM is gone (T-278 trial 2026-12-01; the test user exists only later in provision.sh).
+    #>
+    param([Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [string] $PublicKey, [string] $Family, [string] $Password)
     $package = Get-TestVmKvpPackage -Family $Family
     $userData = @(
         '#cloud-config'
@@ -135,11 +140,14 @@ function New-TestVmCloudInitData {
         "  - name: $script:AdminUser"
         '    sudo: "ALL=(ALL) NOPASSWD:ALL"'
         '    shell: /bin/bash'
-        '    lock_passwd: true'
+        "    lock_passwd: $(if ($Password) { 'false' } else { 'true' })"
         '    ssh_authorized_keys:'
         "      - $($PublicKey.Trim())"
         'ssh_pwauth: false'
     )
+    if ($Password) {
+        $userData += @('chpasswd:', '  expire: false', '  users:', "    - name: $script:AdminUser", "      password: $($Password.Trim())", '      type: text')
+    }
     if ($package) {
         # The unit name differs per distribution (Ubuntu hv-kvp-daemon, Debian hyperv-daemons.hv-kvp-daemon, Arch hv_kvp_daemon).
         $userData += @('packages:', "  - $package", 'runcmd:',
@@ -184,7 +192,10 @@ function New-TestVmInstance {
     Copy-Item -LiteralPath $source -Destination $disk -Force
     Resize-VHD -Path $disk -SizeBytes ([int64] $Cell.DiskGiB * 1GB)
     $seed = Join-Path $StateDirectory 'seed.vhdx'
-    New-TestVmSeedDisk -Path $seed -Data (New-TestVmCloudInitData -Name $Name -PublicKey (Get-Content -Raw -LiteralPath "$key.pub") -Family $Cell.Family)
+    # The same password as the test user (the state folder keeps one): typed on the console when SSH is out of reach.
+    $password = Get-Content -Raw -LiteralPath (New-TestVmSecretFile -Path (Join-Path $StateDirectory 'password'))
+    $data = New-TestVmCloudInitData -Name $Name -PublicKey (Get-Content -Raw -LiteralPath "$key.pub") -Family $Cell.Family -Password $password
+    New-TestVmSeedDisk -Path $seed -Data $data
     Write-TestVmStep "New-VM $Name (generation 2, $($Cell.Cpu) CPU, $($Cell.MemoryGiB) GiB, disk $($Cell.DiskGiB) GiB, '$script:Switch')"
     $null = New-VM -Name $Name -Generation 2 -MemoryStartupBytes ([int64] $Cell.MemoryGiB * 1GB) -VHDPath $disk -SwitchName $script:Switch -Path $StateDirectory
     Set-VMProcessor -VMName $Name -Count $Cell.Cpu

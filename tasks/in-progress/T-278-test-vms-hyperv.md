@@ -60,3 +60,11 @@ reset`) a s ním `create`. Oprava: `Invoke-TestVmCommand` spouští příkaz jak
 … -p RemainAfterExit=yes`, výstup do logu ve VM jen pro roota) a krátkými spojeními každé 3 s čte nové řádky a stav
 jednotky; výpadek spojení až do 15 min nevadí. Ověřeno na Linuxu proti VM Incusu (ssh nahrazené `incus exec`, dva
 vynechané polly, příkaz uživatele `tester`, kód 7, zabití = 137, úklid jednotky a logu) a Pester testy (47, prošly).
+
+Druhá zkouška 2026-12-01: příkaz už spojení přežil, ale VM po `Setting up systemd` ztratila síť úplně (žádná adresa v
+`Get-VMNetworkAdapter` ani v tabulce sousedů, 15 min bez SSH). Přihlásit se na konzoli nešlo: `tester` v tu chvíli ještě
+neexistuje a `layerpeek` měl zamčené heslo; vmconnect „Type clipboard text“ heslo nevložil. Proto: hesla VM jsou jen
+malá písmena stejná na QWERTY/QWERTZ/AZERTY (opíšou se ručně) a správce `layerpeek` má v seedu stejné heslo pro
+přihlášení na konzoli (SSH dál jen klíčem); `cloud-init schema` seed přijal. Příčina ztráty sítě zatím neznámá (v Incusu
+se síť při aktualizaci `systemd` nerestartuje; NetworkManager převezme rozhraní až po restartu a dostane jinou adresu).
+
