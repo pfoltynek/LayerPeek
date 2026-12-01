@@ -6,7 +6,8 @@
     (QEMU for Windows, GPL-2.0, a host tool only) and grown to the disk size; cloud-init gets a NoCloud seed as a small
     FAT32 VHDX labelled CIDATA (no oscdimg needed) with an admin user 'layerpeek' that has a passwordless sudo and the SSH
     key of this VM (generated into the state folder, never into the repository). Commands and files go over ssh / scp
-    (OpenSSH client of Windows) as that user; commands of the test user run through sudo systemd-run like in Incus. The
+    (OpenSSH client of Windows) as that user; commands run as detached transient units (sudo systemd-run) whose log is
+    polled over short ssh connections, so a dropped connection does not end them. The
     address comes from Get-VMNetworkAdapter (needs the Hyper-V KVP daemon in the guest, which the seed installs) or, until
     then, from the neighbour cache of the host by the MAC address. Generation 2 with Secure Boot (template
     MicrosoftUEFICertificateAuthority) except for Arch (no signed boot loader); the 'Default Switch' (NAT). Needs an
@@ -276,27 +277,124 @@ function ConvertTo-TestVmCommandLine {
     ($Arguments | ForEach-Object { ConvertTo-TestVmShellArgument -Argument $_ }) -join ' '
 }
 
+$script:UnitDirectory = '/var/lib/layerpeek-test-vms'
+
+function Get-TestVmUnitStartCommand {
+    <#
+    .SYNOPSIS
+        The ssh command line that starts the command as its own transient unit, detached from the ssh session: output
+        into a root-only log in the VM, RemainAfterExit so the exit status stays readable after a success.
+    #>
+    param([Parameter(Mandatory)] [string] $Unit, [Parameter(Mandatory)] [string] $User, [Parameter(Mandatory)] [string[]] $Arguments)
+    $log = "$script:UnitDirectory/$Unit.log"
+    $run = @('sudo', '-n', 'systemd-run', "--unit=$Unit", '--quiet', '-p', 'RemainAfterExit=yes',
+        '-p', "StandardOutput=append:$log", '-p', "StandardError=append:$log")
+    $prefix = ConvertTo-TestVmCommandLine -Arguments $run
+    if ($User -ne 'root') {
+        $user_ = ConvertTo-TestVmShellArgument -Argument $User
+        $prefix += " --uid=`$(id -u $user_) --gid=`$(id -g $user_) --working-directory=/home/$user_"
+    }
+    "sudo -n install -d -m 0700 $script:UnitDirectory && $prefix -- $(ConvertTo-TestVmCommandLine -Arguments $Arguments)"
+}
+
+function Get-TestVmUnitPollCommand {
+    <#
+    .SYNOPSIS
+        The ssh command line that reports the state of the unit and the log lines from -FromLine on: a first line
+        "@@layerpeek <complete lines> <SubState> <ExecMainCode> <ExecMainStatus>", then the lines (all of the rest once
+        the unit has finished, else only complete ones).
+    #>
+    param([Parameter(Mandatory)] [string] $Unit, [Parameter(Mandatory)] [int] $FromLine)
+    $script = @(
+        "f=$script:UnitDirectory/$Unit.log"
+        'n=$(wc -l < "$f" 2>/dev/null || echo 0)'
+        "s=`$(systemctl show -p SubState --value $Unit); c=`$(systemctl show -p ExecMainCode --value $Unit); x=`$(systemctl show -p ExecMainStatus --value $Unit)"
+        'echo "@@layerpeek $n ${s:-dead} ${c:-0} ${x:-0}"'
+        "case `"`${s:-dead}`" in exited|failed|dead) tail -n +$FromLine `"`$f`" 2>/dev/null ;; *) [ `"`$n`" -ge $FromLine ] && sed -n `"$FromLine,`${n}p`" `"`$f`" ;; esac"
+        'true'
+    ) -join '; '
+    "sudo -n sh -c $(ConvertTo-TestVmShellArgument -Argument $script)"
+}
+
+function ConvertFrom-TestVmUnitPoll {
+    <#
+    .SYNOPSIS
+        The output of the poll command: the new log lines, the number of complete lines, whether the unit has finished
+        and its exit code (128 + signal when killed, 255 when the unit vanished without a status).
+    #>
+    param([AllowEmptyCollection()] [string[]] $Output = @())
+    $header = [array]::FindIndex([string[]] $Output, [Predicate[string]] { param($l) $l -like '@@layerpeek *' })
+    if ($header -lt 0) { return $null }
+    $fields = $Output[$header] -split ' '
+    $subState = $fields[2]
+    $done = $subState -in 'exited', 'failed', 'dead'
+    $exitCode = $null
+    if ($done) {
+        $code = [int] $fields[3]; $status = [int] $fields[4]
+        $exitCode = switch ($code) { 1 { $status } { $_ -in 2, 3 } { 128 + $status } default { 255 } }
+    }
+    [pscustomobject]@{
+        LineCount = [int] $fields[1]
+        Done = $done
+        ExitCode = $exitCode
+        Lines = @(if ($header + 1 -lt $Output.Count) { $Output[($header + 1)..($Output.Count - 1)] })
+    }
+}
+
 function Invoke-TestVmCommand {
     <#
     .SYNOPSIS
-        Runs a command in the VM as root or as a user (sudo systemd-run --wait --pipe, its own unit like in Incus). Output
-        to the host (and -LogPath); returns the exit code.
+        Runs a command in the VM as root or as a user in its own transient unit (like in Incus), detached from ssh: the
+        output goes into a log in the VM, which short ssh connections poll and copy to the host (and -LogPath). A dropped
+        connection does not stop the command (the T-278 trial: "client_loop: send disconnect: Connection reset" while
+        provision.sh upgraded systemd); the poll reconnects, with a new address if the VM got one. Returns the exit code.
     #>
     param(
         [Parameter(Mandatory)] [string] $Name,
         [Parameter(Mandatory)] [string] $User,
         [Parameter(Mandatory)] [string[]] $Arguments,
         [Parameter(Mandatory)] [string] $StateDirectory,
-        [string] $LogPath
+        [string] $LogPath,
+        [int] $DisconnectedTimeoutSeconds = 900
     )
-    $run = @('sudo', '-n', 'systemd-run', '--wait', '--pipe', '--collect', '--quiet')
-    $prefix = ConvertTo-TestVmCommandLine -Arguments $run
-    if ($User -ne 'root') {
-        $user_ = ConvertTo-TestVmShellArgument -Argument $User
-        $prefix += " --uid=`$(id -u $user_) --gid=`$(id -g $user_) --working-directory=/home/$user_"
+    $unit = "layerpeek-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
+    $code = Invoke-TestVmSsh -Name $Name -StateDirectory $StateDirectory -CommandLine (Get-TestVmUnitStartCommand -Unit $unit -User $User -Arguments $Arguments)
+    if ($code -ne 0) { Write-TestVmStep "starting the command in $Name failed (ssh exit code $code)"; return $code }
+    $encoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    try {
+        $next = 1
+        $lastContact = [DateTime]::UtcNow
+        while ($true) {
+            $poll = $null
+            try {
+                $arguments = (Get-TestVmSshArguments -StateDirectory $StateDirectory) + @((Get-TestVmTarget -Name $Name), (Get-TestVmUnitPollCommand -Unit $unit -FromLine $next))
+                $output = @(& ssh @arguments 2>$null)
+                if ($LASTEXITCODE -eq 0) { $poll = ConvertFrom-TestVmUnitPoll -Output $output }
+            }
+            catch { $poll = $null }
+            if (-not $poll) {
+                if (([DateTime]::UtcNow - $lastContact).TotalSeconds -gt $DisconnectedTimeoutSeconds) {
+                    Write-TestVmStep "$Name has not answered over SSH for $DisconnectedTimeoutSeconds s; the command may still run in unit $unit"
+                    return 255
+                }
+                Start-Sleep -Seconds 5
+                continue
+            }
+            $lastContact = [DateTime]::UtcNow
+            if ($poll.Lines.Count) {
+                if ($LogPath) { $poll.Lines | Add-Content -LiteralPath $LogPath -Encoding utf8 }
+                $poll.Lines | Out-Host
+            }
+            if ($poll.Done) { break }
+            $next = $poll.LineCount + 1
+            Start-Sleep -Seconds 3
+        }
+        $null = Invoke-TestVmSsh -Name $Name -StateDirectory $StateDirectory -Quiet -CommandLine `
+            "sudo -n systemctl stop $unit; sudo -n systemctl reset-failed $unit 2>/dev/null; sudo -n rm -f $script:UnitDirectory/$unit.log; true"
+        $poll.ExitCode
     }
-    $commandLine = "$prefix -- $(ConvertTo-TestVmCommandLine -Arguments $Arguments)"
-    Invoke-TestVmSsh -Name $Name -StateDirectory $StateDirectory -CommandLine $commandLine -LogPath $LogPath
+    finally { [Console]::OutputEncoding = $encoding }
 }
 
 function Copy-TestVmFile {
@@ -369,4 +467,5 @@ function Remove-TestVmInstance {
 Export-ModuleMember -Function Test-TestVmProviderPrerequisites, Get-TestVmInstanceState, New-TestVmInstance,
     Start-TestVmInstance, Stop-TestVmInstance, Wait-TestVmReady, Invoke-TestVmCommand, Copy-TestVmFile,
     Receive-TestVmFile, Checkpoint-TestVmInstance, Restore-TestVmInstance, Show-TestVmConsole, Remove-TestVmInstance,
-    Get-TestVmChecksum, New-TestVmCloudInitData, ConvertTo-TestVmCommandLine, Get-TestVmKvpPackage
+    Get-TestVmChecksum, New-TestVmCloudInitData, ConvertTo-TestVmCommandLine, Get-TestVmKvpPackage,
+    Get-TestVmUnitStartCommand, Get-TestVmUnitPollCommand, ConvertFrom-TestVmUnitPoll

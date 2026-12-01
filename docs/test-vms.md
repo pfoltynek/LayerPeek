@@ -74,7 +74,7 @@ uzavře do apostrofů) a vrací kód ukončení, výstup jde na konzoli a s `-Lo
 | `New-TestVmInstance -Name -Image -Cpu -MemoryGiB -DiskGiB` | `incus init images:<image> <jméno> --vm -c limits.cpu … -c security.secureboot=false -d root,size=…` | stáhnout cloud image, `qemu-img convert -O vhdx` (VHD pro Azure má Ubuntu jen pro 24.04, proto ne), `Resize-VHD`, `New-VM -Generation 2`, Secure Boot se šablonou `MicrosoftUEFICertificateAuthority`, seed cloud-init jako malý VHDX s FAT32 a jmenovkou `CIDATA` (`New-VHD`, `Format-Volume`; `oscdimg` z ADK není potřeba) |
 | `Start-TestVmInstance`, `Stop-TestVmInstance` | `incus start`; `incus stop --timeout 60`, pak `--force` (Kubuntu 24.04 se ve zkoušce řádně nevypnulo ani za 5 min) | `Start-VM`; `Stop-VM`, pak `-TurnOff` |
 | `Wait-TestVmReady` | `incus exec … -- cloud-init status --wait` | SSH dostupné na adrese z `Get-VMNetworkAdapter` (klíč vygenerovaný lokálně, předaný přes seed) |
-| `Invoke-TestVmCommand -Name -User -Command` | `incus exec … -- systemd-run --wait --pipe --collect --uid … --gid …` (uid a gid z `id` v hostu; vlastní jednotka, ne cgroup `incus-agent`: OOM v testech jinak ukončí agenta i spojení) | `ssh` (OpenSSH klient je součástí Windows) |
+| `Invoke-TestVmCommand -Name -User -Command` | `incus exec … -- systemd-run --wait --pipe --collect --uid … --gid …` (uid a gid z `id` v hostu; vlastní jednotka, ne cgroup `incus-agent`: OOM v testech jinak ukončí agenta i spojení) | `ssh` (OpenSSH klient je součástí Windows): `sudo systemd-run --unit … -p RemainAfterExit=yes` s logem ve VM, oddělené od spojení; krátká spojení každé 3 s čtou nové řádky a stav jednotky (spadlé spojení příkaz neukončí) |
 | `Copy-TestVmFile -Name -Path -Destination` | `incus file push --mode … --uid … --gid …` (bez nich soubor patří rootovi s právy jen pro něj) | `scp` |
 | `Checkpoint-TestVmInstance`, `Restore-TestVmInstance -Snapshot` | `incus snapshot create/restore` | `Checkpoint-VM`, `Restore-VMCheckpoint` (standardní kontrolní bod, ne produkční: zachová běžící sezení) |
 | `Show-TestVmConsole` | `incus console --type=vga` (SPICE) | `vmconnect.exe localhost <jméno>`; Enhanced Session (xrdp v hostu) jen volitelně, mění sezení a není to Wayland |
@@ -279,8 +279,14 @@ nevyzkoušený**; jeho čisté části mají Pester testy). Postup:
    pevná paměť, Secure Boot se šablonou `MicrosoftUEFICertificateAuthority` (Arch bez Secure Boot), standardní
    kontrolní body, systémový disk první v pořadí zavádění.
 5. Adresa: z `Get-VMNetworkAdapter` (KVP), než démon běží, z tabulky sousedů hostitele podle MAC (`Get-NetNeighbor`).
-6. Příkazy přes `ssh layerpeek@<adresa> sudo -n systemd-run …` (stejně jako v Incusu vlastní jednotka; příkaz uživatele
-   `tester` s `--uid`/`--gid`), soubory přes `scp` do `/tmp` a `sudo install` s právy a vlastníkem.
+6. Příkazy přes `ssh layerpeek@<adresa> sudo -n systemd-run --unit layerpeek-<id> …` (stejně jako v Incusu vlastní
+   jednotka; příkaz uživatele `tester` s `--uid`/`--gid`), ale **bez `--wait --pipe`**: výstup jde do logu
+   `/var/lib/layerpeek-test-vms/<jednotka>.log` (jen pro roota), `RemainAfterExit=yes` drží kód ukončení i po úspěchu.
+   Hostitel každé 3 s krátkým spojením přečte nové řádky a stav jednotky (`SubState`, `ExecMainCode`,
+   `ExecMainStatus`; zabití signálem = 128 + signál), řádky vypíše a připíše do logu; nakonec jednotku a log ve VM
+   uklidí. Spadlé spojení příkaz neukončí, poll se znovu připojí (i na novou adresu) a vzdá to až po 15 min bez spojení.
+   Důvod: první zkouška 2026-12-01 skončila při `provision.sh` během aktualizace balíčku `systemd` hláškou
+   `client_loop: send disconnect: Connection reset`. Soubory přes `scp` do `/tmp` a `sudo install` s právy a vlastníkem.
 
 **Rizika k ověření:** jádro image Archu nemusí mít v initramfs ovladač disku Hyper-V (`hv_storvsc`); cesta k adrese
 přes tabulku sousedů funguje, jen když hostitel s VM už komunikoval; KVP démon Debianu se jmenuje
@@ -299,6 +305,7 @@ přes tabulku sousedů funguje, jen když hostitel s VM už komunikoval; KVP dé
 5. V PowerShellu 7 spuštěném **jako správce** v kořeni repozitáře:
    ```powershell
    pwsh tools/test-vms/test-vms.ps1 check
+   pwsh tools/test-vms/test-vms.ps1 delete -Row M1 -Desktop gnome   # jen po nepovedeném create
    pwsh tools/test-vms/test-vms.ps1 create -Row M1 -Desktop gnome
    pwsh tools/test-vms/test-vms.ps1 console -Row M1 -Desktop gnome
    pwsh tools/test-vms/test-vms.ps1 build -Row M1 -Desktop gnome
@@ -402,7 +409,7 @@ Desktop v Limě se zobrazí přes `video.display: "vz"` nebo `"cocoa"` (okno na 
 |---|---|---|
 | [T-276](../tasks/done/T-276-test-vms-shared-layer.md) | all | společná vrstva: `matrix.json`, `guest/provision.sh` a `guest/build-and-test.sh` (z prototypu T-272), `TestVms.psm1`, `test-vms.ps1`, Pester s falešným poskytovatelem |
 | [T-277](../tasks/done/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
-| [T-278](../tasks/todo/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
+| [T-278](../tasks/in-progress/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
 | [T-279](../tasks/todo/T-279-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |
 | [T-280](../tasks/todo/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
 
