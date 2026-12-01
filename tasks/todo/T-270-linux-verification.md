@@ -1,12 +1,66 @@
 ---
 id: T-270
-title: Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání)
+title: Linux – ověření na referenční sadě (sběrný úkol: Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit)
 status: todo
 owner: qa-reviewer
 priority: P2
 platform: linux
-depends_on: [T-255]
+depends_on: [T-255, T-266]
 ---
+
+> Rozhodnutí uživatele 2026-11-29 (T-254): před každým vydáním se ručně ověřuje referenční sada **Debian 13 KDE,
+> Ubuntu 24.04 GNOME (s AppIndicator), Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit na Raspberry Pi 5**; ostatní
+> distribuce, plochy a Raspberry Pi 4 jsou „best effort“ (chyby se opravují, netestuje se; Pi 4 rozhodnuto 2026-11-29). Obdoba T-125 (Windows) a T-127 (macOS).
+
+## Cíl
+Sběrný úkol pro kritéria úkolů `linux`, která potřebují ruční ověření uživatelem nebo běh na konkrétní distribuci,
+ploše nebo na Raspberry Pi. Body se sem přesouvají podle pravidel „Sběrné ověřovací úkoly“ v `tasks/README.md`
+(„→ přesunuto do T-270“); každý bod má zaškrtávací pole, původní úkol a kritérium a krátký postup.
+
+## Rozsah
+- **Prostředí** (rozhodnuto 2026-11-29): VM Hyper-V / VirtualBox na Windows pro referenční sadu `linux-x64` (Debian 13
+  KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC), VM UTM / Parallels na Macu pro `linux-arm64` a **Raspberry Pi 5
+  s Raspberry Pi OS 64bit** (uživatel ho pořídí; Raspberry Pi OS zůstává v referenční sadě). Každý systém ve stavu
+  „čistá instalace + aktualizace“; simulátor `tools/PrusaSimulator` dostupný v síti, pro oddíl tiskárny skutečná
+  tiskárna s PrusaLink. Build vydání běží v kontejneru (T-266), ne v těchto VM.
+- **Postup:** jen ruční návod `docs/linux-manual-testing.md` (rozhodnuto 2026-11-29; založí první úkol, který sem
+  přesune bod; obdoba `docs/windows-manual-testing.md`). Skript `tools/linux-verify.ps1` nevzniká.
+- **Pravidlo pro COSMIC** (rozhodnuto 2026-11-29): Pop!_OS COSMIC se nejdřív zkusí ve VM (Hyper-V / VirtualBox, se 3D
+  akcelerací, pokud ji hypervizor nabízí). Pokud tam nepoběží použitelně (plocha se nespustí, tray nebo okna nejdou
+  ověřit), **Pop!_OS COSMIC se stane „best effort“**: zapsat do T-254, `tasks/README.md`, `docs/architecture.md`
+  a podkladů pro příručku (T-269) a z referenční sady ho vyřadit.
+- Oddíly (body přibývají při přesunu z původních úkolů):
+  1. Aplikace bez instalace (T-255, T-260, T-261, T-262): tray a menu na každé ploše, chybějící hostitel tray na GNOME
+     bez rozšíření, okna kamery na XWayland, druhé spuštění, uspání a zamčení.
+  2. Platformní služby (T-257, T-258, T-259): hesla, notifikace, autostart po přihlášení.
+  3. Kamera (T-256, T-263): RTSP, nahrávání, dashcam, timelapse na x64 a Raspberry Pi 5 (software, měření zátěže
+     CPU), po kroku 2 T-263 VAAPI na x64.
+  4. Instalace a aktualizace (T-264, T-266, T-267, T-268): AppImage + aktualizace Velopackem, deb, rpm, AUR, Flathub.
+  5. Vydání: zkušební vydání s Linuxem (T-266), jen s výslovným souhlasem uživatele (zapisuje na GitHub). Po průchodu
+     celé referenční sady se v README a příručkách odstraní označení beta (T-269).
+
+## Akceptační kritéria
+(body se doplňují při přesunu z původních úkolů ve tvaru
+`- [ ] **<oddíl><písmeno>** (T-XXX, „<kritérium>“) – <systém / plocha>: <postup>`)
+
+## Otevřené otázky
+1. ~~Automatizace~~ → jen ruční postup v `docs/linux-manual-testing.md`, bez `tools/linux-verify.ps1` (rozhodnuto
+   2026-11-29).
+2. ~~Prostředí pro ověřování~~ → VM Hyper-V / VirtualBox na Windows (referenční sada x64, včetně Pop!_OS COSMIC), VM
+   UTM / Parallels na Macu (`linux-arm64`), Raspberry Pi 5 s Raspberry Pi OS 64bit; Raspberry Pi OS zůstává
+   v referenční sadě (rozhodnuto 2026-11-29).
+3. ~~Raspberry Pi 4 v referenční sadě~~ → Pi 4 je „best effort“, referenční sada má jen Raspberry Pi 5 (rozhodnuto
+   2026-11-29).
+4. ~~COSMIC ve VM~~ → zkusit ve VM; pokud tam nepoběží použitelně, Pop!_OS COSMIC se stane „best effort“ (rozhodnuto
+   2026-11-29, pravidlo výše).
+
+## Poznámky k implementaci
+
+2026-12-01 (fork, přečíslování na sérii upstreamu): Fork má vlastní sběrný úkol s maticí M1–M5 (Ubuntu/Kubuntu 24.04 a 26.04, nejnovější ne-LTS, Debian stable, Arch/CachyOS; GNOME a KDE; Wayland a X11) a s body přesunutými z hotových úkolů forku. Jsou níže v příloze. Výběr matice proti referenční sadě je T-254 otázka 13. Původní úkoly forku: T-270 (plné znění v příloze níže). Odchylky od plánu jsou otevřené otázky v T-254.
+
+## Příloha: původní úkol forku T-270 (todo)
+
+> Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání). Odkazy na úkoly v textu jsou už přečíslované na sérii upstreamu.
 
 > **Rozhodnutí uživatele 2026-11-28 (upřesnění T-255 otázky 2):** Ubuntu 22.04 se nepodporuje (standardní podpora končí
 > v dubnu 2027, první vydání pro Linux vyjde až po celém rozpadu); minimum je Ubuntu 24.04, glibc 2.39. Řádek 22.04 byl
@@ -22,13 +76,13 @@ depends_on: [T-255]
 > **Rozhodnutí uživatele 2026-11-28 (T-270 otázka 1):** jeden sběrný úkol T-270 pro vše, bez zvláštního úkolu pro
 > instalátor (obdoba T-124 / T-126 se nezakládá). Automatizaci bodů přináší `tools/linux-verify.ps1` (T-275).
 
-## Cíl
+### Cíl
 Sběrný ověřovací úkol pro Linux, obdoba T-125 (Windows) a T-127 (macOS). Sem se přesouvají kritéria linuxových
 i sdílených úkolů, která už potřebují jen ruční ověření uživatelem na Linuxu (jiná distribuce nebo prostředí,
 Wayland/X11, skutečná tiskárna a kamera, AppImage a aktualizace). Přesunuté kritérium se v původním úkolu odškrtne
 a označí „→ přesunuto do T-270“.
 
-## Ověřovací matice (rozhodnutí uživatele 2026-11-28, T-255 otázka 2 a T-260 otázka 1)
+### Ověřovací matice (rozhodnutí uživatele 2026-11-28, T-255 otázka 2 a T-260 otázka 1)
 Kanonický seznam pro všechny linuxové úkoly (T-260 tray, T-257 klíčenka, T-260 okna, T-262 displej, T-266 AppImage/FUSE,
 T-265 CI odkazují sem). Každá distribuce ve variantě GNOME i KDE; Wayland je výchozí backend aplikace (T-260), X11 jako
 volba. Verze prostředí v závorce ověřit při prvním běhu a doplnit.
@@ -69,7 +123,7 @@ Kubuntu 24.04), kam LayerPeek ukládá hesla tiskáren a co uživatel uvidí.
 ověřit na M1 (Frameworks 5.115) i na Plasma 6 (T-257). Body z těchto řádků mohou mít odlišný výsledek; zapsat ho,
 nevynechávat.
 
-## Body k ověření
+### Body k ověření
 Každý bod: zaškrtávací pole, původní úkol a kritérium, řádky matice (M1–M5 × GNOME/KDE × Wayland/X11), krátký konkrétní
 postup. Body s automatickou kontrolou (`linux.X` z T-275) se odškrtávají podle pravidla automatických kontrol
 v `tasks/README.md` (obdoba `mac.X`).
@@ -90,7 +144,7 @@ v `tasks/README.md` (obdoba `mac.X`).
 - T-265 (místní běh jobu `linux-minimum`): `linux.container`;
 - T-269 (příručka 2.3 a 5.2): `linux.install`, `linux.mini-preview` (ruční zbytek bodu zůstává).
 
-### Z T-255 (základ vývoje, 2026-11-28)
+#### Z T-255 (základ vývoje, 2026-11-28)
 - [ ] **T-255** (krit. „`docs/prerequisites.md` má oddíl Linux … postup podle něj na čistém systému vede k úspěšnému
       `dotnet build`“, část Debian a Arch; Ubuntu 24.04 ověřené kontejnerem, CachyOS hostitelem): na čisté instalaci
       Debianu stable (M4) a Archu (M5, ne CachyOS) postupovat jen podle oddílu „Linux“ v `docs/prerequisites.md`
@@ -101,7 +155,7 @@ v `tasks/README.md` (obdoba `mac.X`).
       Engine (uživatel ve skupině `docker`) `LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh --reset dotnet test`
       → stejný výsledek jako na hostiteli (jen selhání snímků do T-260).
 
-### Z T-260 (Wayland, X11 a tray, 2026-11-29)
+#### Z T-260 (Wayland, X11 a tray, 2026-11-29)
 Ověřeno v T-260 na M5 KDE (CachyOS, KDE Plasma 6.8.3, Wayland i X11/XWayland): registrace ikony u hostitele SNI, celé menu
 přes DBusMenu (podmenu tiskáren, zakázané položky, oddělovače, akcelerátory `_`), obrázky tiskáren v menu (`icon-data`
 PNG 32 × 32), výběr backendu (`--x11`, `LAYERPEEK_X11=1`, volba v Nastavení, bez `WAYLAND_DISPLAY`, nefunkční Wayland →
@@ -126,13 +180,13 @@ X11), okno bez hostitele SNI (soukromá sběrnice `dbus-run-session`). Výsledky
 - [ ] **T-260** (autostart dřív než panel, až s T-259): přihlášení s autostartem → ikona se objeví (log: `A tray icon host
       appeared after … s`, nebo žádné čekání), žádné okno „nemá ikonu“.
 
-### Z T-261 (jediná instance, 2026-11-29)
+#### Z T-261 (jediná instance, 2026-11-29)
 - [ ] **T-261** (krit. „Spojení od jiného UID je odmítnuté …“, skutečný druhý účet; testy ho ověřují simulovanou
       protistranou): s běžící aplikací uživatele A jako uživatel B (`sudo -u B …`) zkusit `ls /run/user/<uid A>/LayerPeek`
       (odepřeno) a spojení se socketem např. `socat - UNIX-CONNECT:/run/user/<uid A>/LayerPeek/instance.sock` jako root
       (spojení přijaté jádrem, aplikace ho zavře bez čtení; v logu A `another user (uid 0…)`, žádný příkaz neproběhne).
 
-### Z T-257 (tajné údaje, 2026-11-29)
+#### Z T-257 (tajné údaje, 2026-11-29)
 Ověřeno v T-257 na M5 (CachyOS, `org.freedesktop.secrets` = GNOME Keyring 51.1 vedle KWallet 6.32): integrační testy
 (`LAYERPEEK_SECRET_SERVICE_TESTS=1`, kolekce `session`) – zápis, čtení, přepsání, smazání, nejdelší heslo, šifrovaná
 relace; bez služby (sběrnice bez služeb) režim jen v paměti.
@@ -149,7 +203,7 @@ relace; bez služby (sběrnice bez služeb) režim jen v paměti.
       funguje do ukončení aplikace, po restartu se zadá znovu; na disku nic (`grep -r <heslo> ~/.config ~/.local` nic
       nenajde).
 
-### Z T-258 (notifikace, 2026-11-29)
+#### Z T-258 (notifikace, 2026-11-29)
 Ověřeno v T-258 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací Plasmy (schopnosti `actions`,
 `body-markup`, `body-images`, `persistence` …), notifikace „tisk zahájen“ ze simulátoru zobrazená.
 - [ ] **T-258** (krit. „Notifikace všech typů se na prostředích matice z T-270 zobrazí s textem v jazyce aplikace“): na
@@ -221,7 +275,7 @@ Ověřeno v T-258 na M5 KDE (CachyOS, Plasma 6.8.3, Wayland): server notifikací
       Nastavení, Diagnostika a okno kamery proti simulátoru se otevřou; v logu žádné `WRN`/`ERR` o nenačtené knihovně;
       zapsat chybějící systémové knihovny (podklad pro závislosti AppImage, T-266).
 
-### Z T-266 (AppImage, aktualizace, nabídka aplikací, 2026-11-29)
+#### Z T-266 (AppImage, aktualizace, nabídka aplikací, 2026-11-29)
 
 Ověřeno v T-266 na M5 KDE Wayland: build vydání s AppImage v kontejneru, spuštění AppImage přes FUSE (`fusermount3`),
 E2E aktualizace 1.1.0 → 1.1.1 z místního feedu (`LinuxUpdateE2ETests`), integrace do nabídky jednotkovými testy.
@@ -245,7 +299,7 @@ E2E aktualizace 1.1.0 → 1.1.1 z místního feedu (`LinuxUpdateE2ETests`), inte
 - [ ] **T-266** (aktualizace z GitHubu): u prvního vydání pro Linux aktualizace z předchozí verze přes skutečný feed
       `releases.linux-x64.json` na GitHub Releases (podpis T-181) na M1 a M5.
 
-### Z T-259 (spuštění po přihlášení, 2026-11-29)
+#### Z T-259 (spuštění po přihlášení, 2026-11-29)
 
 Ověřeno v T-259 testy (formát souboru, cesty, AppImage `Exec`, testovací režim) a UI testy dialogu prvního spuštění.
 
@@ -258,13 +312,13 @@ Ověřeno v T-259 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       „Odinstalovat…“ smaže i autostart; vypnutí v nástroji prostředí (`Hidden=true` / `X-GNOME-Autostart-enabled=false`)
       Nastavení ukáže jako vypnuté.
 
-### Z T-265 (CI, 2026-11-29)
+#### Z T-265 (CI, 2026-11-29)
 
 - [ ] **T-265** (krit. „Úlohy linux-minimum a linux-edge projdou na `develop`“; ověřeno lokálně stejným příkazem): po
       sloučení do `develop` první běh `.github/workflows/ci.yml` na GitHubu – oba linuxové joby zelené, zapsat dobu běhu
       (studený a teplý), trefení cache NuGet a FFmpeg a že při selhání vzniknou artefakty `test-results-linux-*`.
 
-### Z T-275 (ověřovací skript, 2026-11-30)
+#### Z T-275 (ověřovací skript, 2026-11-30)
 
 - [ ] **T-275** (krit. „Kontroly typu Permission po sobě uklidí (klíčenka, autostart, nabídka aplikací, složky XDG) –
       ověřeno během i `-RestoreOnly` po přerušení“; ověřeno Pester testy v sandboxu, automatické kontroly naostro na M5):
@@ -275,7 +329,7 @@ Ověřeno v T-259 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       terminál po `linux.first-start`), ukončit ověřovací AppImage a `-RestoreOnly` → profil, nabídka, autostart
       a klíčenka jako předtím (`tools/profile-snapshot.ps1 -Compare`).
 
-### Z T-269 (příručka, 2026-11-30)
+#### Z T-269 (příručka, 2026-11-30)
 
 - [ ] **T-269** (krit. „Postup instalace z příručky ověřený na referenční distribuci“): na M1 (Kubuntu 24.04) a M5
       (CachyOS KDE) a na jednom GNOME (Ubuntu 24.04) projít `manuals/en/manual.md` kapitolu 2.3 krok za krokem s vydaným
@@ -289,7 +343,7 @@ Ověřeno v T-259 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       `LayerPeek/…`. Kapitola 14.5: `update-ca-certificates` / `trust anchor` a nový start LayerPeek → **Test connection**
       přes proxy s vlastní CA projde. Odchylky opravit ve všech 8 příručkách.
 
-### Z T-274 (E2E prohlížeče, 2026-11-30)
+#### Z T-274 (E2E prohlížeče, 2026-11-30)
 
 - [ ] **T-274** (krit. „E2E testy proxy … projdou s distribučním Chromium (Ubuntu/Debian/Arch – kde je k dispozici)“;
       Arch a Debian 13 ověřeny, Ubuntu 24.04 v kontejneru jen přeskočení): na skutečném Ubuntu 24.04 (M1/M2, VM z T-276)
@@ -298,7 +352,7 @@ Ověřeno v T-259 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       Volitelně zkusit, zda by snapové Chromium s Playwrightem fungovalo (`ExecutablePath = /snap/bin/chromium`, profil
       v `/tmp`); výsledek zapsat do `docs/architecture.md` („Prohlížeč E2E testů“).
 
-### Z T-282 (testovací VM pod Hyper-V, 2026-12-01)
+#### Z T-282 (testovací VM pod Hyper-V, 2026-12-01)
 
 - [ ] **T-282** (krit. „`test-vms.ps1 build` a `verify` projdou na obou strojích“): na hostiteli s Windows a Hyper-V
       **bez vnořené virtualizace** `pwsh tools/test-vms/test-vms.ps1 create/build/verify -Row M1 -Desktop gnome` a totéž
@@ -306,12 +360,12 @@ Ověřeno v T-259 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
       virtualizaci (2026-12-01) selhávaly pokaždé jiné časově citlivé testy (`docs/test-vms.md`, „Zkouška Hyper-V
       2026-12-01“). Zapsat časy `create` a `build` do `docs/test-vms.md`.
 
-## Akceptační kritéria
+### Akceptační kritéria
 - [ ] Všechny přesunuté body ověřené a odškrtnuté; chyba nalezená při ověření = nový úkol
 - [ ] Výsledky (řádek matice, prostředí a verze, backend, verze aplikace / commit) zapsané v poznámkách
 
-## Otevřené otázky
+### Otevřené otázky
 - (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 
-## Poznámky k implementaci
+### Poznámky k implementaci
 (vyplní agent po dokončení)

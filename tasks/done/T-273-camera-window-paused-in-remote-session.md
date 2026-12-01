@@ -47,6 +47,8 @@ fungují. Pozastavení se nezapisuje do logu, proto v něm nic není.
 - (žádné)
 
 ## Poznámky k implementaci
+
+- Úkol přišel jako PR #1 (Vladimir Kantos) pod ID T-252, které už na `develop` patřilo úkolu „po startu znovu otevřít okna kamery“; po merge 2026-12-01 přečíslován na T-273 (pravidlo kolize ID v CLAUDE.md). Commity v historii ponechávají původní označení T-252.
 - `DisplayActivityTracker.SetRemoteSession`: viditelnost = odemčeno a (vzdálená relace nebo displej zapnutý). Stav
   konzolového displeje se ve vzdálené relaci dál ukládá, po návratu na konzoli platí poslední hlášený.
 - `WindowsDisplayActivityService.QueryRemoteSession`: `WTSQuerySessionInformationW(WTS_CURRENT_SESSION,

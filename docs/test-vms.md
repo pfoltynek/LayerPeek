@@ -1,6 +1,6 @@
 # Testovací virtuální stroje s Linuxem (matice T-270)
 
-Výsledek průzkumu a návrh z úkolu [T-276](../tasks/done/T-276-linux-test-vms.md). Implementace je rozdělená do
+Výsledek průzkumu a návrh z úkolu [T-276](../tasks/in-progress/T-276-linux-test-vms.md). Implementace je rozdělená do
 navazujících úkolů (oddíl [Rozpad](#rozpad)). Virtuální stroje slouží k ručnímu ověření T-270 a k běhu
 `tools/linux-verify.ps1` (T-275, [linux-manual-testing.md](linux-manual-testing.md)) na řádcích matice, které vývojář nemá
 nainstalované. Kontejnery (`build/linux/Containerfile`) zůstávají pro build, CI a UI snímky.

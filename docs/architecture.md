@@ -2,7 +2,7 @@
 
 ## Přehled
 
-LayerPeek je **tray-only** aplikace (Windows: oznamovací oblast, macOS: menu bar) bez hlavního okna. Z menu ikony lze otevřít jen pomocná okna (nastavení, diagnostika, kamera).
+LayerPeek je **tray-only** aplikace (Windows: oznamovací oblast, macOS: menu bar, Linux – plánováno v T-254 až T-270: tray přes StatusNotifierItem) bez hlavního okna. Z menu ikony lze otevřít jen pomocná okna (nastavení, diagnostika, kamera).
 
 ```
 ┌───────────────────────────────── LayerPeek.App (Avalonia) ────────────────────────────────┐
@@ -418,7 +418,7 @@ Rozhodnutý cíl (implementace v `src/LayerPeek.App/Platform/Linux/` za stávaj�
   v `BUILD.txt`). Okno licencí a odkaz na zdroj FFmpeg mají linuxovou variantu (`FFmpegBuildPlatform.Linux`,
   `ffmpeg-source-<verze>-linux.tar.xz` – archiv k vydání připojí nástroje vydání v T-266 / T-265).
 - **Build a vydání:** Native AOT i FFmpeg se sestavují v kontejneru Ubuntu 24.04 (glibc 2.39; Podman/Docker), lokálně
-  i na CI (T-255, T-255); jediný formát AppImage přes Velopack se stávajícím podepsaným feedem a `SHA256SUMS-linux.txt`,
+  i na CI (T-255); jediný formát AppImage přes Velopack se stávajícím podepsaným feedem a `SHA256SUMS-linux.txt`,
   bez GPG/Sigstore; přidání do nabídky aplikací a autostart (XDG Autostart) nabídnuté při prvním spuštění, tlačítko
   „Odinstalovat“ v Nastavení odebere integraci a soubor AppImage smaže uživatel (T-266, T-259). CI: úlohy minimum
   (Ubuntu 24.04) a edge (Arch), nejdřív informativní (T-265).
@@ -522,6 +522,67 @@ Na macOS sleduje `~/Library/Application Support/LayerPeek`, `~/Library/Logs/Laye
 **Prohlížeč E2E testů:** `LayerPeek.E2E.Tests` spouští nainstalovaný Microsoft Edge headless s vlastním dočasným profilem, na macOS stejně jako na Windows (přeskočení z T-095 odstranil T-021). V T-095 headless Edge 156 na macOS po několika stránkách přestal volat `requestAnimationFrame` a čekání Playwrightu náhodně vypršelo; čekání na připravenost stránky (`BrowserSession.WaitUntilReadyAsync`) proto od T-021 testuje stejnou podmínku intervalem 50 ms, ne přes rAF (rozbor v T-021). Edge si navíc při prvním spuštění na macOS založí vlastní soubory v profilu uživatele, i s vlastním `--user-data-dir`: `~/Library/Application Support/Microsoft Edge/Crashpad`, `~/Library/Preferences/com.microsoft.edgemac.plist` a `UBF8T346G9.com.microsoft.edgemac.widgets` v `~/Library/Application Scripts` a `~/Library/Group Containers` (zjištěno v T-095). **Známý pozůstatek, nemaže se** (rozhodnuto 2026-10-29). Nejsou to data LayerPeek a skript před/po je nesleduje. Vlastní procesy prohlížeče hledá `OwnProcesses` na macOS jedním voláním `ps -axww -o pid=,command=`, na Linuxu přes `/proc`. **Linux (T-274, rozhodnutí uživatele 2026-11-28):** prohlížeč vybírá `BrowserChoice` – první nainstalovaný z Chromia distribuce (`ExecutablePath` `/usr/bin/chromium` nebo `/usr/bin/chromium-browser`; kanál Playwrightu `chromium` by znamenal stažený build Playwrightu), Google Chrome (kanál `chrome`) a Edge (`msedge`). Chromium, které je jen obalem snapu (Ubuntu od 20.04), se nepoužije a bez jiného prohlížeče se testy přeskočí s důvodem, který to říká. Ověřeno: Arch (Chromium 158) a Debian 13 v kontejneru (Chromium 156) 27/0, Ubuntu 24.04 v kontejneru bez prohlížeče i jen se snapem 18 přeskočených s důvodem. `tools/run-e2e.ps1` (E2E skutečné aplikace, FlaUI a zásahy do Windows) zůstává jen pro Windows; na Linuxu se E2E skutečné aplikace pouští přes `LAYERPEEK_E2E=1 dotnet test` (`LinuxUpdateE2ETests`, T-266), ruční ověření sezení řeší T-275 a T-270.
 
 **Referenční snímky UI testů (T-095):** stejný font Inter se na Windows a macOS rasterizuje jinak, proto má každý OS vlastní sadu PNG. Windows reference zůstávají v `tests/LayerPeek.App.UiTests/Snapshots/` (včetně `TrayIcons/`), macOS má kopii celého stromu v `Snapshots/macOS/`, Linux v `Snapshots/linux/` (T-260; generuje se jen v buildovacím kontejneru, rozložením se shoduje se sadou Windows). `SnapshotAssert` vybírá sadu podle OS (`ReferenceSet`), `LAYERPEEK_UPDATE_SNAPSHOTS=1` přepíše jen sadu aktuálního OS. Chybějící reference aktuálního OS test shodí s jasnou zprávou (nový snímek se tedy vytváří na obou OS). Nové reference je potřeba před uložením zkontrolovat okem.
+
+## Linux – plán správce (T-254 až T-270, rozhodnuto 2026-11-29)
+
+Stav: plán správce upstreamu; rozhodnutí o rozsahu jsou v `tasks/todo/T-254-linux-support-plan.md`. Větev
+`feature/linux-support` (fork, rozpad z 2026-11-28 přečíslovaný na tuto řadu) implementuje většinu služeb; skutečný
+stav popisuje odstavec „Linux“ v kapitole platformních rozdílů výše. Kde se implementace od plánu liší (Wayland s volbou
+X11 místo vždy X11, Ubuntu 24.04 / glibc 2.39 místo 22.04 / 2.35, jen `linux-x64`, jen AppImage, šifrovaná relace
+Secret Service, autostart nabídnutý při prvním spuštění, `tools/linux-verify.ps1` a testovací VM), jsou to otevřené
+otázky v T-254.
+
+**Rozsah:** Debian 12 / 13 a odvozené (Ubuntu, Kubuntu, Mint, Pop!_OS s COSMIC), Fedora a odvozené, openSUSE
+Tumbleweed, Arch (AUR), Raspberry Pi OS 64bit; RID `linux-x64` a `linux-arm64` od fáze 1; minimální glibc 2.35 (build
+v prostředí Ubuntu 22.04). Plochy KDE Plasma, XFCE, Cinnamon, COSMIC, labwc (Raspberry Pi OS) a GNOME jen s rozšířením
+AppIndicator. Nepodporuje se 32 bit, plocha bez hostitele tray, čistý Wayland bez XWayland; bez Secret Service aplikace
+běží, ale hesla neuloží.
+
+**Vrstvy:** platformní kód Linuxu patří do `src/LayerPeek.App/Platform/Linux/` za stávající rozhraní Core
+(`ISecretStore`, `INotificationService`, `IAutostart`, `IDisplayActivityService`, `ISystemResumeEvents`) a registruje se
+explicitně v `Composition/AppServices` podle OS (Native AOT, žádné skenování). Core ani Detection nic o D-Bus, libsecret
+ani XDG neví; výjimkou jsou cesty dat v `Core/Settings/AppDataPaths` (už dnes podle OS, T-255). Nativní volání (libc:
+`SO_PEERCRED`, `lstat`) jen přes `[LibraryImport]`.
+
+**D-Bus (rozhodnuto 2026-11-29):** všechna volání D-Bus (Secret Service, notifikace a portál notifikací, Background
+portal, `StatusNotifierWatcher`, logind) jdou přes **Tmds.DBus.Protocol** (MIT, https://github.com/tmds/Tmds.DBus,
+`IsTrimmable`, bez reflexe), který v AOT binárce už je přes `Avalonia.FreeDesktop` 12.1.6 (verze 0.94.1). Explicitní
+`PackageReference` jen v `LayerPeek.App`; `PackageVersion` v `Directory.Packages.props` musí být **stejná jako verze,
+kterou vyžaduje `Avalonia.FreeDesktop`** – hlídá ji automatická kontrola (test nebo MSBuild cíl), takže aktualizace
+Avalonie bez úpravy verze selže. Sdílené připojení k sběrnici relace / systému je v `src/LayerPeek.App/Platform/Linux/`;
+žádná nativní libsecret, libnotify ani CLI (`notify-send`, `gdbus`).
+
+**Cesty dat (rozhodnuto 2026-11-29, T-255):** podle XDG Base Directory – nastavení `$XDG_CONFIG_HOME/LayerPeek`
+(`~/.config/LayerPeek`), logy `$XDG_STATE_HOME/LayerPeek/logs` (`~/.local/state/LayerPeek/logs`), cache `$XDG_CACHE_HOME/LayerPeek`
+(`~/.cache/LayerPeek`); prázdná nebo relativní proměnná = výchozí cesta. Ve Flatpaku je runtime přesměruje do
+`~/.var/app/io.github.pfoltynek.LayerPeek/`.
+
+**ID aplikace (rozhodnuto 2026-11-29):** `io.github.pfoltynek.LayerPeek` – soubor `.desktop`, `StartupWMClass`, hint
+`desktop-entry` notifikací, ID Flatpaku a AppStream; balíček a binárka `layerpeek`.
+
+**Kanál distribuce (T-264):** čistá funkce rozpozná AppImage od Velopacku, Flatpak (`FLATPAK_ID`), balíček deb / rpm /
+AUR (`/usr/lib/layerpeek/` + značka balíčku) a `.tar.gz` / vývoj; podle kanálu se řídí aktualizace (T-264), výchozí
+autostart (T-259) a cesta notifikací (T-258).
+
+**Build (rozhodnuto 2026-11-29, T-254):** jeden kontejner Ubuntu 22.04 (glibc 2.35, `build/linux/Dockerfile`, T-256)
+v Docker Desktop s backendem WSL2 na Windows; `linux-x64` nativně, `linux-arm64` křížově se sysroot arm64 (Native AOT
+i FFmpeg přes `aarch64-linux-gnu-gcc`). V něm se sestavují vydání (T-266) a stejný obraz používá CI na `ubuntu-24.04`
+(T-265). VM a Raspberry Pi 5 slouží jen k testování (T-270).
+
+| Oblast | Plán pro Linux | Úkol |
+|---|---|---|
+| Ikona a menu | Avalonia `TrayIcon` = D-Bus StatusNotifierItem + `com.canonical.dbusmenu`; barevné ikony jako na Windows; detekce chybějícího hostitele (`org.kde.StatusNotifierWatcher`) → malé okno s vysvětlením, návodem (AppIndicator), odkazem do příručky a tlačítky Nastavení / Konec, sledování a notifikace běží dál, po objevení hostitele se okno zavře; omezení (tooltip, obrázky v menu, levý klik) podle plochy; COSMIC / labwc bez SNI = „best effort“ | T-260 |
+| Okna | vždy X11 / XWayland (bez volby uživatele, žádný nativní Wayland backend); spolehlivě rozpoznané nefunkční volby okna kamery (T-035, T-037, T-252) se v Nastavení zakážou s vysvětlením, ostatní omezení popíše příručka; písmo Inter jako na macOS | T-260 |
+| Notifikace | mimo sandbox `org.freedesktop.Notifications` (akce, obrázek, `ActionInvoked`); ve Flatpaku portál `org.freedesktop.portal.Notification`; tlačítko nastavení oznámení OS se na Linuxu skryje | T-258 |
+| Tajné údaje | Secret Service přímo přes D-Bus (Tmds.DBus.Protocol, bez libsecret), jen relace `plain` (sběrnice relace patří jen uživateli; kdo ji umí číst, může se Secret Service zeptat přímo); ve Flatpaku stejný kód přes `--talk-name=org.freedesktop.secrets`; bez služby hláška u pole hesla v Nastavení + řádek v Diagnostice s odkazem do příručky | T-257, T-268 |
+| Autostart | `$XDG_CONFIG_HOME/autostart/io.github.pfoltynek.LayerPeek.desktop` jen pro uživatele (žádné `/etc/xdg/autostart`); ve Flatpaku `org.freedesktop.portal.Background`; výchozí zapnutý u AppImage / deb / rpm / AUR / Flatpaku (při prvním spuštění), `.tar.gz` ne; přesunutý AppImage opraví `Exec` při startu | T-259 |
+| Jediná instance | Unix socket v `$XDG_RUNTIME_DIR/LayerPeek/` (náhrada: složka podle uživatele v dočasné složce) s kontrolou `SO_PEERCRED`, vlastníka, práv a symlinku (obdoba T-053) | T-261 |
+| Systémové události | logind `PrepareForSleep` a zamčení relace (`LockedHint` / `Lock` / `Unlock`, spořič) → pauza a obnovení kamery a sledování; vypnutý displej bez zamčení se neřeší | T-262 |
+| FFmpeg | `build/linux/build-ffmpeg.sh`, stejný tarball a sada funkcí, `.so` se sonamy (`libavformat.so.63`…), resolver načítá jen ze složky aplikace; arm64 křížově a jen při `-r linux-arm64`; jeden archiv zdroje `ffmpeg-source-<verze>-linux.tar.xz` | T-256 |
+| Hardwarové dekódování | fáze 1 jen software (bez libva, volba zakázaná s vysvětlením), měření na Raspberry Pi 5 (Pi 4 „best effort“); VAAPI jako druhý krok: libva (MIT) přibalená v AppImage a `.tar.gz` (resolver ze složky aplikace), závislost balíčků deb / rpm / AUR, ve Flatpaku z runtime; výchozí „Automaticky“, bez ovladače VAAPI / GPU software; žádné `h264_v4l2m2m` | T-263 |
+| Aktualizace a balení | `ReleaseOs.Linux`, jeden `SHA256SUMS-linux.txt` pro x64 i arm64 (nahraný poslední); AppImage přes Velopack (podepsaný feed `releases.linux-<arch>.json`); `.tar.gz`, `.deb` / `.rpm` (nfpm, bez GPG podpisu) a AUR `layerpeek-bin` jen upozorní s odkazem na stránku vydání; Flathub (`org.freedesktop.Platform`) kontrolu vypne; Linux v nejbližším řádném vydání po sérii, do průchodu T-270 jako beta | T-264, T-266, T-267, T-268 |
+| CI | job Linux na `ubuntu-24.04` ve stejném obrazu Ubuntu 22.04 jako vydání; křížový publish `linux-arm64` s kontrolou ELF; integrační testy D-Bus pod `dbus-run-session` s `gnome-keyring` | T-265 |
+| Ověřování | ruční referenční sada před vydáním (Debian 13 KDE, Ubuntu 24.04 GNOME, Fedora KDE, Pop!_OS COSMIC, Raspberry Pi OS 64bit na Raspberry Pi 5; Pi 4 „best effort“, COSMIC „best effort“, pokud nepoběží použitelně ve VM) podle `docs/linux-manual-testing.md`; VM Hyper-V / VirtualBox (x64), UTM / Parallels na Macu (arm64), Raspberry Pi 5; sběrný úkol T-270 | T-270 |
 
 ## Nastavení GC a Native AOT (T-191, měření)
 

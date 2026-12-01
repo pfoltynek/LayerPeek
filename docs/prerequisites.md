@@ -295,6 +295,11 @@ Vývoj na Linuxu (T-255, rozhodnutí uživatele 2026-11-28). Port je rozpracovan
 rozpadu T-254 až T-270 a T-274 až T-284). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a poslední ne-LTS, Debian stable, Arch/CachyOS
 (GNOME i KDE Plasma), jen `linux-x64`, minimální glibc 2.39. Ověřeno 2026-11-28 na CachyOS x64 (KDE Plasma, Wayland).
 
+> **Plán správce upstreamu (T-254, 2026-11-29)** počítá navíc s kontejnerem Ubuntu 22.04 (glibc 2.35) v Docker Desktop
+> na Windows, křížovým buildem `linux-arm64`, balíčky `.deb` / `.rpm` (nfpm), AUR a Flathub (`flatpak-builder`). Tento
+> oddíl popisuje, co je ve větvi `feature/linux-support` implementované (Ubuntu 24.04, glibc 2.39, jen `linux-x64`,
+> AppImage); odchylky od plánu jsou otevřené otázky v `tasks/todo/T-254-linux-support-plan.md`.
+
 | Co | Poznámka |
 |---|---|
 | **.NET SDK podle `global.json`** | balíčky distribucí bývají starší než připnutá verze (`11.0.100`), proto instalace jen pro uživatele oficiálním skriptem, bez root práv a bez vlivu na systémové SDK: `curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh && bash dotnet-install.sh --version 11.0.100 --install-dir ~/.dotnet`. Pak do `~/.bashrc` / `~/.zshrc` (fish: `set -gx …`): `export DOTNET_ROOT=$HOME/.dotnet` a `export PATH=$HOME/.dotnet:$PATH`. Ověření: `dotnet --list-sdks` vypíše `11.0.100 [~/.dotnet/sdk]` |

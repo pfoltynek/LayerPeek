@@ -510,6 +510,6 @@ nejvěrnější varianta kroku 1.2. **Uzavírá:** T-019 kritérium 2.
 Vše, co zbývá ověřit na Windows (build a testy po macOS úkolech, windowsová sada snímků z T-101, T-103, T-106, T-109–T-112
 a T-058, instalátor s autostartem z T-017, zkušební toast z T-101, hlavní panel z T-102, web přes proxy z T-107), je ve
 sběrném úkolu [T-114 „Ověření na Windows“](../tasks/done/T-114-windows-verification.md), od 2026-11-01 uzavřeném;
-zbytek je v [T-124](../tasks/todo/T-124-windows-installer-verification.md) (instalátor, toast po instalaci, autostart)
-a [T-125](../tasks/todo/T-125-windows-remaining-manual-verification.md) (celý běh skriptu, zkušební toast, web přes proxy,
+zbytek je v [T-124](../tasks/done/T-124-windows-installer-verification.md) (instalátor, toast po instalaci, autostart)
+a [T-125](../tasks/done/T-125-windows-remaining-manual-verification.md) (celý běh skriptu, zkušební toast, web přes proxy,
 vydání): skript `tools/windows-verify.ps1`, postup v [windows-manual-testing.md](windows-manual-testing.md).

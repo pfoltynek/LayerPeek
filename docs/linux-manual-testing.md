@@ -1,7 +1,7 @@
 # Ruční ověření na Linuxu (souhrnný postup)
 
 Co na Linuxu zbývá ověřit pro linuxové a sdílené úkoly, sbírá úkol
-[T-270 „Linux – ruční ověření“](../tasks/todo/T-270-linux-manual-verification.md) (ověřovací matice M1–M5 × GNOME/KDE ×
+[T-270 „Linux – ruční ověření“](../tasks/todo/T-270-linux-verification.md) (ověřovací matice M1–M5 × GNOME/KDE ×
 Wayland/X11). Automatické a polo-automatické kontroly provede skript `tools/linux-verify.ps1` (T-275, obdoba
 `tools/windows-verify.ps1` a `tools/macos-verify.ps1`); ručně zbývá jen to, na co se zeptá, a body T-270 bez kontroly.
 Protějšky: [windows-manual-testing.md](windows-manual-testing.md), [macos-manual-testing.md](macos-manual-testing.md).

@@ -1,12 +1,56 @@
 ---
 id: T-261
-title: Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky)
-status: done
+title: Linux – zabezpečení socketu jediné instance (`SO_PEERCRED`, soukromá složka socketu)
+status: in-progress
 owner: core-dev
 priority: P2
 platform: linux
-depends_on: [T-255, T-255]
+depends_on: [T-255]
 ---
+
+> Plán a rozhodnutí uživatele 2026-11-29: T-254. Protějšek: T-053 (macOS, L2 – kontrola peera a složky socketu),
+> T-244 (stabilita testu kontroly peera).
+
+## Cíl
+Jediná instance (T-043) na Linuxu přijme zprávu jen od procesu stejného uživatele a socket leží ve složce, kterou nemůže
+podvrhnout jiný uživatel – stejná úroveň ochrany jako na macOS od T-053.
+
+## Rozsah
+- **Dnes:** `src/LayerPeek.App/SingleInstance/UnixSocketInstanceTransport.cs` + `InstanceTransports.cs:83` na Linuxu
+  běží bez kontroly peera a složky („Linux (not a supported platform) keeps the unchecked…“).
+- **Kontrola peera:** `getsockopt(fd, SOL_SOCKET, SO_PEERCRED, struct ucred)` přes `[LibraryImport("libc")]` na
+  přijatém socketu (server) i na připojeném (klient kontroluje, že server patří stejnému uživateli); `uid` musí být
+  `geteuid()`. Hodnoty konstant pro Linux (`SOL_SOCKET = 1`, `SO_PEERCRED = 17`) – ověřit v hlavičkách glibc pro
+  x86-64 i aarch64. Cizí peer = spojení zavřít, záznam do logu (bez obsahu zprávy).
+- **Složka socketu** (rozhodnuto 2026-11-29): `$XDG_RUNTIME_DIR/LayerPeek/` (podle XDG Base Directory vlastní
+  uživatel, práva `0700`, mizí po odhlášení); když `XDG_RUNTIME_DIR` chybí nebo je neplatná, **náhrada = dnešní složka
+  podle uživatele v dočasné složce** (`InstanceTransports`, varianta s `userId`). V obou případech kontrola vlastníka
+  a práv složky (`lstat`, ne symlink) jako na macOS. Abstraktní jmenný prostor socketů se nepoužije. Ve Flatpaku je `XDG_RUNTIME_DIR` sandboxu jiný než mimo něj – dvě instance (Flatpak +
+  AppImage) se neuvidí; zapsat jako známé omezení.
+- **Testy:** `InstanceTransportTests` na Linuxu: peer jiného uživatele nejde v testu snadno vytvořit – test kontroly
+  přes vstřikovaný zdroj přihlašovacích údajů (jako macOS), skutečné `SO_PEERCRED` s vlastním uid; složka s cizími
+  právy / symlink = odmítnutí. Úklid socketů i po pádu.
+- **Dokumentace:** `docs/architecture.md` (jediná instance na Linuxu), komentáře v kódu.
+
+## Akceptační kritéria
+- [ ] Server i klient na Linuxu ověří uid peera přes `SO_PEERCRED`; cizí uid = odmítnutí (test se vstřikovaným zdrojem) (fork: server ověřuje (`UnixSocketInstanceTransport`, `LinuxUnixCredentials`); kontrolu na straně klienta ověřit)
+- [x] Socket v `$XDG_RUNTIME_DIR/LayerPeek/`, bez `XDG_RUNTIME_DIR` v dnešní složce podle uživatele v dočasné složce;
+      kontrola vlastníka, práv a symlinku v obou případech (testy)
+- [x] Druhé spuštění aplikace na Linuxu vytáhne otevřené okno / pošle příkaz první instanci (ručně → T-270)
+- [x] Windows a macOS beze změny chování (stávající testy zelené) (fork: běh testů na Windows a macOS → T-277, T-278)
+- [x] `dotnet build` a `dotnet test` bez chyb a varování
+
+## Otevřené otázky
+1. ~~Umístění socketu~~ → `$XDG_RUNTIME_DIR/LayerPeek/` (náhrada: dnešní složka podle uživatele v dočasné složce)
+   + kontrola `SO_PEERCRED` (rozhodnuto 2026-11-29).
+
+## Poznámky k implementaci
+
+2026-12-01 (fork, přečíslování na sérii upstreamu): Jediná instance přes Unix socket v `$XDG_RUNTIME_DIR/LayerPeek/` s kontrolou `SO_PEERCRED`, vlastníka a práv je hotová ve forku (původní úkol T-257), navíc ukončení signály `SIGTERM` / `SIGINT` / `SIGHUP`. Původní úkoly forku: T-257 (plné znění v příloze níže). Odchylky od plánu jsou otevřené otázky v T-254.
+
+## Příloha: původní úkol forku T-257 (done)
+
+> Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky). Odkazy na úkoly v textu jsou už přečíslované na sérii upstreamu.
 
 > **Rozhodnutí uživatele 2026-11-28 (T-261 otázka 1):** socket jediné instance je v `$XDG_RUNTIME_DIR`
 > (`$XDG_RUNTIME_DIR/LayerPeek/instance.sock`) – jedna instance na přihlášené sezení jako na Windows. Bez
@@ -15,7 +59,7 @@ depends_on: [T-255, T-255]
 > **Rozhodnutí uživatele 2026-11-29 (řádné ukončení):** v tomto úkolu se řeší i ukončení signálem: `SIGTERM`
 > (odhlášení, vypnutí, `kill`), `SIGINT` a `SIGHUP` ukončí aplikaci jako položka Quit, ne okamžitým koncem procesu.
 
-## Cíl
+### Cíl
 Druhý start aplikace na Linuxu má (stejně jako na Windows a macOS, T-043 / T-053) předat příkaz běžící instanci a skončit,
 a socket nesmí přijmout příkaz od jiného uživatele.
 
@@ -24,7 +68,7 @@ kontrol z T-053 – komentář: „Linux (not a supported platform) keeps the un
 be SO_PEERCRED and its own struct stat layout“. `MacUnixCredentials` (`UnixCredentials.cs`) volá `geteuid`, `getpeereid`
 a `lstat` s rozložením `struct stat` macOS.
 
-## Rozsah
+### Rozsah
 - Linuxová implementace přihlašovacích údajů protistrany: `SO_PEERCRED` (`struct ucred`, přes
   `Socket.GetRawSocketOption` nebo `[LibraryImport]` `getsockopt`) a kontrola vlastníka a práv složky socketu (`lstat`
   s rozložením `struct stat` pro glibc x64 – nebo `statx`, které má stabilní rozložení napříč architekturami; volbu
@@ -36,7 +80,7 @@ a `lstat` s rozložením `struct stat` macOS.
   socket po pádu převezme nový start.
 - Aktualizovat komentář v `InstanceTransports` a `docs/architecture.md`.
 
-## Akceptační kritéria
+### Akceptační kritéria
 - [x] Druhý start na Linuxu aktivuje běžící instanci (příkaz „activate“, otevření okna podle T-043) a skončí s kódem 0
 - [x] Spojení od jiného UID je odmítnuté a zalogované bez citlivých údajů; složka socketu s chybným vlastníkem/právy se
       nepoužije (stejný kontrakt jako macOS T-053) – testy se simulovanou protistranou a se skutečnými kontrolami složky;
@@ -48,10 +92,10 @@ a `lstat` s rozložením `struct stat` macOS.
       stavu oken, odstranění socketu, zápis logu); druhý signál během ukončování proces ukončí hned (rozhodnutí 2026-11-29)
 - [x] `dotnet build` a `dotnet test` bez chyb a varování
 
-## Otevřené otázky
+### Otevřené otázky
 - (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
 
-## Poznámky k implementaci
+### Poznámky k implementaci
 - **Umístění** (`InstanceTransports.LinuxPaths`, čistá funkce): `$XDG_RUNTIME_DIR/LayerPeek/instance{suffix}.lock` a
   `.sock`, složka soukromá (vytvořená `0700`, přijatá jen jako přesně `0700` a vlastník = efektivní uživatel). Bez
   proměnné, s prázdnou nebo relativní hodnotou (specifikace XDG ji velí ignorovat) nebo s cestou delší než 107 bajtů
