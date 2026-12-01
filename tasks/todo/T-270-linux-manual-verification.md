@@ -59,6 +59,9 @@ automatické kontroly kromě `linux.container` (ve VM není Podman ani Docker) p
 notification server“ (`org.freedesktop.Notifications` bez vlastníka) a Secret Service tam drží `gnome-keyring-daemon`,
 ne KWallet; zkontrolovat v bodech oznámení a klíčenky. Pozor: zamčená obrazovka GNOME vypíná rozšíření, takže hostitel
 trayi (AppIndicator) při zámku zmizí; testovací stroje mají zámek vypnutý.
+Na M1 KDE (Kubuntu 24.04, Plasma 5.27) pod Hyper-V (T-278, 2026-12-01) hlásí `linux.environment` „no Secret Service“
+(KWallet 5 rozhraní `org.freedesktop.secrets` ve výchozím stavu zřejmě nenabízí): ověřit v bodu T-258 (KWallet na
+Kubuntu 24.04), kam LayerPeek ukládá hesla tiskáren a co uživatel uvidí.
 
 **Poznámka architekta 2026-11-28:** Kubuntu 24.04 (M1) má KDE Plasma 5.27, ne Plasma 6; KWin 6.7 s
 `xdg-toplevel-tag-v1` (T-260) je jen na novějších Kubuntu, M4 a M5 (verzi KWin na M2–M4 ověřit). Na Plasma 5 funguje
