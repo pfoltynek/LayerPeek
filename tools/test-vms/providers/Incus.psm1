@@ -11,7 +11,7 @@
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot '..' 'TestVms.psm1') -Scope Local -Function Invoke-TestVmNative, Write-TestVmStep
+Import-Module (Join-Path $PSScriptRoot '..' 'TestVms.psm1') -Scope Local -Function Invoke-TestVmNative, Write-TestVmStep, Get-TestVmFreeSpaceProblem
 
 function Get-IncusProgram { if ($env:LAYERPEEK_INCUS) { $env:LAYERPEEK_INCUS } else { 'incus' } }
 
@@ -32,6 +32,17 @@ function Get-IncusOutput {
     ($output -join "`n").Trim()
 }
 
+function Get-IncusPoolSpaceProblem {
+    <# .SYNOPSIS Too little free space in the storage pool of the root disk of the default profile; $null when enough or unknown. #>
+    $pool = Get-IncusOutput @('profile', 'device', 'get', 'default', 'root', 'pool')
+    if (-not $pool) { return $null }
+    $info = Get-IncusOutput @('storage', 'info', $pool, '--bytes')
+    if ($info -notmatch 'space used:\s*"?(\d+)' ) { return $null }
+    $used = [int64] $Matches[1]
+    if ($info -notmatch 'total space:\s*"?(\d+)') { return $null }
+    Get-TestVmFreeSpaceProblem -FreeBytes ([int64] $Matches[1] - $used) -Where "in the Incus storage pool $pool" -Hint 'or free space in the pool: incus storage info'
+}
+
 function Test-TestVmProviderPrerequisites {
     <# .SYNOPSIS The problems that keep this host from running the VMs, each with what to do; empty when ready. #>
     $problems = [System.Collections.Generic.List[string]]::new()
@@ -41,6 +52,10 @@ function Test-TestVmProviderPrerequisites {
     }
     if ($null -eq (Get-IncusOutput @('list', '--format', 'csv', '--columns', 'n'))) {
         $problems.Add('incus does not answer: add yourself to the group incus-admin (or incus) and log in again, check "incus list".')
+    }
+    else {
+        $space = Get-IncusPoolSpaceProblem
+        if ($space) { $problems.Add($space) }
     }
     if (-not (Test-Path '/dev/kvm')) { $problems.Add('/dev/kvm is missing: switch on hardware virtualization (VT-x / AMD-V) in the firmware.') }
     if (-not (Get-Command remote-viewer -ErrorAction SilentlyContinue)) {
@@ -60,6 +75,8 @@ function Get-TestVmInstanceState {
 function New-TestVmInstance {
     <# .SYNOPSIS incus init of the cloud image of the row (Secure Boot off: the Arch image has no signed boot loader). #>
     param([Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [pscustomobject] $Cell, [string] $StateDirectory)
+    $space = Get-IncusPoolSpaceProblem
+    if ($space) { throw $space }
     Write-TestVmStep "incus init images:$($Cell.IncusImage) $Name ($($Cell.Cpu) CPU, $($Cell.MemoryGiB) GiB, disk $($Cell.DiskGiB) GiB)"
     $null = Invoke-Incus @('init', "images:$($Cell.IncusImage)", $Name, '--vm', '-c', "limits.cpu=$($Cell.Cpu)",
         '-c', "limits.memory=$($Cell.MemoryGiB)GiB", '-c', 'security.secureboot=false', '-d', "root,size=$($Cell.DiskGiB)GiB")

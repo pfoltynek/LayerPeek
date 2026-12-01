@@ -92,4 +92,5 @@ měl projít.
 M1 KDE 2026-12-01: `create` skončil po 15 min bez SSH uprostřed stahování balíčků – ve Windows došlo místo na disku.
 Proto kontrola volného místa na disku se stavovou složkou v `check` (30 GiB) a v `create` (30 GiB, bez image v mezipaměti
 38 GiB) s návodem (Pester).
-
+Na přání uživatele stejná kontrola i v poskytovateli Incus (úložiště výchozího profilu, `incus storage info --bytes`;
+na tomto hostiteli 533 GiB volných, shodně s `df`); hláška společná v `TestVms.psm1`. Pester 51/51.
