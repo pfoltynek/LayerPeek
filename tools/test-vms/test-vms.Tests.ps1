@@ -298,6 +298,17 @@ Describe 'Hyper-V provider (parts without Hyper-V)' {
         & $script:HyperV { param($t, $n) Get-TestVmChecksum -Text $t -FileName $n } $text $name | Should -Be $expected
     }
 
+    It 'reports too little free space for a VM, with what to do' {
+        & $script:HyperV { Get-TestVmFreeSpaceProblem -FreeBytes (40GB) -RequiredGiB 30 -Path 'C:\state' } | Should -BeNullOrEmpty
+        $problem = & $script:HyperV { Get-TestVmFreeSpaceProblem -FreeBytes (12.5GB) -RequiredGiB 38 -Path 'C:\state' }
+        $problem | Should -Match 'Only 12\.5 GiB free on the drive of C:\\state; a VM needs about 38 GiB'
+        $problem | Should -Match 'test-vms\.ps1 delete'
+    }
+
+    It 'measures the free space of the drive of a folder that does not exist yet' {
+        & $script:HyperV { param($p) Get-TestVmFreeBytes -Path $p } (Join-Path $TestDrive 'not' 'yet') | Should -BeGreaterThan 0
+    }
+
     It 'has no checksum for a file that is not listed' {
         & $script:HyperV { Get-TestVmChecksum -Text "$('a' * 64) *other.img" -FileName 'noble.img' } | Should -BeNullOrEmpty
     }
