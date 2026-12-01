@@ -293,6 +293,11 @@ nevyzkoušený**; jeho čisté části mají Pester testy). Postup:
    Důvod: první zkouška 2026-12-01 skončila při `provision.sh` během aktualizace balíčku `systemd` hláškou
    `client_loop: send disconnect: Connection reset`. Soubory přes `scp` do `/tmp` a `sudo install` s právy a vlastníkem.
 
+**Síť Ubuntu během `provision.sh`:** balíček `network-manager` přináší `/usr/lib/netplan/00-network-manager-all.yaml`
+(renderer NetworkManager); po aktualizaci `systemd` v instalaci desktopu ztratil stroj na Hyper-V adresu (networkd bez
+konfigurace, NetworkManager rozhraní ještě nespravuje). `provision.sh` (`ensure_network`) proto při chybějící výchozí
+trase IPv4 spustí `netplan apply`; adresa se tím může změnit.
+
 **Rizika k ověření:** jádro image Archu nemusí mít v initramfs ovladač disku Hyper-V (`hv_storvsc`); cesta k adrese
 přes tabulku sousedů funguje, jen když hostitel s VM už komunikoval; KVP démon Debianu se jmenuje
 `hyperv-daemons.hv-kvp-daemon` (seed zkouší všechna tři jména).

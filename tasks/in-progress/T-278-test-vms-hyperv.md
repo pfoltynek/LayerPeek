@@ -68,3 +68,12 @@ malá písmena stejná na QWERTY/QWERTZ/AZERTY (opíšou se ručně) a správce 
 přihlášení na konzoli (SSH dál jen klíčem); `cloud-init schema` seed přijal. Příčina ztráty sítě zatím neznámá (v Incusu
 se síť při aktualizaci `systemd` nerestartuje; NetworkManager převezme rozhraní až po restartu a dostane jinou adresu).
 
+Příčina ztráty sítě (konzole Hyper-V VM 2026-12-01: `eth0` jen s IPv6LL, v `networkctl` i `nmcli` „unmanaged“,
+`systemd-networkd-wait-online` vypršel): balíček `network-manager` Ubuntu přináší `/usr/lib/netplan/00-network-manager-all.yaml`
+(renderer NetworkManager). Další `daemon-reload` (aktualizace `systemd` během instalace desktopu) přegeneruje netplan pro
+NetworkManager a smaže konfiguraci systemd-networkd; restartovaný networkd adresu pustí a NetworkManager rozhraní převezme
+až po restartu. V Incusu se networkd nerestartoval, proto se to neprojevilo. Oprava: `provision.sh` před každou instalací
+balíčků a po desktopu (`ensure_network`) při chybějící výchozí trase IPv4 spustí `netplan apply` a počká na ni (až 90 s);
+adresa se může změnit, poskytovatel Hyper-V ji hledá znovu. Ověřeno v Incusu simulací (rozhraní odebrané NetworkManageru
+a bez IPv4 → `netplan apply` → adresa zpět za 3 s).
+

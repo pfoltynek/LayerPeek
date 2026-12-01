@@ -37,10 +37,29 @@ case " $ID ${ID_LIKE:-} " in *' arch '*) family=arch ;; *' debian '*|*' ubuntu '
 
 log() { printf '[provision %s] %s\n' "$(date +%T)" "$*"; }
 
+ensure_network() {
+    # Ubuntu's network-manager ships /usr/lib/netplan/00-network-manager-all.yaml (renderer NetworkManager): the next
+    # daemon-reload (the systemd upgrade inside the desktop install) regenerates netplan for NetworkManager and removes the
+    # systemd-networkd configuration, so a restarted networkd drops the address while NetworkManager leaves the interface
+    # unmanaged until a reboot (T-278 trial 2026-12-01 on Hyper-V: no address, SSH gone). 'netplan apply' hands the
+    # interface over now; the address may change (another DHCP client id), the Hyper-V provider looks it up again.
+    ip -4 route show default 2>/dev/null | grep -q . && return 0
+    command -v netplan >/dev/null 2>&1 || return 0
+    log 'no IPv4 default route: netplan apply'
+    netplan apply || true
+    local i
+    for i in $(seq 1 45); do
+        ip -4 route show default 2>/dev/null | grep -q . && { log "network back: $(ip -4 -br address | grep -v '^lo ' | tr -s ' ' | tr '\n' ';')"; return 0; }
+        sleep 2
+    done
+    log 'still no IPv4 default route after netplan apply'
+}
+
 install_packages() {
     # Three tries: a slow or broken mirror fails a whole transaction (pacman tries the next mirror on the next run).
     local try
     for try in 1 2 3; do
+        ensure_network
         case "$family" in
             ubuntu|debian)
                 export DEBIAN_FRONTEND=noninteractive
@@ -82,6 +101,7 @@ case "$family:$desktop" in
     arch:kde)     install_packages plasma-meta sddm konsole dolphin ;;
     *) echo "unsupported: $family $desktop" >&2; exit 2 ;;
 esac
+ensure_network
 
 # --- build prerequisites (docs/prerequisites.md, Linux) -------------------------------------------------------------
 log 'build prerequisites'
