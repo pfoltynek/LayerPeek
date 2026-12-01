@@ -43,11 +43,9 @@ tools/test-vms/
                           (alokační testy zvlášť)
     run-in-session.sh     příkaz uživatele v jeho grafickém sezení (prostředí z systemctl --user show-environment)
     windows/              host Windows 11 (T-280): autounattend.xml (šablona), provision.ps1, build-and-test.ps1
-  prototype/              prototyp z T-272 pro stroj s Windows (Incus), nahradí ho test-vms.ps1 (T-280); linuxový
-                          prototyp make-linux-vm.sh nahradil test-vms.ps1 s poskytovatelem Incus (T-277)
-    make-windows-vm.sh    stroj W1 s Windows 11 (T-280)
-    windows-build-and-test.sh  build a testy ve W1 (naplánovaná úloha v přihlášeném sezení)
 ```
+Prototypy z T-272 (`prototype/make-linux-vm.sh`, `make-windows-vm.sh`, `windows-build-and-test.sh`) nahradil
+`test-vms.ps1` (T-277, T-280) a jsou smazané.
 
 **Proč takto:**
 - Host potřebuje jen `pwsh` (jako všechny skripty v `tools/`), na všech třech OS stejně. Pester testy společné vrstvy
@@ -358,25 +356,29 @@ instalované s obecným instalačním klíčem edice Pro od Microsoftu (`VK7JG-N
 edici, ale neaktivuje; neaktivované Windows omezí jen přizpůsobení vzhledu; vlastní licenci jde zadat později). Účel: build a testy na Windows
 (T-273) a ruční ověření aplikace v přihlášeném sezení (`tools/windows-verify.ps1`, instalátor; T-124, T-125), ne hostitel
 Hyper-V. Do matice T-270 nepatří; v `matrix.json` je jako `windowsGuests` / `W1`. Implementace a první skutečná zkouška:
-[T-280](../tasks/todo/T-280-test-vms-windows-guest.md).
+[T-280](../tasks/done/T-280-test-vms-windows-guest.md).
 
 **ISO** si uživatel stáhne ručně z [microsoft.com/software-download/windows11](https://www.microsoft.com/software-download/windows11)
 („Download Windows 11 Disk Image (ISO)“; odkazy platí jen pro jedno sezení, proto skript od Microsoftu nic nestahuje)
 a předá cestu. Doporučené je anglické ISO (rozhodnutí uživatele 2026-11-30): prostředí jako runner CI. Ovladače virtio jsou z ISO
 `virtio-win` (Fedora, GPL-2.0/BSD; jen nástroj na hostiteli, s aplikací se nedistribuuje).
 
-Postup prototypu (`tools/test-vms/prototype/make-windows-vm.sh NAME WINDOWS_ISO VIRTIO_ISO`):
+Postup (`pwsh tools/test-vms/test-vms.ps1 create -Row W1 -Iso <Windows 11 ISO> -VirtioIso <virtio-win ISO>`, jen
+poskytovatel Incus; T-280 nahradil prototyp `make-windows-vm.sh` z T-272; `-Language` přepíše jazyk z ISO; předpoklady
+navíc `7z` a `mkisofs` z cdrtools, `test-vms.ps1 check` je vypíše):
 1. Přebalení ISO bez rootu (`distrobuilder repack-windows` root potřebuje): `7z` ISO rozbalí a `mkisofs` z cdrtools
    (`-UDF` kvůli `install.wim` nad 4 GiB, `-eltorito-platform efi`) ho zapíše znovu s `efi/microsoft/boot/efisys_noprompt.bin`
    jako zaváděcím obrazem UEFI, takže Setup startuje bez „Press any key to boot from CD“ (kolem 1 min). Ovladače se do
    instalace nevkládají: disk NVMe žádný nepotřebuje, Setup běží bez sítě a ovladače virtio nainstaluje `provision.ps1`.
    Přebalené ISO se uloží jako svazek Incusu `--type=iso`, jednou pro každé zdrojové ISO (podle hashe).
-2. Heslo uživatele `tester` (náhodné, splní složitost Windows) a klíč SSH ed25519 se vygenerují do
+2. Heslo uživatele `tester` (jako u linuxových strojů 20 malých písmen stejných na QWERTY/QWERTZ/AZERTY; místní účet
+   pracovní skupiny pravidlo složitosti nevyžaduje) a klíč SSH ed25519 se vygenerují do
    `~/.local/state/LayerPeek/test-vms/<jméno>/` (práva 0700).
 3. Seed ISO (`mkisofs`, jmenovka `LPSEED`): `autounattend.xml` vyplněný ze šablony, `provision.ps1`, `seed.json`
    (verze SDK z `global.json`, verze PowerShellu), veřejný klíč. Instalátor Windows najde `autounattend.xml` sám na
    kořeni každého připojeného média.
-4. `incus init --empty --vm`, disk NVMe 80 GiB (bez ovladače), vTPM, Secure Boot (výchozí v Incusu), 4 vCPU, 8 GiB.
+4. `incus init --empty --vm`, disk NVMe 80 GiB (bez ovladače), vTPM, Secure Boot (výchozí v Incusu), 8 vCPU, 12 GiB
+   (`matrix.json`; na 4 vCPU / 8 GiB časově citlivé testy kolísaly, 2026-12-01).
    Všechna ISO přes **USB** (`io.bus=usb`): výchozí sběrnici ISO v Incusu (virtio-scsi) Windows PE nezná a Setup by
    skončil na „A media driver your computer needs is missing“. Disk má **vyšší prioritu zavádění** než ISO
    (`boot.priority` 20 a 10): prázdný disk firmware přeskočí, po prvním restartu Setupu nabootuje Windows (ISO bez výzvy
@@ -393,13 +395,34 @@ Postup prototypu (`tools/test-vms/prototype/make-windows-vm.sh NAME WINDOWS_ISO 
    `VCTools` s doporučenými součástmi), .NET SDK podle `global.json` (`dotnet-install.ps1`). Na konci
    `C:\layerpeek-provision.done`. Adresy instalátorů ověřené 2026-11-30 (HTTP 200).
 7. Hostitel čeká na `C:\layerpeek-provision.done` přes SSH na adrese z `incus network list-leases` (agent Incusu ve
-   Windows není), pak odebere ISO s instalací a seed, seed smaže a vytvoří snímek `provisioned`.
-8. Build a testy (`tools/test-vms/prototype/windows-build-and-test.sh NAME [REF]`): `git bundle` přes `scp`, potom
+   Windows není), pak odebere ISO s instalací a seed, seed smaže a vytvoří snímek `provisioned`. Příkazy přes SSH jdou
+   jako `powershell -EncodedCommand` (bez quotingu přes ssh a cmd).
+8. Build a testy (`test-vms.ps1 build -Row W1 [-Ref …]`): `git bundle` přes `scp`, potom
    `build-and-test.ps1` jako **naplánovaná úloha v přihlášeném sezení** uživatele `tester` (`LogonType Interactive`),
    ne přímo v sezení SSH: sezení z přihlášení klíčem SSH nemá úložiště přihlašovacích údajů Windows (`A specified logon
    session does not exist`), takže fixture testů Credential Manageru shodí celou sestavu `LayerPeek.App.Tests`
    (první zkouška přes SSH: 10 316 selhání). SSH jen spustí úlohu a čeká na kód ukončení; log v
-   `~/.local/state/LayerPeek/test-vms/<jméno>/build-and-test.log`.
+   `~/.local/state/LayerPeek/test-vms/layerpeek-w1/build-<čas>.log`.
+9. `test-vms.ps1 verify -Row W1` stejně spustí `tools/windows-verify.ps1 -Unattended` (po `build`, repozitář je
+   v `C:\Users\tester\LayerPeek`); zpráva se vrátí do `<stavová složka>/verify/`. Ruční kontroly jdou v okně VM
+   (`test-vms.ps1 console -Row W1`).
+
+### Zkouška W1 2026-12-01 (T-280, `test-vms.ps1`, instalace načisto)
+
+Stejné ISO a hostitel jako 30. 11.; `test-vms.ps1 create -Row W1 -Iso … -VirtioIso …` bez jediného zásahu.
+
+| Krok | Výsledek |
+|---|---|
+| přebalení ISO v PowerShellu (`7z` + `mkisofs`) a import | 2 min |
+| instalace Windows + `provision.ps1` | **33 min bez zásahu** (OOBE bez zastavení na výběru země, SSH přes firewall pro všechny profily) |
+| `create` celkem (včetně odebrání médií, smazání seedu, snímku a restartu) | 36 min; seed svazek po instalaci neexistuje, heslo v logu `create` ani v repozitáři není |
+| `build` na 4 vCPU / 8 GiB | build 0 varování (8 min první, s FFmpeg); testy 19 min, v každém běhu 1–2 jiná selhání časově citlivých testů (Pester `ReleaseWinget` přes limit 5 min, sám 5 s; `LiveLoopPlaysSmoothly`; `GeneralTabWithTheTestNotification…(fr)`); alokační 58 prošly |
+| `build` na **8 vCPU / 12 GiB** (`matrix.json` od 2026-12-01) | build 94 s bez varování, testy 14 min, 1 selhání (`LogindMonitorTests…` přes limit 10 s); alokační 58 prošly |
+| `verify` (`windows-verify.ps1 -Unattended` v sezení) | 15 min: PASS `win.build` (Debug a Release bez varování), **`win.test` 12 430 testů, 0 selhání**, `win.aot-smoke`; ostatní SKIP (potřebují svolení nebo člověka) |
+
+Opravy během zkoušky: úloha v sezení se spouští až po automatickém přihlášení (hned po startu odpovídá SSH dřív a
+`Start-ScheduledTask` pak tiše nic nespustí) a kontroluje, že se rozběhla; zpráva `verify` se balí přes `tar.exe`
+Windows (zip z `Compress-Archive` ve Windows PowerShellu 5.1 má zpětná lomítka, na Linuxu z nich jsou názvy souborů).
 
 ### Zkouška W1 2026-11-30
 
@@ -447,6 +470,6 @@ Desktop v Limě se zobrazí přes `video.display: "vz"` nebo `"cocoa"` (okno na 
 | [T-277](../tasks/done/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
 | [T-278](../tasks/done/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
 | [T-279](../tasks/todo/T-279-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |
-| [T-280](../tasks/todo/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
+| [T-280](../tasks/done/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
 
 T-276 je `all`, aby na něm mohly záviset úkoly Windows a macOS (žádný z nich nesmí záviset na úkolu `linux`).

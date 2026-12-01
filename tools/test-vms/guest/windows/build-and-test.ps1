@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Guest layer of the Windows 11 test VM (T-272 prototype, docs/test-vms.md); T-280 finishes it.
+    Guest layer of the Windows 11 test VM (T-280, docs/test-vms.md).
 .DESCRIPTION
-    Runs as the test user in the logged-on session (PowerShell 7; tools/test-vms/prototype/windows-build-and-test.sh starts it as a scheduled task, not in the SSH session, which has no credential store). Clones the repository from a git bundle the host copied in (no
+    Runs as the test user in the logged-on session (PowerShell 7; test-vms.ps1 build -Row W1 starts it as a scheduled task, Invoke-TestVmWindowsSessionScript, not in the SSH session, which has no credential store). Clones the repository from a git bundle the host copied in (no
     network credentials, unpushed commits work too), then builds and tests it like docs/prerequisites.md (Windows).
 .EXAMPLE
     pwsh -File build-and-test.ps1 -Bundle C:\Users\tester\layerpeek.bundle -Ref feature/linux-support

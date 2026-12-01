@@ -80,8 +80,8 @@
       "$comment": "Not a row of T-270: build and tests on Windows (T-273) and manual checks of the app (T-124, T-125) in a VM. User decision 2026-11-30: Windows 11 Pro from the standard ISO of https://www.microsoft.com/software-download/windows11 (downloaded by hand, the links are per session; passed in by path), Microsoft's generic installation key of Pro: installed, not activated.",
       "imageName": "Windows 11 Pro",
       "genericKey": "VK7JG-NPHTM-C97JM-9MPGT-3V66T",
-      "cpu": 4,
-      "memoryGiB": 8,
+      "cpu": 8,
+      "memoryGiB": 12,
       "diskGiB": 80
     }
   ]

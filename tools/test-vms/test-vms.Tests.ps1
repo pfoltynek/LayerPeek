@@ -105,6 +105,16 @@ Describe 'Cells and names' {
         ($cells | Where-Object Name -eq 'layerpeek-m1-gnome')[0].Session | Should -Be 'wayland'
     }
 
+    It 'has the Windows guest W1 without a desktop, and needs a desktop for the Linux rows' {
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row w1
+        $cell.IsWindows | Should -BeTrue
+        $cell.Name | Should -Be 'layerpeek-w1'
+        $cell.ImageName | Should -Be 'Windows 11 Pro'
+        $cell.DiskGiB | Should -BeGreaterOrEqual 80
+        (Get-TestVmCell -Matrix $script:Matrix -Row M1 -Desktop kde).IsWindows | Should -BeFalse
+        { Get-TestVmCell -Matrix $script:Matrix -Row M1 } | Should -Throw '*needs -Desktop*'
+    }
+
     It 'takes the defaults of the matrix (10 GiB: 6 GiB ran out of memory in dotnet test, T-272)' {
         $cell = Get-TestVmCell -Matrix $script:Matrix -Row M1 -Desktop gnome
         $cell.MemoryGiB | Should -BeGreaterOrEqual 10
@@ -241,6 +251,55 @@ Describe 'Shell quoting (ssh command lines)' {
     }
 }
 
+Describe 'Windows guest (T-280, parts without a VM)' {
+    It 'fills the seed: every placeholder, the password only in autounattend.xml and escaped for XML' {
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row W1
+        $password = Join-Path $TestDrive 'password'
+        Set-Content -LiteralPath $password -Value 'bcdef<&>ghij'
+        $key = Join-Path $TestDrive 'id.pub'
+        Set-Content -LiteralPath $key -Value 'ssh-ed25519 AAAA test'
+        $seed = New-TestVmWindowsSeed -Directory (Join-Path $TestDrive 'seed') -Cell $cell -Language 'en-US' -PasswordPath $password -PublicKeyPath $key
+        $xml = Get-Content -Raw -LiteralPath (Join-Path $seed 'autounattend.xml')
+        $xml | Should -Not -Match '@[A-Z]+@'
+        $document = [xml] $xml
+        $document.OuterXml | Should -Match 'bcdef&lt;&amp;&gt;ghij'
+        $xml | Should -Match '<ComputerName>layerpeek-w1</ComputerName>'
+        $xml | Should -Match 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'
+        $xml | Should -Match '<UILanguage>en-US</UILanguage>'
+        foreach ($file in Get-ChildItem -LiteralPath $seed -Exclude 'autounattend.xml') {
+            Get-Content -Raw -LiteralPath $file.FullName | Should -Not -Match 'bcdef'
+        }
+        (Get-Content -Raw (Join-Path $seed 'seed.json') | ConvertFrom-Json).sdk | Should -Be (Get-TestVmSdkVersion)
+        Get-Content -Raw (Join-Path $seed 'authorized_keys') | Should -Match 'ssh-ed25519 AAAA test'
+        Test-Path (Join-Path $seed 'provision.ps1') | Should -BeTrue
+    }
+
+    It 'cuts the computer name to the 15 characters of NetBIOS' {
+        $cell = [pscustomobject]@{ Name = 'layerpeek-w1-with-a-long-name'; ImageName = 'Windows 11 Pro'; GenericKey = 'K'; User = 'tester' }
+        $password = Join-Path $TestDrive 'password2'
+        Set-Content -LiteralPath $password -Value 'x'
+        $seed = New-TestVmWindowsSeed -Directory (Join-Path $TestDrive 'seed2') -Cell $cell -Language 'en-US' -PasswordPath $password -PublicKeyPath $password
+        Get-Content -Raw (Join-Path $seed 'autounattend.xml') | Should -Match '<ComputerName>layerpeek-w1-wi</ComputerName>'
+    }
+
+    It 'encodes a script for -EncodedCommand (UTF-16LE base64)' {
+        $encoded = ConvertTo-TestVmEncodedCommand -Script "Get-Content 'C:\a b.txt'; `"x`""
+        [System.Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($encoded)) | Should -Be "Get-Content 'C:\a b.txt'; `"x`""
+    }
+
+    It 'lists W1 with the Linux cells' {
+        $provider = New-FakeProvider
+        $row = @(Get-TestVmList -Provider $provider -Matrix $script:Matrix) | Where-Object Vm -eq 'layerpeek-w1'
+        $row.Cell | Should -Be 'W1'
+        $row.State | Should -Be '-'
+    }
+
+    It 'refuses a Windows guest on a provider without Windows functions' {
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row W1
+        { New-TestVmWindows -Provider (New-FakeProvider) -Cell $cell -Iso 'x.iso' -VirtioIso 'v.iso' } | Should -Throw '*has no Windows guests*'
+    }
+}
+
 Describe 'Free space' {
     It 'reports too little free space for a VM, with what to do' {
         Get-TestVmFreeSpaceProblem -FreeBytes (40GB) -Where 'on the drive of C:\state' | Should -BeNullOrEmpty
@@ -259,6 +318,9 @@ Add-Content -LiteralPath '$($script:IncusLog)' -Value `$line
 if (`$line -like '* id -u *') { '1002' }
 if (`$line -like '* id -g *') { '1003' }
 if (`$line -eq 'profile device get default root pool') { 'pool1' }
+if (`$line -eq 'config device get vm eth0 network') { 'incusbr0' }
+if (`$line -eq 'config get vm volatile.eth0.hwaddr') { '10:66:6a:aa:bb:cc' }
+if (`$line -eq 'network list-leases incusbr0 --format csv') { 'other,10:66:6a:00:00:01,10.0.0.5,DYNAMIC,'; 'vm,10:66:6A:AA:BB:CC,fd42::1,DYNAMIC,'; 'vm,10:66:6A:AA:BB:CC,10.0.0.9,DYNAMIC,' }
 if (`$line -eq 'storage info pool1 --bytes') { 'info:'; '  space used: "' + `$env:FAKE_INCUS_USED + '"'; '  total space: "' + (100GB) + '"' }
 exit 0
 "@
@@ -267,6 +329,10 @@ exit 0
     }
     AfterAll { Remove-Item Env:LAYERPEEK_INCUS, Env:FAKE_INCUS_USED -ErrorAction SilentlyContinue }
     BeforeEach { Remove-Item -LiteralPath $script:IncusLog -ErrorAction SilentlyContinue; $env:FAKE_INCUS_USED = [string] (10GB) }
+
+    It 'finds the IPv4 address of a Windows guest in the DHCP leases by its MAC address' {
+        Invoke-TestVmProviderFunction -Provider $script:Incus -Function Get-TestVmAddress -Parameters @{ Name = 'vm' } | Should -Be '10.0.0.9'
+    }
 
     It 'creates no VM when the storage pool has less than 30 GiB free, and check reports it' {
         $env:FAKE_INCUS_USED = [string] (80GB)
