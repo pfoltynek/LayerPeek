@@ -317,4 +317,49 @@ Describe 'Hyper-V provider (parts without Hyper-V)' {
         & $script:HyperV { ConvertTo-TestVmCommandLine -Arguments @('bash', '/opt/test-vms/build-and-test.sh', 'a b', "it's") } |
             Should -Be "bash /opt/test-vms/build-and-test.sh 'a b' 'it'\''s'"
     }
+
+    It 'starts a command as a detached unit with its own log, not tied to the ssh session' {
+        $line = & $script:HyperV { Get-TestVmUnitStartCommand -Unit 'layerpeek-1' -User 'tester' -Arguments @('bash', '/opt/test-vms/build-and-test.sh') }
+        $line | Should -Match '--unit=layerpeek-1 .*-p RemainAfterExit=yes'
+        $line | Should -Match 'StandardOutput=append:/var/lib/layerpeek-test-vms/layerpeek-1\.log'
+        $line | Should -Match '--uid=\$\(id -u tester\)'
+        $line | Should -Not -Match '--wait|--pipe'
+        $line | Should -Match '-- bash /opt/test-vms/build-and-test\.sh$'
+    }
+
+    It 'reads a poll of a unit that is <state> as done=<done>, exit code <code>' -ForEach @(
+        @{ state = 'running'; fields = 'running 0 0'; done = $false; code = $null }
+        @{ state = 'exited (success)'; fields = 'exited 1 0'; done = $true; code = 0 }
+        @{ state = 'failed'; fields = 'failed 1 3'; done = $true; code = 3 }
+        @{ state = 'killed'; fields = 'failed 2 9'; done = $true; code = 137 }
+        @{ state = 'gone'; fields = 'dead 0 0'; done = $true; code = 255 }
+    ) {
+        $poll = & $script:HyperV { param($f) ConvertFrom-TestVmUnitPoll -Output @('motd', "@@layerpeek 2 $f", 'a', 'b') } $fields
+        $poll.Done | Should -Be $done
+        $poll.ExitCode | Should -Be $code
+        $poll.LineCount | Should -Be 2
+        $poll.Lines | Should -Be @('a', 'b')
+    }
+
+    It 'has no poll without the header line' {
+        & $script:HyperV { ConvertFrom-TestVmUnitPoll -Output @('kex_exchange_identification: Connection reset') } | Should -BeNullOrEmpty
+    }
+
+    It 'keeps polling through a dropped connection and copies the output to the log' {
+        $script:Polls = [System.Collections.Generic.Queue[object]]::new()
+        $script:Polls.Enqueue(@{ Code = 0; Output = @('@@layerpeek 1 running 0 0', 'line 1') })
+        $script:Polls.Enqueue(@{ Code = 255; Output = @() })
+        $script:Polls.Enqueue(@{ Code = 0; Output = @('@@layerpeek 2 exited 1 4', 'line 2', 'last') })
+        Mock -ModuleName HyperV Invoke-TestVmSsh { 0 }
+        Mock -ModuleName HyperV Get-TestVmTarget { 'layerpeek@192.0.2.10' }
+        Mock -ModuleName HyperV Start-Sleep { }
+        Mock -ModuleName HyperV Out-Host { }
+        Mock -ModuleName HyperV ssh { $poll = $script:Polls.Dequeue(); $global:LASTEXITCODE = $poll.Code; $poll.Output }
+        $log = Join-Path $TestDrive 'command.log'
+        $code = & $script:HyperV { param($l) Invoke-TestVmCommand -Name 'vm' -User 'tester' -Arguments @('true') -StateDirectory $TestDrive -LogPath $l } $log
+        $code | Should -Be 4
+        Get-Content -LiteralPath $log | Should -Be @('line 1', 'line 2', 'last')
+        Should -Invoke -ModuleName HyperV ssh -Times 3 -Exactly
+        Should -Invoke -ModuleName HyperV Invoke-TestVmSsh -ParameterFilter { $CommandLine -like '*systemctl stop layerpeek-*' } -Times 1 -Exactly
+    }
 }

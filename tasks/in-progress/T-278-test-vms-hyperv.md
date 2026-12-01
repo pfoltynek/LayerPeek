@@ -53,3 +53,10 @@ ráno zkusit ve Windows 11 ve VM Incusu):
   a BSD, `user-data` (klíč, `sudo`, žádné heslo, balíček KVP), quoting pro ssh; na Linuxu i ve Windows prošly.
 - **Na skutečném Hyper-V zatím neběžel**; postup první zkoušky je v `docs/test-vms.md`. Licence: QEMU (`qemu-img`)
   GPL-2.0, jen nástroj na hostiteli; nic se nedistribuuje.
+
+První zkouška 2026-12-01 (Windows 11 Pro ve VM Incusu, M1 GNOME): VM vznikla, seed, adresa i SSH fungovaly a
+`provision.sh` běžel, ale při aktualizaci balíčku `systemd` spadlo spojení (`client_loop: send disconnect: Connection
+reset`) a s ním `create`. Oprava: `Invoke-TestVmCommand` spouští příkaz jako samostatnou jednotku (`systemd-run --unit
+… -p RemainAfterExit=yes`, výstup do logu ve VM jen pro roota) a krátkými spojeními každé 3 s čte nové řádky a stav
+jednotky; výpadek spojení až do 15 min nevadí. Ověřeno na Linuxu proti VM Incusu (ssh nahrazené `incus exec`, dva
+vynechané polly, příkaz uživatele `tester`, kód 7, zabití = 137, úklid jednotky a logu) a Pester testy (47, prošly).
