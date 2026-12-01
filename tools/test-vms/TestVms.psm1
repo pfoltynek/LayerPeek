@@ -123,17 +123,20 @@ function Get-TestVmStateDirectory {
 function New-TestVmSecretFile {
     <#
     .SYNOPSIS
-        Writes a new random secret (16 bytes, base64) into a file only the user can read and returns its path. An
-        existing file is kept (the VM keeps its password across a re-create). The secret is never returned or printed.
+        Writes a new random secret into a file only the user can read and returns its path. An existing file is kept
+        (the VM keeps its password across a re-create). The secret is never returned or printed. 20 lowercase letters
+        that sit on the same keys in the QWERTY, QWERTZ and AZERTY layouts (no a, m, q, w, y, z, no digits: the Czech
+        layout types letters on the digit row), about 86 bits: typed by hand into a VM window whose keyboard layout may
+        differ from the host's and which cannot show what was typed.
     #>
     param([Parameter(Mandatory)] [string] $Path)
     if (-not (Test-Path -LiteralPath $Path)) {
-        $bytes = [byte[]]::new(16)
-        [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+        $alphabet = 'bcdefghijklnoprstuvx'
+        $secret = -join (1..20 | ForEach-Object { $alphabet[[System.Security.Cryptography.RandomNumberGenerator]::GetInt32($alphabet.Length)] })
         $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
         try {
             if (-not $IsWindows) { [System.IO.File]::SetUnixFileMode($Path, [System.IO.UnixFileMode] 'UserRead, UserWrite') }
-            $text = [System.Text.Encoding]::ASCII.GetBytes([Convert]::ToBase64String($bytes) + "`n")
+            $text = [System.Text.Encoding]::ASCII.GetBytes($secret + "`n")
             $stream.Write($text, 0, $text.Length)
         }
         finally { $stream.Dispose() }

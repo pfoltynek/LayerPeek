@@ -117,7 +117,7 @@ Describe 'Secrets' {
         $path = Join-Path $TestDrive 'secret'
         New-TestVmSecretFile -Path $path | Should -Be $path
         $first = Get-Content -Raw -LiteralPath $path
-        $first.Trim().Length | Should -BeGreaterOrEqual 20
+        $first.Trim() | Should -MatchExactly '^[bcdefghijklnoprstuvx]{20}$'
         New-TestVmSecretFile -Path $path | Out-Null
         Get-Content -Raw -LiteralPath $path | Should -Be $first
         if (-not $IsWindows) { [System.IO.File]::GetUnixFileMode($path) | Should -Be ([System.IO.UnixFileMode] 'UserRead, UserWrite') }
