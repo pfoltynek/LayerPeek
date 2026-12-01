@@ -241,6 +241,14 @@ Describe 'Shell quoting (ssh command lines)' {
     }
 }
 
+Describe 'Free space' {
+    It 'reports too little free space for a VM, with what to do' {
+        Get-TestVmFreeSpaceProblem -FreeBytes (40GB) -Where 'on the drive of C:\state' | Should -BeNullOrEmpty
+        $problem = Get-TestVmFreeSpaceProblem -FreeBytes (12.5GB) -RequiredGiB 38 -Where 'on the drive of C:\state' -Hint 'or move it'
+        $problem | Should -Be 'Only 12.5 GiB free on the drive of C:\state; a VM needs about 38 GiB (delete VMs that are not needed: test-vms.ps1 delete; or move it).'
+    }
+}
+
 Describe 'Incus provider with a stand-in incus' {
     BeforeAll {
         $script:IncusLog = Join-Path $TestDrive 'incus.log'
@@ -250,13 +258,25 @@ Describe 'Incus provider with a stand-in incus' {
 Add-Content -LiteralPath '$($script:IncusLog)' -Value `$line
 if (`$line -like '* id -u *') { '1002' }
 if (`$line -like '* id -g *') { '1003' }
+if (`$line -eq 'profile device get default root pool') { 'pool1' }
+if (`$line -eq 'storage info pool1 --bytes') { 'info:'; '  space used: "' + `$env:FAKE_INCUS_USED + '"'; '  total space: "' + (100GB) + '"' }
 exit 0
 "@
         $env:LAYERPEEK_INCUS = $fake
         $script:Incus = Import-TestVmProvider -Name Incus
     }
-    AfterAll { Remove-Item Env:LAYERPEEK_INCUS -ErrorAction SilentlyContinue }
-    BeforeEach { Remove-Item -LiteralPath $script:IncusLog -ErrorAction SilentlyContinue }
+    AfterAll { Remove-Item Env:LAYERPEEK_INCUS, Env:FAKE_INCUS_USED -ErrorAction SilentlyContinue }
+    BeforeEach { Remove-Item -LiteralPath $script:IncusLog -ErrorAction SilentlyContinue; $env:FAKE_INCUS_USED = [string] (10GB) }
+
+    It 'creates no VM when the storage pool has less than 30 GiB free, and check reports it' {
+        $env:FAKE_INCUS_USED = [string] (80GB)
+        $cell = Get-TestVmCell -Matrix $script:Matrix -Row M1 -Desktop gnome
+        Mock -ModuleName Incus Write-TestVmStep { }
+        { Invoke-TestVmProviderFunction -Provider $script:Incus -Function New-TestVmInstance -Parameters @{ Name = $cell.Name; Cell = $cell } } |
+            Should -Throw 'Only 20 GiB free in the Incus storage pool pool1; a VM needs about 30 GiB*'
+        @(Get-Content -LiteralPath $script:IncusLog) -like 'init *' | Should -BeNullOrEmpty
+        @(Invoke-TestVmProviderFunction -Provider $script:Incus -Function Test-TestVmProviderPrerequisites) -match 'Only 20 GiB free' | Should -Not -BeNullOrEmpty
+    }
 
     It 'runs commands of the test user in their own systemd unit with the ids from the VM' {
         Invoke-TestVmProviderFunction -Provider $script:Incus -Function Invoke-TestVmCommand -Parameters @{
@@ -296,13 +316,6 @@ Describe 'Hyper-V provider (parts without Hyper-V)' {
         @{ name = 'x.img'; text = "SHA256 (x.img) = $('e' * 64)"; expected = 'E' * 64 }
     ) {
         & $script:HyperV { param($t, $n) Get-TestVmChecksum -Text $t -FileName $n } $text $name | Should -Be $expected
-    }
-
-    It 'reports too little free space for a VM, with what to do' {
-        & $script:HyperV { Get-TestVmFreeSpaceProblem -FreeBytes (40GB) -RequiredGiB 30 -Path 'C:\state' } | Should -BeNullOrEmpty
-        $problem = & $script:HyperV { Get-TestVmFreeSpaceProblem -FreeBytes (12.5GB) -RequiredGiB 38 -Path 'C:\state' }
-        $problem | Should -Match 'Only 12\.5 GiB free on the drive of C:\\state; a VM needs about 38 GiB'
-        $problem | Should -Match 'test-vms\.ps1 delete'
     }
 
     It 'measures the free space of the drive of a folder that does not exist yet' {

@@ -17,7 +17,7 @@
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot '..' 'TestVms.psm1') -Scope Local -Function Invoke-TestVmNative, Write-TestVmStep, ConvertTo-TestVmShellArgument, Get-TestVmStateRoot, New-TestVmSecretFile
+Import-Module (Join-Path $PSScriptRoot '..' 'TestVms.psm1') -Scope Local -Function Invoke-TestVmNative, Write-TestVmStep, ConvertTo-TestVmShellArgument, Get-TestVmStateRoot, New-TestVmSecretFile, Get-TestVmFreeSpaceProblem
 
 $script:AdminUser = 'layerpeek'
 $script:Switch = if ($env:LAYERPEEK_HYPERV_SWITCH) { $env:LAYERPEEK_HYPERV_SWITCH } else { 'Default Switch' }
@@ -32,18 +32,8 @@ function Get-QemuImg {
     $null
 }
 
-# A provisioned VM after build and tests takes 15-20 GB of its dynamic VHDX, the checkpoint 'provisioned' grows with later
-# changes; a download and its conversion need the image twice (T-278 trial 2026-12-01: a full disk of the host cut the VM
-# off in the middle of provision.sh and create only failed after 15 minutes without SSH).
-$script:VmSpaceGiB = 30
+# A download and its conversion need the image twice on top of the VM (Get-TestVmFreeSpaceProblem).
 $script:ImageSpaceGiB = 8
-
-function Get-TestVmFreeSpaceProblem {
-    <# .SYNOPSIS A message when the drive with the state folder has less than -RequiredGiB free, else $null. #>
-    param([Parameter(Mandatory)] [int64] $FreeBytes, [Parameter(Mandatory)] [int] $RequiredGiB, [Parameter(Mandatory)] [string] $Path)
-    if ($FreeBytes -ge [int64] $RequiredGiB * 1GB) { return $null }
-    "Only $([Math]::Round($FreeBytes / 1GB, 1)) GiB free on the drive of $Path; a VM needs about $RequiredGiB GiB (delete VMs that are not needed: test-vms.ps1 delete, or move the state with LAYERPEEK_TEST_VMS_STATE)."
-}
 
 function Get-TestVmFreeBytes {
     param([Parameter(Mandatory)] [string] $Path)
@@ -69,7 +59,7 @@ function Test-TestVmProviderPrerequisites {
         $problems.Add('qemu-img is missing: install QEMU for Windows (https://qemu.weilnetz.de/w64/, or "winget install SoftwareFreedomConservancy.QEMU") or set LAYERPEEK_QEMU_IMG.')
     }
     $root = Get-TestVmStateRoot
-    $space = Get-TestVmFreeSpaceProblem -FreeBytes (Get-TestVmFreeBytes -Path $root) -RequiredGiB $script:VmSpaceGiB -Path $root
+    $space = Get-TestVmFreeSpaceProblem -FreeBytes (Get-TestVmFreeBytes -Path $root) -Where "on the drive of $root" -Hint 'or move the state with LAYERPEEK_TEST_VMS_STATE'
     if ($space) { $problems.Add($space) }
     foreach ($tool in 'ssh', 'scp', 'ssh-keygen') {
         if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
@@ -209,8 +199,8 @@ function New-TestVmInstance {
     }
     Remove-Item -LiteralPath (Join-Path $StateDirectory 'known_hosts') -Force -ErrorAction SilentlyContinue
     $cached = Join-Path (Get-TestVmStateRoot) 'images' "$([System.IO.Path]::GetFileName(([uri] $image.url).AbsolutePath)).vhdx"
-    $required = $script:VmSpaceGiB + $(if (Test-Path -LiteralPath $cached) { 0 } else { $script:ImageSpaceGiB })
-    $space = Get-TestVmFreeSpaceProblem -FreeBytes (Get-TestVmFreeBytes -Path $StateDirectory) -RequiredGiB $required -Path $StateDirectory
+    $required = 30 + $(if (Test-Path -LiteralPath $cached) { 0 } else { $script:ImageSpaceGiB })
+    $space = Get-TestVmFreeSpaceProblem -FreeBytes (Get-TestVmFreeBytes -Path $StateDirectory) -RequiredGiB $required -Where "on the drive of $StateDirectory" -Hint 'or move the state with LAYERPEEK_TEST_VMS_STATE'
     if ($space) { throw $space }
     $source = Get-TestVmCloudImage -Image $image
     $disk = Join-Path $StateDirectory "$Name.vhdx"
@@ -504,4 +494,4 @@ Export-ModuleMember -Function Test-TestVmProviderPrerequisites, Get-TestVmInstan
     Start-TestVmInstance, Stop-TestVmInstance, Wait-TestVmReady, Invoke-TestVmCommand, Copy-TestVmFile,
     Receive-TestVmFile, Checkpoint-TestVmInstance, Restore-TestVmInstance, Show-TestVmConsole, Remove-TestVmInstance,
     Get-TestVmChecksum, New-TestVmCloudInitData, ConvertTo-TestVmCommandLine, Get-TestVmKvpPackage,
-    Get-TestVmUnitStartCommand, Get-TestVmUnitPollCommand, ConvertFrom-TestVmUnitPoll, Get-TestVmFreeSpaceProblem
+    Get-TestVmUnitStartCommand, Get-TestVmUnitPollCommand, ConvertFrom-TestVmUnitPoll

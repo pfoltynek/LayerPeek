@@ -193,6 +193,18 @@ function Get-TestVmSdkVersion {
     (Get-Content -Raw -LiteralPath $GlobalJson | ConvertFrom-Json).sdk.version
 }
 
+function Get-TestVmFreeSpaceProblem {
+    <#
+    .SYNOPSIS
+        A message when -FreeBytes is less than -RequiredGiB, else $null; used by the providers in check and create. A
+        provisioned VM after build and tests takes 15-20 GB and its snapshot grows with later changes, hence 30 GiB (T-278
+        trial 2026-12-01: a full host disk cut the VM off in the middle of provision.sh, create failed only after 15 min).
+    #>
+    param([Parameter(Mandatory)] [int64] $FreeBytes, [Parameter(Mandatory)] [string] $Where, [int] $RequiredGiB = 30, [string] $Hint)
+    if ($FreeBytes -ge [int64] $RequiredGiB * 1GB) { return $null }
+    "Only $([Math]::Round($FreeBytes / 1GB, 1)) GiB free $Where; a VM needs about $RequiredGiB GiB (delete VMs that are not needed: test-vms.ps1 delete$(if ($Hint) { "; $Hint" }))."
+}
+
 function Write-TestVmStep {
     param([Parameter(Mandatory)] [string] $Text)
     Write-Host "[test-vms $(Get-Date -Format HH:mm:ss)] $Text"
@@ -440,4 +452,4 @@ Export-ModuleMember -Function Get-TestVmMatrix, Get-TestVmName, Get-TestVmCell, 
     Get-TestVmStateDirectory, New-TestVmSecretFile, Get-TestVmDefaultProvider, Import-TestVmProvider,
     Invoke-TestVmProviderFunction, Get-TestVmSdkVersion, New-TestVm, Switch-TestVmSession, New-TestVmBundle,
     Get-TestVmCurrentRef, Invoke-TestVmBuild, Invoke-TestVmVerify, Copy-TestVmAppImage, Get-TestVmList,
-    ConvertTo-TestVmShellArgument, Invoke-TestVmNative, Write-TestVmStep, Restart-TestVm
+    ConvertTo-TestVmShellArgument, Invoke-TestVmNative, Write-TestVmStep, Restart-TestVm, Get-TestVmFreeSpaceProblem
