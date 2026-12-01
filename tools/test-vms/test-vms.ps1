@@ -76,20 +76,17 @@ $cell = Get-TestVmCell -Matrix $matrix -Row $Row -Desktop $Desktop -Session $Ses
 $state = Get-TestVmStateDirectory -Name $cell.Name
 $exists = { [bool] (Invoke-TestVmProviderFunction -Provider $module -Function Get-TestVmInstanceState -Parameters @{ Name = $cell.Name }) }
 if ($Command -ne 'create' -and -not (& $exists)) { throw "$($cell.Name) does not exist: test-vms.ps1 create -Row $Row -Desktop $Desktop" }
+if ($Command -in 'session', 'build', 'verify', 'copy-appimage') {
+    # These run commands in the VM: start it first (a stopped VM is the normal state between runs).
+    Invoke-TestVmProviderFunction -Provider $module -Function Start-TestVmInstance -Parameters @{ Name = $cell.Name; StateDirectory = $state }
+    Invoke-TestVmProviderFunction -Provider $module -Function Wait-TestVmReady -Parameters @{ Name = $cell.Name; StateDirectory = $state }
+}
 
 switch ($Command) {
     'create' { Assert-Ready; New-TestVm -Provider $module -Cell $cell -WithChrome:$WithChrome }
     'session' { Switch-TestVmSession -Provider $module -Cell $cell }
-    'build' {
-        Invoke-TestVmProviderFunction -Provider $module -Function Start-TestVmInstance -Parameters @{ Name = $cell.Name; StateDirectory = $state }
-        Invoke-TestVmProviderFunction -Provider $module -Function Wait-TestVmReady -Parameters @{ Name = $cell.Name; StateDirectory = $state }
-        exit (Invoke-TestVmBuild -Provider $module -Cell $cell -Ref $Ref)
-    }
-    'verify' {
-        Invoke-TestVmProviderFunction -Provider $module -Function Start-TestVmInstance -Parameters @{ Name = $cell.Name; StateDirectory = $state }
-        Invoke-TestVmProviderFunction -Provider $module -Function Wait-TestVmReady -Parameters @{ Name = $cell.Name; StateDirectory = $state }
-        exit (Invoke-TestVmVerify -Provider $module -Cell $cell -Only $Only)
-    }
+    'build' { exit (Invoke-TestVmBuild -Provider $module -Cell $cell -Ref $Ref) }
+    'verify' { exit (Invoke-TestVmVerify -Provider $module -Cell $cell -Only $Only) }
     'copy-appimage' { Copy-TestVmAppImage -Provider $module -Cell $cell -Path $Path }
     'console' { Invoke-TestVmProviderFunction -Provider $module -Function Show-TestVmConsole -Parameters @{ Name = $cell.Name; StateDirectory = $state } }
     'snapshot' { Invoke-TestVmProviderFunction -Provider $module -Function Checkpoint-TestVmInstance -Parameters @{ Name = $cell.Name; Snapshot = $Snapshot; StateDirectory = $state } }

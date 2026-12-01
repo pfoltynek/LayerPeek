@@ -1,7 +1,7 @@
 ---
 id: T-277
 title: Testovací VM – poskytovatel Incus (hostitel Linux) a stroje pro celou matici T-270
-status: in-progress
+status: done
 owner: qa-reviewer
 priority: P3
 platform: linux
@@ -28,17 +28,17 @@ s GNOME i s KDE, build a testy uvnitř a běh `tools/linux-verify.ps1` v grafick
 
 ## Akceptační kritéria
 - [x] Poskytovatel Incus podle rozhraní; Pester testy
-- [ ] Stroje M1–M5 × GNOME/KDE se vytvoří jedním příkazem `test-vms.ps1 create` a přihlásí se do grafického sezení
-- [ ] `test-vms.ps1 build` projde (build bez varování, testy bez selhání) na každém stroji; odchylky zapsané
-- [ ] `test-vms.ps1 verify` vytvoří zprávu s řádkem matice stroje (GNOME i KDE)
-- [ ] Doba přípravy, velikost a verze prostředí zapsané v `docs/test-vms.md` a T-270
-- [ ] `dotnet build` a `dotnet test` bez chyb a varování
+- [x] Stroje M1–M5 × GNOME/KDE se vytvoří jedním příkazem `test-vms.ps1 create` a přihlásí se do grafického sezení
+- [x] `test-vms.ps1 build` projde (build bez varování, testy bez selhání) na každém stroji; odchylky zapsané
+- [x] `test-vms.ps1 verify` vytvoří zprávu s řádkem matice stroje (GNOME i KDE)
+- [x] Doba přípravy, velikost a verze prostředí zapsané v `docs/test-vms.md` a T-270
+- [x] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
 - (žádné)
 
 ## Poznámky k implementaci
-Průběžný stav 2026-11-30 (večer; na přání uživatele mergnuté do `feature/linux-support` před dokončením):
+Dokončeno 2026-12-01 (průběžný stav mergnutý už 2026-11-30 večer na přání uživatele):
 - `tools/test-vms/providers/Incus.psm1` podle rozhraní z `docs/test-vms.md` (13 funkcí včetně
   `Test-TestVmProviderPrerequisites`, `Get-TestVmInstanceState`, `Receive-TestVmFile`); poučení z T-272 v kódu:
   `systemd-run --wait --pipe --collect` s `--uid`/`--gid` z `id` v hostu, `incus file push --mode --uid --gid`,
@@ -58,3 +58,12 @@ Průběžný stav 2026-11-30 (večer; na přání uživatele mergnuté do `featu
     --solution` bez `global.json` v pracovní složce, tedy v režimu VSTest (MSB1001); kontroly teď běží v kořeni
     repozitáře (chyba skriptu z T-271, oprava jen přidává `Push-Location`).
   `linux.container` ve stroji selže (Podman ani Docker tam nejsou; kontejner patří hostiteli a CI).
+- Celá matice přes `test-vms.ps1` (tabulka v `docs/test-vms.md`, „Celá matice přes test-vms.ps1“): všech 10 strojů
+  znovu vytvořených příkazem `create` bez zásahu (3–16,5 min, Ubuntu s `-WithChrome`), `build` na každém: 0 varování,
+  11 850 testů bez selhání, alokační testy zvlášť 58 bez selhání. `verify` na M5 GNOME a M4 KDE: zpráva s řádkem
+  matice, všechny automatické kontroly kromě `linux.container` prošly. `session -Session x11` na M1 KDE: přihlášení do
+  X11 s hostitelem SNI (poslední otevřený bod X11 z T-272). Zjištění pro T-270 (M4 KDE bez notifikačního serveru,
+  Secret Service z gnome-keyring) zapsané tam.
+- `session`, `build`, `verify` a `copy-appimage` vypnutý stroj nejdřív spustí (vypnutý je běžný stav mezi běhy).
+- Velikost: svazky Incusu 6–10 GiB nad snímkem `provisioned`; verze prostředí v T-270 (z T-272).
+- Nové závislosti žádné.

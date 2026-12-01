@@ -51,6 +51,15 @@ znamená volbu aplikace (`--x11`, XWayland) ve Waylandu. Verze prostředí ze st
 51.0 / KWin 6.7.5, M4 GNOME 48.7 / KWin 6.3.6, M5 GNOME 51.1 / Plasma 6.8.3. Virtuální stroje pro všechny řádky matice:
 [docs/test-vms.md](../../docs/test-vms.md) (T-276 až T-280).
 
+**Zjištění T-277 (2026-12-01, `test-vms.ps1`):** na všech deseti strojích (M1–M5 × GNOME/KDE, vytvořených bez zásahu)
+`dotnet build` bez varování a `dotnet test` bez selhání (11 850 testů + 58 alokačních zvlášť; na Ubuntu s Google Chrome,
+na Debianu a Archu s Chromiem běží i E2E testy prohlížeče). `linux-verify.ps1 -Unattended` na M5 GNOME a M4 KDE: všechny
+automatické kontroly kromě `linux.container` (ve VM není Podman ani Docker) prošly. M1 KDE se přihlásí i do X11
+(hostitel SNI běží). **K ověření ručně:** na M4 KDE (Debian 13, Plasma 6.3.6) hlásila kontrola prostředí „no
+notification server“ (`org.freedesktop.Notifications` bez vlastníka) a Secret Service tam drží `gnome-keyring-daemon`,
+ne KWallet; zkontrolovat v bodech oznámení a klíčenky. Pozor: zamčená obrazovka GNOME vypíná rozšíření, takže hostitel
+trayi (AppIndicator) při zámku zmizí; testovací stroje mají zámek vypnutý.
+
 **Poznámka architekta 2026-11-28:** Kubuntu 24.04 (M1) má KDE Plasma 5.27, ne Plasma 6; KWin 6.7 s
 `xdg-toplevel-tag-v1` (T-260) je jen na novějších Kubuntu, M4 a M5 (verzi KWin na M2–M4 ověřit). Na Plasma 5 funguje
 „vždy navrchu“ malého náhledu jen přes ručně vytvořené pravidlo okna KWin (přijaté omezení). Secret Service přes KWallet

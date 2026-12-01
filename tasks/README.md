@@ -405,5 +405,5 @@ ruční ověření T-270 a skript T-271.
 | T-270 | Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání) | linux | qa-reviewer | P2 | T-253 |
 | T-271 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) (hotovo) | linux | qa-reviewer | P2 | T-270, T-265, T-266 |
 | T-275 | Linux – nahlásit upstream chyby StatusNotifierItem v Avalonii 12.1.6 (proměnlivé Id, premultiplikovaná ikona) | linux | ui-dev | P3 | T-256 |
-| T-277 | Testovací VM – poskytovatel Incus (hostitel Linux) a stroje pro celou matici T-270 | linux | qa-reviewer | P3 | T-276, T-271 |
+| T-277 | Testovací VM – poskytovatel Incus (hostitel Linux) a stroje pro celou matici T-270 (hotovo) | linux | qa-reviewer | P3 | T-276, T-271 |
 | T-280 | Testovací VM – host Windows 11 Pro v Incusu na Linuxu, bezobslužná instalace, build a testy | linux | qa-reviewer | P3 | T-276 |
