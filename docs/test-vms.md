@@ -442,7 +442,7 @@ Desktop v Limě se zobrazí přes `video.display: "vz"` nebo `"cocoa"` (okno na 
 |---|---|---|
 | [T-276](../tasks/done/T-276-test-vms-shared-layer.md) | all | společná vrstva: `matrix.json`, `guest/provision.sh` a `guest/build-and-test.sh` (z prototypu T-272), `TestVms.psm1`, `test-vms.ps1`, Pester s falešným poskytovatelem |
 | [T-277](../tasks/done/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
-| [T-278](../tasks/in-progress/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
+| [T-278](../tasks/done/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
 | [T-279](../tasks/todo/T-279-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |
 | [T-280](../tasks/todo/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
 
