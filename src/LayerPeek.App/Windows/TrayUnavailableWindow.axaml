@@ -11,7 +11,7 @@
         CanMaximize="False"
         WindowStartupLocation="CenterScreen">
   <!--
-    T-256 (Linux, user decision 2026-11-28): the desktop shows no tray icons (no StatusNotifierItem host), so the app cannot
+    T-260 (Linux, user decision 2026-11-28): the desktop shows no tray icons (no StatusNotifierItem host), so the app cannot
     be used. The reason and the way out (GNOME: the AppIndicator extension), the manual, and Quit; closing quits too. A fixed
     width like the About window, so a long translation wraps instead of widening the window.
   -->

@@ -12,7 +12,7 @@ using LayerPeek.Core.Settings;
 namespace LayerPeek.App.UiTests.Settings;
 
 /// <summary>
-/// T-265 (Linux AppImage): the application menu section of the Startup and updates tab: its state, the button that adds or
+/// T-264 (Linux AppImage): the application menu section of the Startup and updates tab: its state, the button that adds or
 /// removes the entry at once, "Uninstall…" and the hint to move an AppImage that cannot update itself; in every language
 /// nothing is cut. Elsewhere (no AppImage) the section is not there.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed class SettingsAppMenuUiTests(HeadlessSession session)
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         });
 
-    /// <summary>T-266: the Linux texts of the autostart option, available (AppImage) and disabled with the reason, fit.</summary>
+    /// <summary>T-259: the Linux texts of the autostart option, available (AppImage) and disabled with the reason, fit.</summary>
     [Theory]
     [MemberData(nameof(Languages))]
     public Task TheLinuxAutostartTextsFitInEveryLanguage(string language) =>

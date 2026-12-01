@@ -36,7 +36,7 @@ internal readonly record struct UnixEntry(UnixEntryKind Kind, UnixFileMode Mode,
     }
 }
 
-/// <summary>The real credentials of the current OS (T-053 macOS, T-257 Linux); <see langword="null"/> on Windows.</summary>
+/// <summary>The real credentials of the current OS (T-053 macOS, T-261 Linux); <see langword="null"/> on Windows.</summary>
 internal static class UnixCredentials
 {
     public static IUnixCredentials? ForCurrentPlatform() =>
@@ -106,7 +106,7 @@ internal sealed class MacUnixCredentials : IUnixCredentials
 }
 
 /// <summary>
-/// The real credentials on Linux (T-257): <c>geteuid</c> and <c>statx</c> from glibc (<see cref="LinuxUnixNative"/>) and the
+/// The real credentials on Linux (T-261): <c>geteuid</c> and <c>statx</c> from glibc (<see cref="LinuxUnixNative"/>) and the
 /// peer of a Unix domain socket from <c>SO_PEERCRED</c>, read with <see cref="Socket.GetRawSocketOption"/>: its
 /// <c>struct ucred</c> (<c>pid_t pid; uid_t uid; gid_t gid</c>, three 32-bit values) has the same layout on every Linux
 /// architecture, so no native call is needed for it.

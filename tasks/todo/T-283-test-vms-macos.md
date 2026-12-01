@@ -1,11 +1,11 @@
 ---
-id: T-279
+id: T-283
 title: Testovací VM – poskytovatel pro macOS (Apple Silicon; UTM nebo Lima, x64 nebo arm64)
 status: todo
 owner: qa-reviewer
 priority: P3
 platform: macos
-depends_on: [T-276]
+depends_on: [T-280]
 ---
 
 > **Nelze začít před rozhodnutím otázky 1** (x64 na Apple Silicon, podklady v [docs/test-vms.md](../../docs/test-vms.md),
@@ -13,7 +13,7 @@ depends_on: [T-276]
 
 ## Cíl
 Poskytovatel `tools/test-vms/providers/<nástroj>.psm1` podle rozhraní v `docs/test-vms.md`, aby šly stroje matice T-270
-vytvořit a používat i z Macu se společnou vrstvou T-276.
+vytvořit a používat i z Macu se společnou vrstvou T-280.
 
 ## Rozsah
 - Podle rozhodnutí otázky 1: Lima (Apache-2.0; ovladač `vz` s Rosettou, nebo `qemu` s emulací x64; cloud-init a SSH má
@@ -32,8 +32,8 @@ vytvořit a používat i z Macu se společnou vrstvou T-276.
 ## Otevřené otázky
 1. x64 na Apple Silicon: (a) emulace celého x64 stroje v QEMU (pomalé, ale stejné binárky jako vydání), (b) arm64
    host s Rosettou pro Linux (rychlé, ale x64 knihovny desktopu a Mesa v arm64 hostu přes multiarch; Rosetta pro
-   Linux VM zůstane i po macOS 27), (c) arm64 host a `linux-arm64` build (dnes nepodporovaný, T-253 otázka 3). Předloženo
-   uživateli v T-272.
+   Linux VM zůstane i po macOS 27), (c) arm64 host a `linux-arm64` build (dnes nepodporovaný, T-255 otázka 3). Předloženo
+   uživateli v T-276.
 
 ## Poznámky k implementaci
 (vyplní agent po dokončení)

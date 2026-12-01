@@ -31,7 +31,7 @@ internal interface ISecretService : IDisposable
 }
 
 /// <summary>
-/// The Secret Service API over the D-Bus session bus (T-258, https://specifications.freedesktop.org/secret-service-spec/latest/):
+/// The Secret Service API over the D-Bus session bus (T-257, https://specifications.freedesktop.org/secret-service-spec/latest/):
 /// GNOME Keyring, KWallet (ksecretd, KDE Frameworks 5.97+ / 6) or KeePassXC. One connection and one session for the life
 /// of the store; the session uses <see cref="SecretServiceCrypto"/> and falls back to <c>plain</c> only when the service
 /// does not support it (logged, never the secret). Items live in the collection of the alias given (<c>default</c>: the

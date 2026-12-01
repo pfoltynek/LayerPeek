@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// T-265: the application menu entry of the AppImage (written into a stand-in XDG data home, never the user's): the two
+/// T-264: the application menu entry of the AppImage (written into a stand-in XDG data home, never the user's): the two
 /// .desktop files of the AppImage with Exec / TryExec at the .AppImage and the marker, the icons, removal of only the app's
 /// own entries, following a moved AppImage and the offer marker; the quoting of Exec; the installation check of Velopack's
 /// Linux locator.

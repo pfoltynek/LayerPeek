@@ -4,7 +4,7 @@ using Avalonia.Interactivity;
 namespace LayerPeek.App.Windows;
 
 /// <summary>
-/// Linux (T-265): "Uninstall…" of the settings. Shows the <c>.AppImage</c> to delete; "Uninstall and quit" calls
+/// Linux (T-264): "Uninstall…" of the settings. Shows the <c>.AppImage</c> to delete; "Uninstall and quit" calls
 /// <see cref="Uninstall"/> (removes the menu entry and quits the app); "Open folder" shows the file in the file manager;
 /// Cancel (the default, nothing is removed by Enter) closes.
 /// </summary>

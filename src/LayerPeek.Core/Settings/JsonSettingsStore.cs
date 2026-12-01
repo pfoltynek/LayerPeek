@@ -48,7 +48,7 @@ public sealed class JsonSettingsStore : ISettingsStore, IDisposable
     public static JsonSettingsStore CreateDefault() => new(AppDataPaths.GetDefaultSettingsDirectory());
 
     /// <summary>
-    /// <see cref="AppSettings.UseX11"/> of the file, read synchronously and on its own (T-256): the windowing backend of
+    /// <see cref="AppSettings.UseX11"/> of the file, read synchronously and on its own (T-260): the windowing backend of
     /// Linux is chosen before the UI starts, long before the settings are loaded. <see langword="false"/> (Wayland, the
     /// default) when there is no file, it cannot be read, is too large or is not valid JSON, or the value is not
     /// <see langword="true"/>; never throws for a bad file.

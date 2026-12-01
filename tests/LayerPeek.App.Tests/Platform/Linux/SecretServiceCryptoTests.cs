@@ -7,7 +7,7 @@ using LayerPeek.App.Platform.Linux;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// The transfer encryption of the Secret Service (T-258): the key matches an independent implementation of the steps of
+/// The transfer encryption of the Secret Service (T-257): the key matches an independent implementation of the steps of
 /// libsecret (a Python reference with the RFC 2409 group, the shared secret padded to 128 bytes, HKDF-SHA256 without salt
 /// and info), both sides derive the same key, and a secret encrypted by one is read by the other.
 /// </summary>

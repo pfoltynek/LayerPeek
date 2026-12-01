@@ -14,7 +14,7 @@ namespace LayerPeek.App.Installer;
 /// (T-043), without UI and also while the app runs (verified in T-056). Outside an installation Velopack is not created at
 /// all: its locator would write a log into <c>%LOCALAPPDATA%\velopack</c> (macOS: <c>~/Library/Logs</c>) on every development,
 /// test and <c>.zip</c> start. Windows since T-017; macOS since T-058 (the <c>.app</c> of <c>vpk</c>, without installer hooks:
-/// a macOS installation is a bundle copied by the user, Velopack has nothing to install or uninstall there); Linux since T-265
+/// a macOS installation is a bundle copied by the user, Velopack has nothing to install or uninstall there); Linux since T-264
 /// (the AppImage, also without hooks: the user saves the file, the menu entry is the app's own integration).
 /// </summary>
 internal static class VelopackStartup
@@ -123,7 +123,7 @@ internal static class VelopackStartup
             .Run();
 
     /// <summary>
-    /// Linux (T-265): as macOS, no hooks; updates are applied only by the primary instance (<see cref="AppUpdates"/>).
+    /// Linux (T-264): as macOS, no hooks; updates are applied only by the primary instance (<see cref="AppUpdates"/>).
     /// </summary>
     [SupportedOSPlatform("linux")]
     private static void RunVelopackLinux(string[] args) =>

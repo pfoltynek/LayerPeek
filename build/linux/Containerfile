@@ -1,7 +1,7 @@
-# Shared Linux build container (T-253): Ubuntu 24.04, the oldest supported Linux (glibc 2.39, user decision 2026-11-28),
+# Shared Linux build container (T-255): Ubuntu 24.04, the oldest supported Linux (glibc 2.39, user decision 2026-11-28),
 # so that binaries built in it run on every supported distribution (glibc is only forward compatible).
-# Used for `dotnet build` / `dotnet test` (T-253), the Linux UI reference snapshots (T-255), the FFmpeg build (T-262),
-# the Native AOT publish (T-264) and CI (T-267). Build and run it with build/linux/container.sh (Podman or Docker).
+# Used for `dotnet build` / `dotnet test` (T-255), the Linux UI reference snapshots (T-260), the FFmpeg build (T-256),
+# the Native AOT publish (T-255) and CI (T-265). Build and run it with build/linux/container.sh (Podman or Docker).
 # Nothing of this image ships with the app: its Ubuntu packages are build tools only.
 FROM docker.io/library/ubuntu:24.04
 
@@ -9,12 +9,12 @@ ARG DOTNET_SDK_VERSION
 
 # - ca-certificates, curl: dotnet-install.sh and NuGet restore
 # - git, rsync: the build reads the working copy (copied in by container.sh)
-# - libicu74, zlib1g: .NET runtime; clang, lld, zlib1g-dev: Native AOT (T-264)
+# - libicu74, zlib1g: .NET runtime; clang, lld, zlib1g-dev: Native AOT (T-255)
 # - libfontconfig1: SkiaSharp of the UI tests (the tests draw with the bundled Inter font)
-# - make, nasm, pkg-config, diffutils, xz-utils: the FFmpeg build from source (T-262)
+# - make, nasm, pkg-config, diffutils, xz-utils: the FFmpeg build from source (T-256)
 # - tzdata: time zone tests (the IANA database is not in the base image)
-# - dbus-daemon: a private bus for the D-Bus tests (T-261: a fake systemd-logind); never the system's bus
-# - squashfs-tools: mksquashfs, which vpk pack needs for the AppImage (T-265)
+# - dbus-daemon: a private bus for the D-Bus tests (T-262: a fake systemd-logind); never the system's bus
+# - squashfs-tools: mksquashfs, which vpk pack needs for the AppImage (T-266)
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates curl git rsync \

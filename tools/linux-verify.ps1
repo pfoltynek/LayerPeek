@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    User-run verification of the open Linux acceptance criteria (T-271, the items of T-270): environment and matrix row,
+    User-run verification of the open Linux acceptance criteria (T-275, the items of T-270): environment and matrix row,
     build and tests on the host and in the build container, AOT smoke and glibc, the keyring, the AppImage update, a real
     AppImage with the application menu, notifications, the KWin window rule, autostart after a real login and the
     uninstall, with a report and evidence under artifacts/verify/<timestamp>/.
@@ -95,7 +95,7 @@ function Get-LinuxInstallPaths {
         Applications   = Join-Path $data 'applications'
         Icons          = Join-Path $data 'icons' 'hicolor'
         Autostart      = Join-Path $config 'autostart' 'LayerPeek.desktop'
-        # The folders of the app (AppDataPaths, T-254): data, state (logs), settings and cache.
+        # The folders of the app (AppDataPaths, T-255): data, state (logs), settings and cache.
         Folders        = @(
             (Join-Path $data 'LayerPeek'),
             (Join-Path (Get-XdgBase 'XDG_STATE_HOME' '.local', 'state') 'LayerPeek'),
@@ -160,7 +160,7 @@ function Remove-LinuxSecretItem([string] $Path) {
 }
 
 function Get-LinuxEnvironment {
-    <# .SYNOPSIS What the report says about this Linux session (T-270 matrix, T-256, T-258, T-259, T-265); only reads. #>
+    <# .SYNOPSIS What the report says about this Linux session (T-270 matrix, T-260, T-257, T-258, T-266); only reads. #>
     $osRelease = ConvertFrom-VerifyOsRelease @(if (Test-Path -LiteralPath '/etc/os-release') { Get-Content -LiteralPath '/etc/os-release' })
     $versionOf = {
         param([string] $Command, [string[]] $Arguments)
@@ -355,7 +355,7 @@ function Compare-ProfileSnapshot([string] $Path) {
 
 $checks = @(
     New-VerifyCheck -Id 'linux.environment' -Kind Auto -Title 'environment of this session and its row of the T-270 matrix (distribution, desktop, session, tray host, keyring, notifications)' `
-        -Closes 'T-270 (řádek matice M1–M5 × GNOME/KDE × Wayland/X11 a verze prostředí do zprávy)', 'T-258 (krit. „Výsledek na každé distribuci a prostředí matice“: která služba Secret Service běží)', 'T-256 (hostitel StatusNotifierItem v této relaci)' -Action {
+        -Closes 'T-270 (řádek matice M1–M5 × GNOME/KDE × Wayland/X11 a verze prostředí do zprávy)', 'T-257 (krit. „Výsledek na každé distribuci a prostředí matice“: která služba Secret Service běží)', 'T-260 (hostitel StatusNotifierItem v této relaci)' -Action {
         param($c)
         $found = Get-LinuxEnvironment
         $null = Save-VerifyEvidence -Context $c -Name 'environment.txt' -Content (@("Matrix row: $($found.Matrix.Text)") + @($found.Environment.Keys | ForEach-Object { "${_}: $($found.Environment[$_])" }))
@@ -368,7 +368,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.fuse' -Kind Auto -Title 'FUSE for the AppImage (fusermount3 or fusermount and /dev/fuse)' `
-        -Closes 'T-265 (krit. „AppImage se spustí na všech distribucích matice; požadavek FUSE zjištěný pro každou“)' -Action {
+        -Closes 'T-266 (krit. „AppImage se spustí na všech distribucích matice; požadavek FUSE zjištěný pro každou“)' -Action {
         param($c)
         $tools = @('fusermount3', 'fusermount' | ForEach-Object { (Get-Command $_ -ErrorAction SilentlyContinue).Source } | Where-Object { $_ })
         $device = Test-Path -LiteralPath '/dev/fuse'
@@ -379,7 +379,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.build' -Kind Auto -Title 'dotnet build Debug and Release on this host without warnings' `
-        -Closes 'T-253 (krit. „docs/prerequisites.md má oddíl Linux … postup vede k úspěšnému dotnet build a dotnet test“)' -Action {
+        -Closes 'T-255 (krit. „docs/prerequisites.md má oddíl Linux … postup vede k úspěšnému dotnet build a dotnet test“)' -Action {
         param($c)
         $problems = [System.Collections.Generic.List[string]]::new()
         foreach ($configuration in 'Debug', 'Release') {
@@ -393,7 +393,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.test' -Kind Auto -Title 'full dotnet test on this host without failures' `
-        -Closes 'T-253 (krit. „docs/prerequisites.md má oddíl Linux … postup vede k úspěšnému dotnet build a dotnet test“)' -Action {
+        -Closes 'T-255 (krit. „docs/prerequisites.md má oddíl Linux … postup vede k úspěšnému dotnet build a dotnet test“)' -Action {
         param($c)
         $run = Invoke-DotnetTest $c 'dotnet-test' @('--solution', (Join-Path $script:Repo 'LayerPeek.slnx'))
         if (-not $run.Totals) { return New-VerifyResult FAIL "no test results (build failed?), exit code $($run.ExitCode)." }
@@ -403,7 +403,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.container' -Kind Auto -Title 'build, tests and AOT publish in the build container (build/linux/container.sh, the CI minimum job)' `
-        -Closes 'T-253 (krit. „Buildovací kontejner … projdou se stejným výsledkem jako na hostiteli“)', 'T-267 (lokální běh jobu linux-minimum)' -Action {
+        -Closes 'T-255 (krit. „Buildovací kontejner … projdou se stejným výsledkem jako na hostiteli“)', 'T-265 (lokální běh jobu linux-minimum)' -Action {
         param($c)
         # Without an engine there is nothing to check (the test VMs of the matrix have none): SKIP, not FAIL. The
         # container gives the same result on every distribution, so one machine with Podman or Docker covers it.
@@ -418,7 +418,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.aot-smoke' -Kind Auto -Title 'Native AOT publish linux-x64 without warnings and smoke start on this host (scripts/aot-smoke.ps1)' `
-        -Closes 'T-264 (krit. „Publikovaná binárka nastartuje na Ubuntu 24.04 i na Arch/CachyOS, smoke test projde“)' -Action {
+        -Closes 'T-255 (krit. „Publikovaná binárka nastartuje na Ubuntu 24.04 i na Arch/CachyOS, smoke test projde“)' -Action {
         param($c)
         $result = Invoke-ChildPwsh $c 'aot-smoke' @('-File', (Join-Path $script:Repo 'scripts' 'aot-smoke.ps1'), '-Runtime', $script:Runtime)
         $warnings = @(Get-VerifyBuildWarnings $result.Output)
@@ -428,7 +428,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.glibc' -Kind Auto -Title 'the release publish needs at most glibc 2.39 (Ubuntu 24.04)' `
-        -Closes 'T-264 (krit. minimální glibc 2.39 publikované binárky)' -Action {
+        -Closes 'T-255 (krit. minimální glibc 2.39 publikované binárky)' -Action {
         param($c)
         $folder = Join-Path $script:Repo 'artifacts' 'release' (Get-AppVersion) 'publish' $script:Runtime
         if (-not (Test-Path -LiteralPath $folder)) { Skip-VerifyCheck "no release publish $folder; build it first: pwsh scripts/release-build.ps1 -SkipFeedSignature" }
@@ -440,7 +440,7 @@ $checks = @(
 
     New-VerifyCheck -Id 'linux.keyring' -Kind Permission -Permission 'the Secret Service integration tests write, read, replace and delete test items (prefix LayerPeek.Tests.<run>) in the in-memory "session" collection of your keyring, never in your login keyring' `
         -Title 'the keyring of this desktop through Secret Service (SecretServiceIntegrationTests)' `
-        -Closes 'T-258 (krit. „Na Linuxu s GNOME Keyring i KWallet jde heslo tiskárny uložit, přečíst, přepsat a smazat“ na této kombinaci matice)', 'T-258 (krit. „Výsledek na každé distribuci a prostředí matice“)' -Action {
+        -Closes 'T-257 (krit. „Na Linuxu s GNOME Keyring i KWallet jde heslo tiskárny uložit, přečíst, přepsat a smazat“ na této kombinaci matice)', 'T-257 (krit. „Výsledek na každé distribuci a prostředí matice“)' -Action {
         param($c)
         $run = Invoke-DotnetTest $c 'secret-service' @('--project', (Join-Path $script:Repo 'tests' 'LayerPeek.App.Tests'), '--', '--filter-class', '*SecretServiceIntegrationTests') @{ LAYERPEEK_SECRET_SERVICE_TESTS = '1' }
         if (-not $run.Totals) { return New-VerifyResult FAIL "no test results (build failed?), exit code $($run.ExitCode)." }
@@ -451,7 +451,7 @@ $checks = @(
 
     New-VerifyCheck -Id 'linux.update-e2e' -Kind Permission -Permission 'the end-to-end test starts two AppImages built from this tree in a temporary folder and updates one through a local test feed (a window may appear for a moment)' `
         -Title 'AppImage update through Velopack on this distribution (LinuxUpdateE2ETests, LAYERPEEK_E2E=1)' `
-        -Closes 'T-265 (aktualizace AppImage přes Velopack na této distribuci, testovací feed)' -Action {
+        -Closes 'T-266 (aktualizace AppImage přes Velopack na této distribuci, testovací feed)' -Action {
         param($c)
         $run = Invoke-DotnetTest $c 'update-e2e' @('--project', (Join-Path $script:Repo 'tests' 'LayerPeek.App.Tests'), '--', '--filter-class', '*LinuxUpdateE2ETests') @{ LAYERPEEK_E2E = '1' }
         if (-not $run.Totals) { return New-VerifyResult FAIL "no test results (build failed?), exit code $($run.ExitCode)." }
@@ -462,7 +462,7 @@ $checks = @(
 
     New-VerifyCheck -Id 'linux.install' -Kind Permission -Permission 'the release AppImage is copied to ~/Applications/LayerPeek-verify and runs with an empty profile (your LayerPeek folders, menu entries and autostart file are moved aside until linux.uninstall)' `
         -Title 'the release AppImage in a folder of your profile (stays for linux.first-start ... linux.uninstall)' `
-        -Closes 'T-265 (krit. „AppImage se spustí na všech distribucích matice“, podklad)', 'T-269 (postup instalace z příručky, kapitola 2.3: uložení do ~/Applications a povolení spouštění)' -Action {
+        -Closes 'T-266 (krit. „AppImage se spustí na všech distribucích matice“, podklad)', 'T-269 (postup instalace z příručky, kapitola 2.3: uložení do ~/Applications a povolení spouštění)' -Action {
         param($c)
         $paths = Get-LinuxInstallPaths
         if (Test-Path -LiteralPath $paths.State) { return New-VerifyResult PASS 'already installed by an earlier run of this script (linux.uninstall removes it).' }
@@ -478,7 +478,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.first-start' -Kind Manual -Title 'first start: the window "Set up LayerPeek" adds the menu entry and the autostart file; the tray icon and menu work' `
-        -Closes 'T-265 (krit. „První spuštění nabídne přidání do nabídky aplikací … v Nastavení jde přidání vrátit“)', 'T-266 (krit. „Zapnutí volby vytvoří platný .desktop soubor“)', 'T-256 (krit. „Ikona se stavem a průběhem a celé menu fungují na všech kombinacích matice“, tato kombinace)' -Action {
+        -Closes 'T-266 (krit. „První spuštění nabídne přidání do nabídky aplikací … v Nastavení jde přidání vrátit“)', 'T-259 (krit. „Zapnutí volby vytvoří platný .desktop soubor“)', 'T-260 (krit. „Ikona se stavem a průběhem a celé menu fungují na všech kombinacích matice“, tato kombinace)' -Action {
         param($c)
         $paths = Assert-Installed
         $menuEntry = Join-Path $paths.Applications 'LayerPeek.desktop'
@@ -504,7 +504,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.notification' -Kind Manual -Title 'a notification of the simulator printer in the language of the app, and its click opens the printer web' `
-        -Closes 'T-259 (krit. „Notifikace všech typů se na prostředích matice zobrazí s textem v jazyce aplikace“, tato kombinace)', 'T-259 (krit. „Klik na notifikaci otevře web tiskárny“)' -Action {
+        -Closes 'T-258 (krit. „Notifikace všech typů se na prostředích matice zobrazí s textem v jazyce aplikace“, tato kombinace)', 'T-258 (krit. „Klik na notifikaci otevře web tiskárny“)' -Action {
         param($c)
         $null = Start-VerifyApp $c
         $simulator = Start-Simulator $c
@@ -537,7 +537,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.real-printer' -Kind Manual -Title 'a real printer and camera: camera window, snapshot, recording, dashcam and timelapse' `
-        -Closes 'T-262 (krit. „Okno kamery, náhled v Nastavení, snímek, nahrávání, dashcam a timelapse fungují na Linuxu proti skutečné kameře“)', 'T-263 (rozsah „skutečná kamera tiskárny“)' -Action {
+        -Closes 'T-256 (krit. „Okno kamery, náhled v Nastavení, snímek, nahrávání, dashcam a timelapse fungují na Linuxu proti skutečné kameře“)', 'T-263 (rozsah „skutečná kamera tiskárny“)' -Action {
         param($c)
         if (-not (Read-VerifyAnswer -Context $c -Question 'Is a real Prusa printer with a camera reachable from this computer?')) { Skip-VerifyCheck 'no real printer and camera at hand.' }
         $null = Start-VerifyApp $c
@@ -553,7 +553,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.autostart-login' -Kind Manual -Title 'autostart after a real logout and login (the verification AppImage, two runs)' `
-        -Closes 'T-266 (krit. „Zapnutí volby vytvoří platný .desktop soubor … po přihlášení se aplikace spustí s ikonou v panelu“)', 'T-256 (autostart dřív než panel: ikona se objeví)' -Action {
+        -Closes 'T-259 (krit. „Zapnutí volby vytvoří platný .desktop soubor … po přihlášení se aplikace spustí s ikonou v panelu“)', 'T-260 (autostart dřív než panel: ikona se objeví)' -Action {
         param($c)
         $paths = Assert-Installed
         if (-not (Read-VerifyAnswer -Context $c -Question 'Have you logged out and in since linux.first-start (with Start after I log in on)?')) {
@@ -573,7 +573,7 @@ $checks = @(
 
     New-VerifyCheck -Id 'linux.uninstall' -Kind Permission -Permission 'uninstalling the verification AppImage (Uninstall… of the app) and restoring your LayerPeek folders, menu entries, autostart file and keyring items' `
         -Title 'Uninstall… leaves no menu entry and no autostart file; the profile is restored' `
-        -Closes 'T-265 (krit. „Odinstalovat … po smazání souboru nezůstane v nabídce ani autostartu nic“)' -Action {
+        -Closes 'T-266 (krit. „Odinstalovat … po smazání souboru nezůstane v nabídce ani autostartu nic“)' -Action {
         param($c)
         $paths = Get-LinuxInstallPaths
         if (-not (Test-Path -LiteralPath $paths.State) -and -not (Test-Path -LiteralPath $paths.Journal)) { Skip-VerifyCheck 'no verification install (linux.install) to remove.' }
@@ -598,7 +598,7 @@ $checks = @(
     }
 
     New-VerifyCheck -Id 'linux.profile-unchanged' -Kind Auto -Final -Title 'the watched places of the user profile are unchanged after the run (tools/profile-snapshot.ps1)' `
-        -Closes 'T-268 (kontrola systémových změn na Linuxu: složky XDG, autostart, nabídka aplikací, klíčenka)' -Action {
+        -Closes 'T-274 (kontrola systémových změn na Linuxu: složky XDG, autostart, nabídka aplikací, klíčenka)' -Action {
         param($c)
         $before = $c.Shared.ProfileBefore
         if (Test-Path -LiteralPath (Get-LinuxInstallPaths).State) { Skip-VerifyCheck 'the verification AppImage stays installed (your profile is moved aside until linux.uninstall).' }
@@ -677,7 +677,7 @@ if (-not $pending -and ($selected | Where-Object { $_.Id -eq 'linux.profile-unch
 
 # In the repository: dotnet takes global.json (the SDK and the Microsoft.Testing.Platform runner that knows
 # 'dotnet test --solution') from the working folder; started elsewhere (e.g. pwsh ~/LayerPeek/tools/linux-verify.ps1
-# from the home folder, found in a test VM, T-277) dotnet test fell back to VSTest and failed with MSB1001.
+# from the home folder, found in a test VM, T-281) dotnet test fell back to VSTest and failed with MSB1001.
 Push-Location -LiteralPath $script:Repo
 try { $results = Invoke-VerifyRun -Checks $selected -Context $context }
 finally { Pop-Location }

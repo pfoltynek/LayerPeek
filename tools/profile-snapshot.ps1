@@ -26,11 +26,11 @@
       - %APPDATA%\LayerPeek and %LOCALAPPDATA%\LayerPeek (files with size and SHA-256),
       - the Startup folder of the user (every file),
       - target names of the Credential Manager entries that contain "LayerPeek" (cmdkey /list, no secrets).
-    Watched on Linux (T-268; the XDG base directories of the environment, ~/.local/share etc. without them):
+    Watched on Linux (T-274; the XDG base directories of the environment, ~/.local/share etc. without them):
       - $XDG_DATA_HOME/LayerPeek, $XDG_CONFIG_HOME/LayerPeek, $XDG_STATE_HOME/LayerPeek (logs) and
         $XDG_CACHE_HOME/LayerPeek (files with size and SHA-256),
       - $XDG_CONFIG_HOME/autostart (every file, whoever it belongs to),
-      - the application menu entries and icons of the AppImage (T-265): files named LayerPeek* under
+      - the application menu entries and icons of the AppImage (T-266): files named LayerPeek* under
         $XDG_DATA_HOME/applications and $XDG_DATA_HOME/icons/hicolor,
       - the "account" attributes of the Secret Service items of LayerPeek (attribute service=LayerPeek, read over D-Bus
         with gdbus: only the attributes, never a secret; nothing is unlocked and no keyring daemon is started - without

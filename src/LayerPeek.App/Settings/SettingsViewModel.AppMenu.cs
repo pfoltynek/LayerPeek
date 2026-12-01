@@ -6,7 +6,7 @@ using LayerPeek.App.Resources;
 namespace LayerPeek.App.Settings;
 
 /// <summary>
-/// The application menu on the Startup and updates tab (T-265, Linux AppImage only, user decision 2026-11-28): whether
+/// The application menu on the Startup and updates tab (T-264, Linux AppImage only, user decision 2026-11-28): whether
 /// LayerPeek is in the menu, a button that adds or removes the entry at once (not with Save: it changes files of the desktop,
 /// not settings) and "Uninstall…", which opens the uninstall window (<see cref="ShowUninstall"/>).
 /// </summary>

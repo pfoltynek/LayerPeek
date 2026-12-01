@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// Linux (T-257): <c>SIGTERM</c> (logout, shutdown, <c>kill</c>, systemd), <c>SIGINT</c> (Ctrl+C in a terminal) and
+/// Linux (T-261): <c>SIGTERM</c> (logout, shutdown, <c>kill</c>, systemd), <c>SIGINT</c> (Ctrl+C in a terminal) and
 /// <c>SIGHUP</c> (the terminal closed) quit the app like the Quit item of the menu instead of ending the process at once:
 /// monitoring and camera recordings stop, the window states are saved, the single-instance socket is removed and the log
 /// is written. The first signal is handled (the default termination is cancelled) and the quit runs on the UI thread; a

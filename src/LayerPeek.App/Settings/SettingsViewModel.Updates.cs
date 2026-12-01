@@ -77,7 +77,7 @@ public sealed partial class SettingsViewModel
     public bool ShowsMoveToApplications { get; init; }
 
     /// <summary>
-    /// Linux (T-265): the AppImage lies in a folder the user cannot write to and cannot update itself there; the tab says
+    /// Linux (T-264): the AppImage lies in a folder the user cannot write to and cannot update itself there; the tab says
     /// to move it into a folder of the user, e.g. <c>~/Applications</c>.
     /// </summary>
     public bool ShowsMoveAppImage { get; init; }

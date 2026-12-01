@@ -1,5 +1,5 @@
 # CI (T-218): build (Debug + Release), tests without the end-to-end tests and the Native AOT publish on Windows and
-# macOS (and, informative since T-267, Linux in the build containers Ubuntu 24.04 and Arch) for every push to develop / release/* / hotfix/* and every pull request into develop / main, plus the Native AOT
+# macOS (and, informative since T-265, Linux in the build containers Ubuntu 24.04 and Arch) for every push to develop / release/* / hotfix/* and every pull request into develop / main, plus the Native AOT
 # publish of win-arm64 cross-compiled on Windows x64 with a check of its PE architecture, never started (T-236).
 #
 # The required status check of the ruleset is the job "CI result" (docs/prerequisites.md, section CI). It always
@@ -404,9 +404,9 @@ jobs:
           if ($missing.Count -gt 0) { throw "The camera libraries are missing in the win-arm64 publish folder: $($missing -join ', ')" }
           "Architecture: $($check.Files.Count) PE file(s), all $($check.Expected): $($check.Files -join ', ')"
 
-  # T-267 (user decisions 2026-11-28): Linux in the build container of the repository, built in every run from its
+  # T-265 (user decisions 2026-11-28): Linux in the build container of the repository, built in every run from its
   # Containerfile (no registry, the token stays read-only): minimum = Ubuntu 24.04 (build/linux/Containerfile, glibc 2.39,
-  # the image of releases and of the Linux UI snapshots, T-255) and edge = archlinux:latest (build/linux/Containerfile.arch,
+  # the image of releases and of the Linux UI snapshots, T-260) and edge = archlinux:latest (build/linux/Containerfile.arch,
   # the newest tools). Both run build/linux/ci.sh through build/linux/container.sh exactly as on a developer's machine:
   # build Release and Debug, the tests without the browser end-to-end tests (TRX), the allocation-sensitive tests apart,
   # the Native AOT publish of linux-x64 and on minimum its glibc check (<= 2.39). The NuGet packages and the FFmpeg build
@@ -453,7 +453,7 @@ jobs:
           key: nuget-linux-${{ matrix.distro }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
           restore-keys: nuget-linux-${{ matrix.distro }}-
 
-      # The FFmpeg libraries are compiled in the image: its Containerfile is part of the key (T-262), as the build script.
+      # The FFmpeg libraries are compiled in the image: its Containerfile is part of the key (T-256), as the build script.
       - name: Restore FFmpeg
         id: ffmpeg
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

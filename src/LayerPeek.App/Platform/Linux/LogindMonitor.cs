@@ -7,7 +7,7 @@ using Tmds.DBus.Protocol;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// The lock state of this session as systemd-logind reports it (T-261): the screen can be seen while the session is
+/// The lock state of this session as systemd-logind reports it (T-262): the screen can be seen while the session is
 /// unlocked (<c>LockedHint</c>, set by the screen locker of KDE and GNOME) and active (<c>Active</c>: not switched away to
 /// another user's session). Pure state, testable without a bus.
 /// </summary>
@@ -43,7 +43,7 @@ internal sealed class LogindSessionState
 }
 
 /// <summary>
-/// Screen lock and resume from sleep on Linux through systemd-logind on the system bus (T-261, user decisions
+/// Screen lock and resume from sleep on Linux through systemd-logind on the system bus (T-262, user decisions
 /// 2026-11-28): <see cref="ISystemResumeEvents.Resumed"/> on <c>PrepareForSleep(false)</c> of
 /// <c>org.freedesktop.login1.Manager</c>, and <see cref="IDisplayActivityService.IsScreenVisible"/> from
 /// <c>LockedHint</c> and <c>Active</c> of this process's session (<c>org.freedesktop.login1.Session</c>, followed through

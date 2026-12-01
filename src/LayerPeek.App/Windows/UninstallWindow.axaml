@@ -11,7 +11,7 @@
         CanMaximize="False"
         WindowStartupLocation="CenterScreen">
   <!--
-    T-265 (Linux AppImage, user decision 2026-11-28): "Uninstall" removes the entry in the application menu (T-266: and the
+    T-264 (Linux AppImage, user decision 2026-11-28): "Uninstall" removes the entry in the application menu (T-259: and the
     start at login) and quits; the AppImage file is deleted by the user, so the window shows where it lies (selectable) and
     opens its folder. Settings, data and the keyring stay (the manual says how to delete them).
   -->

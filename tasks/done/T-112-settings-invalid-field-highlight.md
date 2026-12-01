@@ -13,7 +13,7 @@ Při chybné hodnotě patička okna píše „Některé hodnoty nejsou platné. 
 Samotná pole se ale nijak nezvýrazní, jsou vizuálně stejná jako platná. Nejvíc to vadí tam, kde jedna chybová zpráva
 patří ke dvěma polím (prahy trysky a podložky u widgetu Vychladnutí). Uživatel pak nepozná, které pole je špatně.
 Zjistil to ui-designer při revizi T-109 (2026-10-30, nález 1 v
-`tasks/in-progress/T-109-cooldown-nozzle-bed-thresholds.md`). Uživatel 2026-10-30 rozhodl řešit to samostatným úkolem
+`tasks/done/T-109-cooldown-nozzle-bed-thresholds.md`). Uživatel 2026-10-30 rozhodl řešit to samostatným úkolem
 s jednotným vzorem pro všechny záložky okna.
 
 Postup: nejdřív ui-designer napíše krátký design spec (sekce `## Návrh` v tomto úkolu), pak ho implementuje ui-dev.
@@ -463,7 +463,7 @@ Co je hotové (podle `## Návrh`, rozhodnutí Q1–Q7 vše A):
   0 selhání, 182 přeskočených. Aplikace se nespouštěla (pravidlo bezpečného sandboxu), vše ověřují headless testy.
 - **Neověřeno:** skutečný Narrator / NVDA / VoiceOver (jen headless peer), Windows, DPI 125–175 % a vysoký kontrast.
 
-Podklady: revize ui-designer v `tasks/in-progress/T-109-cooldown-nozzle-bed-thresholds.md` (sekce `### Revize
+Podklady: revize ui-designer v `tasks/done/T-109-cooldown-nozzle-bed-thresholds.md` (sekce `### Revize
 ui-designer (2026-10-30)`, nálezy 1 a 2 – tlačítko „Použít prahy…“ zůstává při chybě povolené, beze změny).
 Závislost na T-111 je kvůli pořadí: oba úkoly mění styly `SettingsWindow.axaml` a snímky `settings-*`.
 

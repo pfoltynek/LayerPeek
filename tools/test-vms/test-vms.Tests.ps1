@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Pester tests of the test VM tool (T-276, docs/test-vms.md): the matrix, the steps of the shared layer with a stand-in
+    Pester tests of the test VM tool (T-280, docs/test-vms.md): the matrix, the steps of the shared layer with a stand-in
     provider (order, names, secrets never on a command line), the Incus provider with a stand-in incus program
-    (T-277) and the pure parts of the Hyper-V provider (T-278). No VM, no hypervisor; runs on every OS (dotnet test, PesterScriptTests).
+    (T-281) and the pure parts of the Hyper-V provider (T-282). No VM, no hypervisor; runs on every OS (dotnet test, PesterScriptTests).
 #>
 BeforeAll {
     $script:Tool = $PSScriptRoot
@@ -115,7 +115,7 @@ Describe 'Cells and names' {
         { Get-TestVmCell -Matrix $script:Matrix -Row M1 } | Should -Throw '*needs -Desktop*'
     }
 
-    It 'takes the defaults of the matrix (10 GiB: 6 GiB ran out of memory in dotnet test, T-272)' {
+    It 'takes the defaults of the matrix (10 GiB: 6 GiB ran out of memory in dotnet test, T-276)' {
         $cell = Get-TestVmCell -Matrix $script:Matrix -Row M1 -Desktop gnome
         $cell.MemoryGiB | Should -BeGreaterOrEqual 10
         $cell.User | Should -Be 'tester'
@@ -251,7 +251,7 @@ Describe 'Shell quoting (ssh command lines)' {
     }
 }
 
-Describe 'Windows guest (T-280, parts without a VM)' {
+Describe 'Windows guest (T-284, parts without a VM)' {
     It 'fills the seed: every placeholder, the password only in autounattend.xml and escaped for XML' {
         $cell = Get-TestVmCell -Matrix $script:Matrix -Row W1
         $password = Join-Path $TestDrive 'password'

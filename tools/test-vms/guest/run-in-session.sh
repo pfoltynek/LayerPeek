@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared guest layer of the test VMs (T-276, docs/test-vms.md): runs a command of the test user inside the user's
+# Shared guest layer of the test VMs (T-280, docs/test-vms.md): runs a command of the test user inside the user's
 # graphical session (the autologin session), e.g. tools/linux-verify.ps1 (test-vms.ps1 verify). Takes the session's
 # display, desktop and session type from the systemd user manager (GNOME and Plasma export them there at login).
 #   run-in-session.sh COMMAND [ARGUMENT...]

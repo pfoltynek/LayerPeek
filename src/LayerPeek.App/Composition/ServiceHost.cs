@@ -391,7 +391,7 @@ internal sealed partial class ServiceHost
         ArgumentNullException.ThrowIfNull(logger);
         if (notifications is null || notifications.Center.System == NotificationSystem.Freedesktop)
         {
-            // Linux (T-259): the notification server has no store of the app to clean up; its notifications expire or the
+            // Linux (T-258): the notification server has no store of the app to clean up; its notifications expire or the
             // user closes them, and the center went with the container.
             return;
         }

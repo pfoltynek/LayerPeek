@@ -1,12 +1,12 @@
 # Ruční ověření na Linuxu (souhrnný postup)
 
 Co na Linuxu zbývá ověřit pro linuxové a sdílené úkoly, sbírá úkol
-[T-270 „Linux – ruční ověření“](../tasks/todo/T-270-linux-manual-verification.md) (ověřovací matice M1–M5 × GNOME/KDE ×
-Wayland/X11). Automatické a polo-automatické kontroly provede skript `tools/linux-verify.ps1` (T-271, obdoba
+[T-270 „Linux – ruční ověření“](../tasks/todo/T-270-linux-verification.md) (ověřovací matice M1–M5 × GNOME/KDE ×
+Wayland/X11). Automatické a polo-automatické kontroly provede skript `tools/linux-verify.ps1` (T-275, obdoba
 `tools/windows-verify.ps1` a `tools/macos-verify.ps1`); ručně zbývá jen to, na co se zeptá, a body T-270 bez kontroly.
 Protějšky: [windows-manual-testing.md](windows-manual-testing.md), [macos-manual-testing.md](macos-manual-testing.md).
 
-> Stav: sepsáno 2026-11-30 (T-271). Když úkol přidá nebo změní ruční krok na Linuxu, upraví se skript, tento soubor
+> Stav: sepsáno 2026-11-30 (T-275). Když úkol přidá nebo změní ruční krok na Linuxu, upraví se skript, tento soubor
 > a bod v T-270.
 
 ## Než začnete
@@ -20,7 +20,7 @@ Protějšky: [windows-manual-testing.md](windows-manual-testing.md), [macos-manu
   (na Linuxu v buildovacím kontejneru; `artifacts/release/<verze>/dist/LayerPeek-<verze>-linux-x64.AppImage`
   a `artifacts/release/<verze>/publish/linux-x64`). Bez nich jsou tyto kontroly `SKIP`.
 - LayerPeek nesmí běžet (kontroly se zásahem na jeho ukončení počkají, nejvýš 3 minuty).
-- Jiný řádek matice než váš systém: virtuální stroj s desktopem podle [test-vms.md](test-vms.md) (T-276 až T-279).
+- Jiný řádek matice než váš systém: virtuální stroj s desktopem podle [test-vms.md](test-vms.md) (T-280 až T-283).
 - Hesla ani API klíče nikdy nevkládejte do chatu ani do úkolů. Heslo simulátoru (`simulator`) tajné není.
 
 ## Spuštění
@@ -50,23 +50,23 @@ soubor na všech OS; `-ListChecks` a `-SelfTest` testuje `tools/VerifyTools.Test
 
 | Kontrola | Druh | Uzavírá (bod T-270) |
 |---|---|---|
-| `linux.environment` | automaticky | řádek matice a verze prostředí do zprávy; T-258 (která služba Secret Service běží), T-256 (hostitel SNI) |
-| `linux.fuse` | automaticky | T-265 (požadavek FUSE na této distribuci: `fusermount3` / `fusermount`, `/dev/fuse`) |
-| `linux.build` | automaticky | T-253 (postup z `prerequisites.md`: `dotnet build` Debug i Release bez varování) |
-| `linux.test` | automaticky | T-253 (celý `dotnet test` bez selhání) |
-| `linux.container` | automaticky (bez Podmanu i Dockeru SKIP s důvodem, např. ve VM matice) | T-253 (buildovací kontejner se stejným výsledkem), T-267 (místní běh jobu `linux-minimum`: `build/linux/container.sh -- bash build/linux/ci.sh minimum`) |
-| `linux.aot-smoke` | automaticky | T-264 (AOT publish `linux-x64` a smoke start na této distribuci; profil zálohuje a vrací `scripts/aot-smoke.ps1`) |
-| `linux.glibc` | automaticky | T-264 (publish vydání potřebuje nejvýš glibc 2.39) |
-| `linux.keyring` | se svolením | T-258 (uložit, přečíst, přepsat a smazat heslo přes Secret Service tohoto prostředí: `SecretServiceIntegrationTests` jen v kolekci `session` v paměti, nikdy v přihlašovací klíčence) |
-| `linux.update-e2e` | se svolením | T-265 (aktualizace AppImage přes Velopack a testovací feed, `LinuxUpdateE2ETests`) |
-| `linux.install` | se svolením | T-265 (AppImage z vydání v `~/Applications/LayerPeek-verify`), T-269 (příručka 2.3) |
-| `linux.first-start` | ručně | T-265 (okno „Set up LayerPeek“, položka v nabídce), T-266 (platný soubor autostartu), T-256 (ikona a menu na této kombinaci) |
-| `linux.notification` | ručně | T-259 (notifikace v jazyce aplikace, klik otevře web tiskárny; simulátor) |
+| `linux.environment` | automaticky | řádek matice a verze prostředí do zprávy; T-257 (která služba Secret Service běží), T-260 (hostitel SNI) |
+| `linux.fuse` | automaticky | T-266 (požadavek FUSE na této distribuci: `fusermount3` / `fusermount`, `/dev/fuse`) |
+| `linux.build` | automaticky | T-255 (postup z `prerequisites.md`: `dotnet build` Debug i Release bez varování) |
+| `linux.test` | automaticky | T-255 (celý `dotnet test` bez selhání) |
+| `linux.container` | automaticky (bez Podmanu i Dockeru SKIP s důvodem, např. ve VM matice) | T-255 (buildovací kontejner se stejným výsledkem), T-265 (místní běh jobu `linux-minimum`: `build/linux/container.sh -- bash build/linux/ci.sh minimum`) |
+| `linux.aot-smoke` | automaticky | T-255 (AOT publish `linux-x64` a smoke start na této distribuci; profil zálohuje a vrací `scripts/aot-smoke.ps1`) |
+| `linux.glibc` | automaticky | T-255 (publish vydání potřebuje nejvýš glibc 2.39) |
+| `linux.keyring` | se svolením | T-257 (uložit, přečíst, přepsat a smazat heslo přes Secret Service tohoto prostředí: `SecretServiceIntegrationTests` jen v kolekci `session` v paměti, nikdy v přihlašovací klíčence) |
+| `linux.update-e2e` | se svolením | T-266 (aktualizace AppImage přes Velopack a testovací feed, `LinuxUpdateE2ETests`) |
+| `linux.install` | se svolením | T-266 (AppImage z vydání v `~/Applications/LayerPeek-verify`), T-269 (příručka 2.3) |
+| `linux.first-start` | ručně | T-266 (okno „Set up LayerPeek“, položka v nabídce), T-259 (platný soubor autostartu), T-260 (ikona a menu na této kombinaci) |
+| `linux.notification` | ručně | T-258 (notifikace v jazyce aplikace, klik otevře web tiskárny; simulátor) |
 | `linux.mini-preview` | ručně | T-260 (malý náhled navrchu: KDE pravidlo okna z příručky 5.2, GNOME Alt+mezerník, X11 tlačítko), T-269 (příručka 5.2) |
-| `linux.real-printer` | ručně | T-262, T-263 (skutečná tiskárna a kamera: okno, snímek, nahrávání, dashcam, timelapse) |
-| `linux.autostart-login` | ručně | T-266 (spuštění po skutečném odhlášení a přihlášení), T-256 (ikona i při autostartu dřív než panel) |
-| `linux.uninstall` | se svolením | T-265 („Odinstalovat…“ nenechá nic v nabídce ani autostartu); obnova profilu |
-| `linux.profile-unchanged` | automaticky (na konci) | T-268 (sledovaná místa profilu se během nezměnila, `tools/profile-snapshot.ps1`) |
+| `linux.real-printer` | ručně | T-256, T-263 (skutečná tiskárna a kamera: okno, snímek, nahrávání, dashcam, timelapse) |
+| `linux.autostart-login` | ručně | T-259 (spuštění po skutečném odhlášení a přihlášení), T-260 (ikona i při autostartu dřív než panel) |
+| `linux.uninstall` | se svolením | T-266 („Odinstalovat…“ nenechá nic v nabídce ani autostartu); obnova profilu |
+| `linux.profile-unchanged` | automaticky (na konci) | T-274 (sledovaná místa profilu se během nezměnila, `tools/profile-snapshot.ps1`) |
 
 ## Ověřovací AppImage (`linux.install` → `linux.first-start` … → `linux.autostart-login` → `linux.uninstall`)
 
@@ -97,13 +97,13 @@ nespouští ani neukončuje; běžící ověřovací AppImage nejdřív ukončet
 skript smazat nemusí (Secret Service by chtěl potvrzení); vypíše ji a smažte ji ručně (GNOME: **Hesla a klíče**,
 KDE: **KWalletManager**, položky `LayerPeek/…`).
 
-`linux.profile-unchanged` na konci běhu porovná sledovaná místa profilu (`tools/profile-snapshot.ps1`, Linux od T-268)
+`linux.profile-unchanged` na konci běhu porovná sledovaná místa profilu (`tools/profile-snapshot.ps1`, Linux od T-274)
 se stavem na začátku; dokud ověřovací AppImage zůstává nainstalovaný, je `SKIP`.
 
 ## Body T-270 bez kontroly skriptu
 
 Ručně podle T-270 (postup u každého bodu): ikony tiskáren a čitelnost ikony při různém škálování a motivu, GNOME bez
-rozšíření AppIndicator, druhý uživatelský účet (T-257), prostředí bez Secret Service a bez serveru notifikací, okna na
-X11 a Waylandu, DPI a klávesnice (T-260), zamčení, spánek a vypnutý displej (T-261), přesun AppImage a složka bez práva
-zápisu (T-265, T-266), aktualizace přes skutečný feed GitHubu (první vydání pro Linux), první běh CI na `develop`
-(T-267) a postup instalace z příručky krok za krokem (T-269).
+rozšíření AppIndicator, druhý uživatelský účet (T-261), prostředí bez Secret Service a bez serveru notifikací, okna na
+X11 a Waylandu, DPI a klávesnice (T-260), zamčení, spánek a vypnutý displej (T-262), přesun AppImage a složka bez práva
+zápisu (T-266, T-259), aktualizace přes skutečný feed GitHubu (první vydání pro Linux), první běh CI na `develop`
+(T-265) a postup instalace z příručky krok za krokem (T-269).

@@ -1304,7 +1304,7 @@
                        VerticalAlignment="Center"
                        Text="{Binding [SettingsDebugLoggingHint], Source={x:Static loc:LocalizedStrings.Instance}}" />
 
-            <!-- T-256 (Linux only): X11 / XWayland instead of the native Wayland backend, after a restart; laid out like the row above. -->
+            <!-- T-260 (Linux only): X11 / XWayland instead of the native Wayland backend, after a restart; laid out like the row above. -->
             <CheckBox Grid.Row="5"
                       AutomationProperties.AutomationId="SettingsUseX11"
                       AutomationProperties.HelpText="{Binding [SettingsUseX11Hint], Source={x:Static loc:LocalizedStrings.Instance}}"
@@ -1430,7 +1430,7 @@
                        IsVisible="{Binding ShowsMoveAppImage}"
                        Text="{Binding [SettingsUpdateMoveAppImage], Source={x:Static loc:LocalizedStrings.Instance}}" />
             <!--
-              T-265 (Linux AppImage only, user decision 2026-11-28): the entry in the application menu, added or removed at once
+              T-264 (Linux AppImage only, user decision 2026-11-28): the entry in the application menu, added or removed at once
               (it changes files of the desktop, not settings), and "Uninstall…" with the path of the AppImage to delete.
             -->
             <StackPanel AutomationProperties.AutomationId="SettingsAppMenu" Spacing="6" IsVisible="{Binding ShowsAppMenu}">

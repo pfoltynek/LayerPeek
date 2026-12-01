@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// The entry of the AppImage in the application menu of the desktop (T-265, user decisions 2026-11-28 and 2026-11-29:
+/// The entry of the AppImage in the application menu of the desktop (T-264, user decisions 2026-11-28 and 2026-11-29:
 /// offered at the first start from the AppImage, added and removed in the settings, removed by "Uninstall"). Velopack does
 /// not integrate an AppImage, so the app does it as the freedesktop specifications describe it for one user:
 /// <list type="bullet">
@@ -16,7 +16,7 @@ namespace LayerPeek.App.Platform.Linux;
 /// <c>usr/share/applications</c> of the mounted AppImage with <c>Exec</c> and <c>TryExec</c> pointing at the
 /// <c>.AppImage</c> file and the marker <c>X-LayerPeek-AppImage</c> (the file the entry was written for);</item>
 /// <item>the icons of <c>usr/share/icons/hicolor</c> (PNG 16-512 px and the SVG) as <c>LayerPeek.png</c> /
-/// <c>LayerPeek.svg</c> under <c>$XDG_DATA_HOME/icons/hicolor</c>: windows, the panel and notifications (T-259) take the
+/// <c>LayerPeek.svg</c> under <c>$XDG_DATA_HOME/icons/hicolor</c>: windows, the panel and notifications (T-258) take the
 /// icon of the entry.</item>
 /// </list>
 /// Only entries with the marker are ever changed or removed (a <c>LayerPeek.desktop</c> written by hand or by another

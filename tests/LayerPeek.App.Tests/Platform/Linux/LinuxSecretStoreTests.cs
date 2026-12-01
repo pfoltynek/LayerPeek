@@ -8,7 +8,7 @@ using LayerPeek.Core.Secrets;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// The Linux secret store (T-258) over a fake Secret Service: the contract of the other stores (case-insensitive keys,
+/// The Linux secret store (T-257) over a fake Secret Service: the contract of the other stores (case-insensitive keys,
 /// strict UTF-8, the size limit, errors without the secret), the items' label and attributes, and the memory-only mode of
 /// a session without a Secret Service (user decision 2026-11-28: never on disk, explained in the settings window).
 /// </summary>

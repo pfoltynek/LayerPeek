@@ -175,7 +175,7 @@ public sealed class AppServicesTests
 
         if (OperatingSystem.IsLinux())
         {
-            // T-259: the notification server of the desktop; resolving connects to nothing (the first notification does).
+            // T-258: the notification server of the desktop; resolving connects to nothing (the first notification does).
             UserNotificationService linux = Assert.IsType<UserNotificationService>(services.GetRequiredService<INotificationService>());
             Assert.IsType<LinuxNotificationCenter>(linux.Center);
             Assert.IsType<LinuxNotificationSettings>(services.GetRequiredService<SystemNotificationSettingsOption>().Settings);
@@ -356,7 +356,7 @@ public sealed class AppServicesTests
         }
         else if (OperatingSystem.IsLinux())
         {
-            // The Secret Service of the session (T-258); creating it only asks the bus whether the service exists.
+            // The Secret Service of the session (T-257); creating it only asks the bus whether the service exists.
             Assert.Equal(LinuxSecretStore.DefaultServicePrefix, Assert.IsType<LinuxSecretStore>(store).Prefix);
         }
         else
@@ -378,7 +378,7 @@ public sealed class AppServicesTests
         // Derived from the registered store, so the window and the store can never disagree.
         PasswordPolicy policy = services.GetRequiredService<PasswordPolicy>();
         Assert.Equal(PasswordPolicy.For(services.GetRequiredService<ISecretStore>()), policy);
-        // Every supported OS stores passwords (Linux since T-258: the Secret Service, else in memory).
+        // Every supported OS stores passwords (Linux since T-257: the Secret Service, else in memory).
         Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux(), policy.IsSupported);
 
         // One view model per opened window; creating it does not load anything yet (no disk access in this test).
@@ -539,7 +539,7 @@ public sealed class AppServicesTests
         }
         else if (OperatingSystem.IsLinux())
         {
-            // T-261: one logind client for the screen lock and the resume, not connected by resolving.
+            // T-262: one logind client for the screen lock and the resume, not connected by resolving.
             LogindMonitor logind = Assert.IsType<LogindMonitor>(display);
             Assert.Same(logind, services.GetRequiredService<ISystemResumeEvents>());
             Assert.False(logind.IsStarted);

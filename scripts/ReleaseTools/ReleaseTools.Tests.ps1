@@ -186,7 +186,7 @@ Describe 'Version and tag' {
 }
 
 Describe 'Runtimes' {
-    It 'builds win-x64 and win-arm64 on Windows, osx-arm64 on macOS and linux-x64 on Linux by default (T-226, T-264)' {
+    It 'builds win-x64 and win-arm64 on Windows, osx-arm64 on macOS and linux-x64 on Linux by default (T-226, T-255)' {
         Resolve-ReleaseRuntimes -HostOs windows | Should -BeExactly @('win-x64', 'win-arm64')
         Resolve-ReleaseRuntimes -HostOs macos | Should -BeExactly @('osx-arm64')
         Resolve-ReleaseRuntimes -HostOs linux | Should -BeExactly @('linux-x64')
@@ -224,19 +224,19 @@ Describe 'Runtimes' {
         }
         $config['win-arm64'].Os | Should -BeExactly 'windows'
     }
-    It 'builds linux-x64 by default on Linux but never uploads it until the Linux release exists (T-264, T-265)' {
+    It 'builds linux-x64 by default on Linux but never uploads it until the Linux release exists (T-255, T-266)' {
         $linux = (Get-ReleaseRuntimeConfig)['linux-x64']
         $linux.Os | Should -BeExactly 'linux'
         $linux.Default | Should -BeTrue
         $linux.Uploadable | Should -BeFalse
-        $linux.BlockedReason | Should -Match 'first Linux release comes only after the whole Linux breakdown T-253 to T-271'
+        $linux.BlockedReason | Should -Match 'first Linux release comes only after the whole Linux breakdown T-254 to T-270 and T-274 to T-284'
         @(Get-UploadableReleaseRuntimes -HostOs linux) | Should -BeNullOrEmpty
         Assert-ThrowsMatching { Get-ReleaseBuildRuntimeArguments -Os linux } 'No runtime of linux may be uploaded'
     }
-    It 'releases nothing from Linux: release.ps1 and release-upload.ps1 refuse it (T-264)' {
+    It 'releases nothing from Linux: release.ps1 and release-upload.ps1 refuse it (T-255)' {
         { Assert-ReleaseHostOs -HostOs windows -Script 'release.ps1' } | Should -Not -Throw
         { Assert-ReleaseHostOs -HostOs macos -Script 'release.ps1' } | Should -Not -Throw
-        Assert-ThrowsMatching { Assert-ReleaseHostOs -HostOs linux -Script 'release-upload.ps1' } 'release-upload\.ps1 runs on Windows and macOS only: Linux is not released yet.*T-253 to T-271.*release-build\.ps1 builds and packs linux-x64'
+        Assert-ThrowsMatching { Assert-ReleaseHostOs -HostOs linux -Script 'release-upload.ps1' } 'release-upload\.ps1 runs on Windows and macOS only: Linux is not released yet.*T-254 to T-270 and T-274 to T-284.*release-build\.ps1 builds and packs linux-x64'
         foreach ($name in 'release.ps1', 'release-upload.ps1') {
             [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'scripts' $name)) | Should -Match ([regex]::Escape("Assert-ReleaseHostOs -HostOs (Get-HostOs) -Script '$name'"))
         }
@@ -279,7 +279,7 @@ Describe 'Runtimes' {
         Test-RuntimeRunnable -Runtime linux-x64 -HostOs linux -HostArchitecture arm64 | Should -BeFalse
         Test-RuntimeRunnable -Runtime linux-x64 -HostOs windows -HostArchitecture x64 | Should -BeFalse
     }
-    It 'builds, tests and publishes Linux in the build container and exports the publish folder (T-264)' {
+    It 'builds, tests and publishes Linux in the build container and exports the publish folder (T-255)' {
         $commands = @(Get-LinuxContainerBuildCommands -Version 1.2.3 -Runtimes linux-x64)
         $commands.Count | Should -Be 3
         $commands[0].Arguments | Should -BeExactly @('dotnet', 'build', 'LayerPeek.slnx', '-c', 'Release', '-warnaserror')
@@ -291,7 +291,7 @@ Describe 'Runtimes' {
         $script | Should -Match ([regex]::Escape('Get-LinuxContainerBuildCommands -Version $version -Runtimes $runtimes'))
         $script | Should -Match ([regex]::Escape('Get-GlibcRequirementProblems -Directory $publishDir'))
     }
-    It 'asks for Podman or Docker before a Linux build (T-264)' {
+    It 'asks for Podman or Docker before a Linux build (T-255)' {
         $saved = $env:LAYERPEEK_CONTAINER_ENGINE
         try {
             $env:LAYERPEEK_CONTAINER_ENGINE = 'docker'
@@ -309,7 +309,7 @@ Describe 'Runtimes' {
     }
 }
 
-Describe 'glibc of a Linux publish (T-264)' {
+Describe 'glibc of a Linux publish (T-255)' {
     BeforeAll {
         # objdump -T lines: references (*UND*) to glibc, a definition of the library itself and other libraries.
         $script:ObjdumpLines = @(
@@ -1578,13 +1578,13 @@ Describe 'Velopack packaging (T-017)' {
         @($map.Values) | Should -BeExactly @('LayerPeek-0.1.0-win-x64-full.nupkg', 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64', 'LayerPeek-0.1.0-win-x64-Setup.exe')
         Get-VelopackSetupFileName -Version '0.2.0' -Runtime 'win-x64' | Should -BeExactly 'LayerPeek-0.2.0-win-x64-Setup.exe'
     }
-    It 'gives Linux the AppImage named per version, the feed and the package (T-265)' {
+    It 'gives Linux the AppImage named per version, the feed and the package (T-266)' {
         $map = Get-VelopackOutputMap -Version '1.2.3' -Runtime 'linux-x64'
         @($map.Keys) | Should -BeExactly @('LayerPeek-1.2.3-linux-x64-full.nupkg', 'releases.linux-x64.json', 'assets.linux-x64.json', 'RELEASES-linux-x64', 'LayerPeek-linux-x64.AppImage')
         @($map.Values) | Should -BeExactly @('LayerPeek-1.2.3-linux-x64-full.nupkg', 'releases.linux-x64.json', 'assets.linux-x64.json', 'RELEASES-linux-x64', 'LayerPeek-1.2.3-linux-x64.AppImage')
         @(Get-VelopackWorkFileNames 'linux-x64') | Should -BeNullOrEmpty
     }
-    It 'packs the AppImage in the build container with the release notes as base64 (T-265)' {
+    It 'packs the AppImage in the build container with the release notes as base64 (T-266)' {
         $arguments = @(Get-LinuxAppImagePackArguments -Version '1.2.3' -Runtime 'linux-x64' -ReleaseNotes "### Added`n`n- Linux.`n")
         $arguments[0..5] | Should -BeExactly @('--export', 'artifacts/release/1.2.3/velopack-linux-x64', '--', 'bash', '-c', "rm -rf 'artifacts/release/1.2.3/velopack-linux-x64' && bash build/linux/pack-appimage.sh `"`$@`"")
         $arguments[6..9] | Should -BeExactly @('pack-appimage', '1.2.3', 'linux-x64', 'artifacts/release/1.2.3/publish/linux-x64')
@@ -1593,7 +1593,7 @@ Describe 'Velopack packaging (T-017)' {
         $arguments[12..13] | Should -BeExactly @((Get-VelopackSettings).Title, (Get-VelopackSettings).Authors)
         Test-Path -LiteralPath (Join-Path $script:RepoRoot 'build' 'linux' 'pack-appimage.sh') -PathType Leaf | Should -BeTrue
     }
-    It 'checks the AppDir of the AppImage: updater, manifest, both .desktop files, icons, no debug symbols (T-265)' {
+    It 'checks the AppDir of the AppImage: updater, manifest, both .desktop files, icons, no debug symbols (T-266)' {
         $appDir = Join-Path $TestDrive 'squashfs-root'
         $bin = Join-Path $appDir 'usr' 'bin'
         $null = New-Item -ItemType Directory -Path $bin, (Join-Path $appDir 'usr' 'share' 'applications')
@@ -1623,7 +1623,7 @@ Describe 'Velopack packaging (T-017)' {
         $problems | Should -Match '2 \.desktop files at its root'
         $problems | Should -Match "sq\.version has version '1\.2\.3', expected '1\.2\.4'"
     }
-    It 'accepts only the pinned AppImage runtime: commit, libfuse version and vpk (T-265)' {
+    It 'accepts only the pinned AppImage runtime: commit, libfuse version and vpk (T-266)' {
         $pins = Get-AppImageRuntimeSettings
         $pins.Commit | Should -Match '^[0-9a-f]{40}$'
         $pins.VpkVersion | Should -BeExactly ((Get-Content -LiteralPath (Join-Path $script:RepoRoot '.config' 'dotnet-tools.json') -Raw | ConvertFrom-Json -AsHashtable).tools.vpk.version)
@@ -1636,7 +1636,7 @@ Describe 'Velopack packaging (T-017)' {
         $problems | Should -Match 'not the pinned commit'
         $problems | Should -Match "holds no libfuse $([regex]::Escape($pins.LibfuseVersion))"
     }
-    It 'packs the source of the AppImage runtime and of libfuse with a README (T-265, LGPL)' {
+    It 'packs the source of the AppImage runtime and of libfuse with a README (T-266, LGPL)' {
         $pins = Get-AppImageRuntimeSettings
         @($pins.Inputs | ForEach-Object Name) | Should -BeExactly @("type2-runtime-$($pins.Commit).tar.gz", "fuse-$($pins.LibfuseVersion).tar.xz")
         foreach ($sourceInput in $pins.Inputs) { $sourceInput.Sha256 | Should -Match '^[0-9a-f]{64}$' }
@@ -1850,7 +1850,7 @@ Describe 'macOS packaging (T-019)' {
             # Elsewhere a file with the Mach-O magic is enough (nothing is signed there).
             if ($machO) { Copy-Item -LiteralPath $machO -Destination $target }
             else { [System.IO.File]::WriteAllBytes($target, [byte[]](0xCF, 0xFA, 0xED, 0xFE, 0x0C, 0x00)) }
-            # Executable like a real publish (Linux, T-264: the copy must keep the bit).
+            # Executable like a real publish (Linux, T-255: the copy must keep the bit).
             if (-not $IsWindows) { [System.IO.File]::SetUnixFileMode($target, [System.IO.UnixFileMode]'UserRead, UserWrite, UserExecute, GroupRead, GroupExecute, OtherRead, OtherExecute') }
         }
         New-StandInFile (Join-Path $script:MacPublish 'LayerPeek.Core.pdb') 'pdb'
@@ -3022,7 +3022,7 @@ Describe 'AOT smoke backup of the data and log folders' {
             @($smokeProfile.Preferences | ForEach-Object Path) | Should -BeExactly @((Join-Path $library 'Preferences' "$id.plist"), (Join-Path $library 'Preferences' 'LayerPeek.plist'))
         }
         elseif ($IsLinux) {
-            # T-264: the XDG folders of the app (AppDataPaths, T-254): data, state with the logs, settings, cache.
+            # T-255: the XDG folders of the app (AppDataPaths, T-255): data, state with the logs, settings, cache.
             $userHome = [Environment]::GetFolderPath('UserProfile')
             $xdg = { param($Variable, [string[]] $Default) $v = [Environment]::GetEnvironmentVariable($Variable); if ($v -and [System.IO.Path]::IsPathFullyQualified($v)) { $v } else { Join-Path $userHome @Default } }
             $smokeProfile.Folders | Should -BeExactly @(
@@ -3357,7 +3357,7 @@ Describe 'FFmpeg source of a release (T-199)' {
         Get-FFmpegSourceFileName -Version '1.2.3' -Os 'macos' | Should -BeExactly 'ffmpeg-source-1.2.3-macos.tar.xz'
         Get-FFmpegSourceFileName -Version '1.2.3' -Os 'linux' | Should -BeExactly 'ffmpeg-source-1.2.3-linux.tar.xz'
     }
-    It 'links the Linux source archive only once Linux is an OS of every release (T-265)' {
+    It 'links the Linux source archive only once Linux is an OS of every release (T-266)' {
         # Not yet: linux-x64 is not uploadable before the first Linux release.
         Get-FFmpegSourceNotice -Repository 'o/r' -Version '1.0.0' | Should -Not -Match 'linux'
         Get-FFmpegSourceNotice -Repository 'o/r' -Version '1.0.0' -Os windows, macos, linux | Should -Match ([regex]::Escape('macOS [`ffmpeg-source-1.0.0-macos.tar.xz`](https://github.com/o/r/releases/download/v1.0.0/ffmpeg-source-1.0.0-macos.tar.xz), Linux [`ffmpeg-source-1.0.0-linux.tar.xz`](https://github.com/o/r/releases/download/v1.0.0/ffmpeg-source-1.0.0-linux.tar.xz).'))

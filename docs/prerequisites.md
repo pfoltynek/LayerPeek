@@ -4,7 +4,7 @@ Aplikace se publikuje jako **Native AOT** – výsledkem je jeden nativní spust
 
 > **Důležité:**
 > - Pro běžný vývoj (`dotnet build`, `dotnet run`, `dotnet test`, ladění F5 ve VS Code) stačí .NET SDK. Nativní toolchain je potřeba **jen pro `dotnet publish`** s AOT. **Výjimka: první `dotnet build` přeloží knihovny FFmpeg ze zdrojů, takže potřebuje toolchain platformy: na Windows MSYS2 s MinGW-w64 (T-202, `winget install MSYS2.MSYS2` a balíčky `make diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm`), na macOS Xcode Command Line Tools (T-026, `xcode-select --install`).** Bez něj build hned na začátku (nic nestahuje) skončí chybou s návodem (`MSYS2 with MinGW-w64 is not installed in C:\msys64 …` / `The Xcode Command Line Tools are not installed (or not selected). …`). Další buildy používají cache a toolchain už nepotřebují. Bez kamery jde vždy `dotnet build -p:LayerPeekFFmpegEnabled=false`.
-> - AOT nejde kompilovat napříč OS: Windows binárky se sestavují na Windows, macOS binárky na macOS, Linux (`linux-x64`, T-264; zatím se nevydává, viz „Linux“) na Linuxu v kontejneru. Vydávané RID: `win-x64`, `win-arm64` a `osx-arm64` (rozhodnuto 2026-10-21, `win-arm64` rozhodnutím uživatele 2026-11-12): `win-arm64` se na Windows x64 křížově překládá a balí (T-224, T-225, T-226) a od prvního vydání po 1.0.0 se nahrává s `win-x64` (rozhodnutí uživatele 2026-11-16; ověření na zařízení ARM64 dodatečně v T-227).
+> - AOT nejde kompilovat napříč OS: Windows binárky se sestavují na Windows, macOS binárky na macOS, Linux (`linux-x64`, T-255; zatím se nevydává, viz „Linux“) na Linuxu v kontejneru. Vydávané RID: `win-x64`, `win-arm64` a `osx-arm64` (rozhodnuto 2026-10-21, `win-arm64` rozhodnutím uživatele 2026-11-12): `win-arm64` se na Windows x64 křížově překládá a balí (T-224, T-225, T-226) a od prvního vydání po 1.0.0 se nahrává s `win-x64` (rozhodnutí uživatele 2026-11-16; ověření na zařízení ARM64 dodatečně v T-227).
 > - CI (GitHub Actions, T-218) jen sestaví, otestuje a AOT publikuje na Windows i macOS (viz „CI (GitHub Actions)“). Nic nevydává: binárky pro vydání se dál sestavují lokálně skripty pro vydání (T-055, postup v [release.md](release.md)). Pro nahrání na GitHub je potřeba `gh` CLI (viz „Vydání“).
 
 ## Společné (obě platformy)
@@ -48,9 +48,9 @@ volí sami (GitHub nabízí vlastní adresu noreply v *Settings → Emails*).
 
 ## Nativní knihovny FFmpeg (kamera)
 
-Projekt `LayerPeek.Camera.FFmpeg` potřebuje nativní knihovny FFmpeg 9.0.2 (LGPL verze 3 nebo novější, sdílené knihovny). Knihovny nejsou v repozitáři. Obstará je build (`build/FFmpeg.targets`): na všech platformách stáhne stejný oficiální zdrojový tarball `ffmpeg-9.0.2.tar.xz` z ffmpeg.org (~12 MB), ověří ho podle připnutého SHA256 a přeloží ho skriptem buildu platformy jen s tím, co aplikace používá (žádné externí knihovny). Windows od T-202 (do té doby hotový build BtbN se ~50 přibalenými knihovnami), macOS od T-026, Linux od T-262 (vždy vlastní build, nikdy FFmpeg distribuce – vazby `FFmpeg.AutoGen` jsou vázané na ABI FFmpeg 9).
+Projekt `LayerPeek.Camera.FFmpeg` potřebuje nativní knihovny FFmpeg 9.0.2 (LGPL verze 3 nebo novější, sdílené knihovny). Knihovny nejsou v repozitáři. Obstará je build (`build/FFmpeg.targets`): na všech platformách stáhne stejný oficiální zdrojový tarball `ffmpeg-9.0.2.tar.xz` z ffmpeg.org (~12 MB), ověří ho podle připnutého SHA256 a přeloží ho skriptem buildu platformy jen s tím, co aplikace používá (žádné externí knihovny). Windows od T-202 (do té doby hotový build BtbN se ~50 přibalenými knihovnami), macOS od T-026, Linux od T-256 (vždy vlastní build, nikdy FFmpeg distribuce – vazby `FFmpeg.AutoGen` jsou vázané na ABI FFmpeg 9).
 
-| | Windows (`win-x64`, T-202) | Windows ARM64 (`win-arm64`, T-225) | macOS (`osx-arm64`, T-026) | Linux (`linux-x64`, T-262) |
+| | Windows (`win-x64`, T-202) | Windows ARM64 (`win-arm64`, T-225) | macOS (`osx-arm64`, T-026) | Linux (`linux-x64`, T-256) |
 |---|---|---|---|---|
 | Skript buildu | `build/windows/build-ffmpeg.sh` (MSYS2 + MinGW-w64) | týž skript, křížově na x64 s llvm-mingw ze shellu MSYS2 | `build/macos/build-ffmpeg.sh` (Xcode Command Line Tools) | `build/linux/build-ffmpeg.sh` (clang, make, nasm systému) |
 | Kdy | každý build bez RID na x64 a `-r win-x64` | jen `-r win-arm64` (publish, `release-build.ps1`) | každý build na Macu s Apple Silicon | každý build na Linuxu x64 bez RID a `-r linux-x64` |
@@ -59,7 +59,7 @@ Projekt `LayerPeek.Camera.FFmpeg` potřebuje nativní knihovny FFmpeg 9.0.2 (LGP
 | Cache | `%LOCALAPPDATA%\LayerPeek.Build\ffmpeg\win-x64-<klíč>\` | `…\ffmpeg\win-arm64-<klíč>\` + `…\ffmpeg\llvm-mingw-<verze>-ucrt-x86_64\` | `~/Library/Caches/LayerPeek.Build/ffmpeg/osx-arm64-<klíč>/` | `$XDG_CACHE_HOME/LayerPeek.Build/ffmpeg/linux-x64-<klíč>/` (výchozí `~/.cache/…`) |
 | První build | stáhne tarball a přeloží ho (na 16 vláknech asi 3,5 min) | stáhne llvm-mingw (~190 MB) a tarball, přeloží (první publish celkem 4 min 36 s) | stáhne tarball a přeloží ho (na Apple Silicon asi 30–60 s) | stáhne tarball a přeloží ho (na 16 vláknech asi 30 s) |
 
-Klíč cache = SHA256 ze SHA256 tarballu a obsahu skriptu buildu (u `win-arm64` i SHA256 zipu llvm-mingw, na Linuxu i obsahu `/etc/os-release`), takže změna příznaků, verze, toolchainu nebo distribuce sestaví novou cache. Na Linuxu tak knihovny hostitele (novější glibc) a knihovny buildovacího kontejneru Ubuntu 24.04 (glibc 2.39, má navíc vlastní svazek s cache) nikdy nesdílejí složku; knihovny pro vydání a CI vznikají jen v kontejneru (T-264, T-267). Staré složky cache (i `<sha256>` z doby BtbN) build nemaže, smazat je jde ručně.
+Klíč cache = SHA256 ze SHA256 tarballu a obsahu skriptu buildu (u `win-arm64` i SHA256 zipu llvm-mingw, na Linuxu i obsahu `/etc/os-release`), takže změna příznaků, verze, toolchainu nebo distribuce sestaví novou cache. Na Linuxu tak knihovny hostitele (novější glibc) a knihovny buildovacího kontejneru Ubuntu 24.04 (glibc 2.39, má navíc vlastní svazek s cache) nikdy nesdílejí složku; knihovny pro vydání a CI vznikají jen v kontejneru (T-255, T-265). Staré složky cache (i `<sha256>` z doby BtbN) build nemaže, smazat je jde ručně.
 
 Společné:
 
@@ -290,23 +290,28 @@ Podporuje se jen Apple Silicon (`osx-arm64`), Intel Macy (`osx-x64`) ani univers
 
 ## Linux
 
-Vývoj na Linuxu (T-253, rozhodnutí uživatele 2026-11-28). Port je rozpracovaný v úkolech T-253 až T-271 v integrační větvi
+Vývoj na Linuxu (T-255, rozhodnutí uživatele 2026-11-28). Port je rozpracovaný v úkolech T-254 až T-270 a T-274 až T-284 v integrační větvi
 `feature/linux-support`; Linux zatím **není podporovaná platforma** a nic se pro něj nevydává (první vydání až po celém
-rozpadu T-253 až T-271). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a poslední ne-LTS, Debian stable, Arch/CachyOS
+rozpadu T-254 až T-270 a T-274 až T-284). Cílové distribuce: Ubuntu/Kubuntu LTS 24.04 a 26.04 a poslední ne-LTS, Debian stable, Arch/CachyOS
 (GNOME i KDE Plasma), jen `linux-x64`, minimální glibc 2.39. Ověřeno 2026-11-28 na CachyOS x64 (KDE Plasma, Wayland).
+
+> **Plán správce upstreamu (T-254, 2026-11-29)** počítá navíc s kontejnerem Ubuntu 22.04 (glibc 2.35) v Docker Desktop
+> na Windows, křížovým buildem `linux-arm64`, balíčky `.deb` / `.rpm` (nfpm), AUR a Flathub (`flatpak-builder`). Tento
+> oddíl popisuje, co je ve větvi `feature/linux-support` implementované (Ubuntu 24.04, glibc 2.39, jen `linux-x64`,
+> AppImage); odchylky od plánu jsou otevřené otázky v `tasks/todo/T-254-linux-support-plan.md`.
 
 | Co | Poznámka |
 |---|---|
 | **.NET SDK podle `global.json`** | balíčky distribucí bývají starší než připnutá verze (`11.0.100`), proto instalace jen pro uživatele oficiálním skriptem, bez root práv a bez vlivu na systémové SDK: `curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh && bash dotnet-install.sh --version 11.0.100 --install-dir ~/.dotnet`. Pak do `~/.bashrc` / `~/.zshrc` (fish: `set -gx …`): `export DOTNET_ROOT=$HOME/.dotnet` a `export PATH=$HOME/.dotnet:$PATH`. Ověření: `dotnet --list-sdks` vypíše `11.0.100 [~/.dotnet/sdk]` |
 | knihovny běhu .NET | `libicu`, `zlib`, `libssl` – na desktopové instalaci bývají; jinak viz tabulka balíčků níže |
-| knihovny Avalonie | `fontconfig` (SkiaSharp, i pro UI testy), pro běh aplikace X11 (`libx11`, `libice`, `libsm`) a Wayland (`libwayland-client`, `libxkbcommon`); D-Bus sezení (`libdbus`) pro ikonu v oznamovací oblasti (T-256), klíčenku (T-258) a notifikace (T-259) |
-| **Podman** (doporučeno) nebo Docker | pro sdílený buildovací kontejner Ubuntu 24.04 (`build/linux/Containerfile`, `build/linux/container.sh`), ve kterém se sestavují binárky pro vydání (glibc 2.39), UI snímky (T-255), FFmpeg (T-262) a AOT publish (T-264). Pro běžný `dotnet build` / `dotnet test` na hostiteli není potřeba. Podman běží bez root práv; Docker potřebuje uživatele ve skupině `docker` |
-| **nástroje pro build FFmpeg** (T-262) | `clang`, `make`, `nasm`, `tar`, `xz`, `cmp` (diffutils) a `readelf` (binutils): první `dotnet build` z nich přeloží knihovny kamery (asi 30 s, jednou; oddíl „FFmpeg“ výše). Bez nich build skončí chybou s návodem; `-p:LayerPeekFFmpegEnabled=false` sestaví bez kamery. V kontejneru už jsou |
-| *(volitelně)* Native AOT publish mimo kontejner | `clang`, `lld` a `zlib` (dev) podle [dokumentace .NET](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites): Ubuntu/Debian `sudo apt install clang lld zlib1g-dev`, Arch/CachyOS `sudo pacman -S --needed clang lld zlib`. Jen pro zkoušky na hostiteli (binárka pak potřebuje glibc hostitele); publish pro vydání běží v kontejneru (T-264, níže), kde už jsou |
-| *(volitelně)* **PowerShell 7** + **Pester 5+** | pro `scripts/release-build.ps1`, `scripts/aot-smoke.ps1` a testy skriptů (T-264). Jako dotnet global tool do `~/.dotnet/tools`: `dotnet tool install --global PowerShell --version 7.6.10` (spustit mimo repozitář, `global.json` jinak vybere jiné SDK). Verze 7.6.x potřebuje běhové prostředí .NET 10 ve stejném `DOTNET_ROOT`: `bash dotnet-install.sh --runtime dotnet --channel 10.0 --install-dir ~/.dotnet`. **PowerShell 7.7.0 jako dotnet tool na Linuxu nefunguje** (při startu hledá knihovnu ETW Windows `api-ms-win-eventing-provider-l1-1-0.dll`, ověřeno 2026-11-29). Do `PATH` přidat `~/.dotnet/tools`. Pester: `pwsh -NoProfile -Command "Install-Module Pester -Scope CurrentUser -MinimumVersion 5.0.0 -Force"`. Alternativa: balíček distribuce (Arch AUR `powershell-bin`, Ubuntu repozitář Microsoftu) |
-| *(volitelně)* `squashfs-tools` (`mksquashfs`) | E2E test aktualizace AppImage `LinuxUpdateE2ETests` na hostiteli (`LAYERPEEK_E2E=1`, T-265); bez něj se test přeskočí. V kontejneru už je (balení vydání) |
-| *(volitelně)* **Chromium** (balíček distribuce) | jen pro E2E testy webu přes proxy (`tests/LayerPeek.E2E.Tests`, T-268, rozhodnutí uživatele 2026-11-28). Testy nic nestahují (`playwright install` se nevolá) a vezmou první nainstalovaný: Chromium distribuce podle cesty (`/usr/bin/chromium`, `/usr/bin/chromium-browser`), Google Chrome (kanál Playwrightu `chrome`, `/opt/google/chrome/chrome`), Microsoft Edge (`msedge`, `/opt/microsoft/msedge/msedge`). Arch `pacman -S chromium`, Debian `apt install chromium` (ověřeno Arch: Chromium 158, Debian 13: Chromium 156). **Ubuntu** od 20.04 má Chromium jen jako snap (`chromium-browser` je obal `/snap/bin/chromium`); ten testy nepoužijí (omezení snapu pro profil v dočasné složce), na Ubuntu tedy Google Chrome z `.deb`, jinak se testy přeskočí s důvodem. Bez prohlížeče se testy prohlížeče přeskočí (`dotnet test` neselže) |
-| *(volitelně)* `dbus-daemon` | soukromá sběrnice pro integrační testy D-Bus (T-261: falešný systemd-logind; systémové sběrnice se netknou); bez něj se ty testy přeskočí. Ubuntu/Debian balíček `dbus-daemon`, Arch `dbus`; v kontejneru už je |
+| knihovny Avalonie | `fontconfig` (SkiaSharp, i pro UI testy), pro běh aplikace X11 (`libx11`, `libice`, `libsm`) a Wayland (`libwayland-client`, `libxkbcommon`); D-Bus sezení (`libdbus`) pro ikonu v oznamovací oblasti (T-260), klíčenku (T-257) a notifikace (T-258) |
+| **Podman** (doporučeno) nebo Docker | pro sdílený buildovací kontejner Ubuntu 24.04 (`build/linux/Containerfile`, `build/linux/container.sh`), ve kterém se sestavují binárky pro vydání (glibc 2.39), UI snímky (T-260), FFmpeg (T-256) a AOT publish (T-255). Pro běžný `dotnet build` / `dotnet test` na hostiteli není potřeba. Podman běží bez root práv; Docker potřebuje uživatele ve skupině `docker` |
+| **nástroje pro build FFmpeg** (T-256) | `clang`, `make`, `nasm`, `tar`, `xz`, `cmp` (diffutils) a `readelf` (binutils): první `dotnet build` z nich přeloží knihovny kamery (asi 30 s, jednou; oddíl „FFmpeg“ výše). Bez nich build skončí chybou s návodem; `-p:LayerPeekFFmpegEnabled=false` sestaví bez kamery. V kontejneru už jsou |
+| *(volitelně)* Native AOT publish mimo kontejner | `clang`, `lld` a `zlib` (dev) podle [dokumentace .NET](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites): Ubuntu/Debian `sudo apt install clang lld zlib1g-dev`, Arch/CachyOS `sudo pacman -S --needed clang lld zlib`. Jen pro zkoušky na hostiteli (binárka pak potřebuje glibc hostitele); publish pro vydání běží v kontejneru (T-255, níže), kde už jsou |
+| *(volitelně)* **PowerShell 7** + **Pester 5+** | pro `scripts/release-build.ps1`, `scripts/aot-smoke.ps1` a testy skriptů (T-255). Jako dotnet global tool do `~/.dotnet/tools`: `dotnet tool install --global PowerShell --version 7.6.10` (spustit mimo repozitář, `global.json` jinak vybere jiné SDK). Verze 7.6.x potřebuje běhové prostředí .NET 10 ve stejném `DOTNET_ROOT`: `bash dotnet-install.sh --runtime dotnet --channel 10.0 --install-dir ~/.dotnet`. **PowerShell 7.7.0 jako dotnet tool na Linuxu nefunguje** (při startu hledá knihovnu ETW Windows `api-ms-win-eventing-provider-l1-1-0.dll`, ověřeno 2026-11-29). Do `PATH` přidat `~/.dotnet/tools`. Pester: `pwsh -NoProfile -Command "Install-Module Pester -Scope CurrentUser -MinimumVersion 5.0.0 -Force"`. Alternativa: balíček distribuce (Arch AUR `powershell-bin`, Ubuntu repozitář Microsoftu) |
+| *(volitelně)* `squashfs-tools` (`mksquashfs`) | E2E test aktualizace AppImage `LinuxUpdateE2ETests` na hostiteli (`LAYERPEEK_E2E=1`, T-266); bez něj se test přeskočí. V kontejneru už je (balení vydání) |
+| *(volitelně)* **Chromium** (balíček distribuce) | jen pro E2E testy webu přes proxy (`tests/LayerPeek.E2E.Tests`, T-274, rozhodnutí uživatele 2026-11-28). Testy nic nestahují (`playwright install` se nevolá) a vezmou první nainstalovaný: Chromium distribuce podle cesty (`/usr/bin/chromium`, `/usr/bin/chromium-browser`), Google Chrome (kanál Playwrightu `chrome`, `/opt/google/chrome/chrome`), Microsoft Edge (`msedge`, `/opt/microsoft/msedge/msedge`). Arch `pacman -S chromium`, Debian `apt install chromium` (ověřeno Arch: Chromium 158, Debian 13: Chromium 156). **Ubuntu** od 20.04 má Chromium jen jako snap (`chromium-browser` je obal `/snap/bin/chromium`); ten testy nepoužijí (omezení snapu pro profil v dočasné složce), na Ubuntu tedy Google Chrome z `.deb`, jinak se testy přeskočí s důvodem. Bez prohlížeče se testy prohlížeče přeskočí (`dotnet test` neselže) |
+| *(volitelně)* `dbus-daemon` | soukromá sběrnice pro integrační testy D-Bus (T-262: falešný systemd-logind; systémové sběrnice se netknou); bez něj se ty testy přeskočí. Ubuntu/Debian balíček `dbus-daemon`, Arch `dbus`; v kontejneru už je |
 
 Balíčky (ověřené názvy pro Ubuntu 24.04; Debian a Arch podle stejných knihoven):
 
@@ -320,19 +325,19 @@ Na desktopové instalaci s GNOME nebo KDE Plasma je většina z toho už nainsta
 .NET SDK a Podman.
 
 Virtuální stroje s desktopem pro ruční ověření na distribucích matice T-270, které nemáte nainstalované (Incus na
-Linuxu, Hyper-V na Windows, macOS později): návrh a postup v [test-vms.md](test-vms.md) (T-272, implementace T-276 až
-T-279).
+Linuxu, Hyper-V na Windows, macOS později): návrh a postup v [test-vms.md](test-vms.md) (T-276, implementace T-280 až
+T-283).
 
 **Build a testy:**
 
 ```bash
-dotnet build                                   # první build přeloží FFmpeg pro kameru (T-262, asi 30 s)
+dotnet build                                   # první build přeloží FFmpeg pro kameru (T-256, asi 30 s)
 dotnet test
 dotnet run --project src/LayerPeek.App         # proti simulátoru: dotnet run --project tools/PrusaSimulator
 ```
 
 Knihovny FFmpeg z hostitele jsou jen pro vývoj (`Needs glibc:` v `FFmpeg-BUILD.txt` vedle aplikace ukazuje, jakou glibc
-potřebují); pro vydání a CI se překládají v buildovacím kontejneru (glibc 2.39, T-262).
+potřebují); pro vydání a CI se překládají v buildovacím kontejneru (glibc 2.39, T-256).
 
 **Buildovací kontejner** (Ubuntu 24.04, glibc 2.39 = nejstarší podporovaný Linux; glibc je kompatibilní jen dopředu, proto
 se binárky pro vydání sestavují v něm, ne na hostiteli s novější glibc):
@@ -343,13 +348,13 @@ build/linux/container.sh dotnet test
 build/linux/container.sh bash                  # shell v kontejneru
 build/linux/container.sh --rebuild …           # obraz znovu (změna Containerfile ho sestaví sama: tag obsahuje jeho hash)
 build/linux/container.sh --reset …             # bez výstupu předchozích buildů, cache NuGet a cache FFmpeg
-build/linux/container.sh --distro arch …       # obraz Arch (edge job CI, build/linux/Containerfile.arch, T-267)
+build/linux/container.sh --distro arch …       # obraz Arch (edge job CI, build/linux/Containerfile.arch, T-265)
 build/linux/container.sh --export-always --export artifacts/ci -- bash build/linux/ci.sh minimum   # job CI lokálně
 build/linux/container.sh --export <cesta> …    # po příkazu zkopíruje <cesta> z kontejneru do pracovní kopie
 LAYERPEEK_CONTAINER_ENGINE=docker build/linux/container.sh …   # Docker místo Podmanu
 ```
 
-**Native AOT publish a sestavení vydání** (T-264, rozhodnutí uživatele 2026-11-28: vždy v kontejneru, minimální glibc
+**Native AOT publish a sestavení vydání** (T-255, rozhodnutí uživatele 2026-11-28: vždy v kontejneru, minimální glibc
 2.39):
 
 ```bash
@@ -363,7 +368,7 @@ build/linux/container.sh --export artifacts/aot -- bash -c 'dotnet publish src/L
 než 2.39 (`objdump -T`, `Get-GlibcRequirementProblems`; jinak build selže) a spustí smoke test na hostiteli (potřebuje
 přihlášenou plochu). Pak v kontejneru zabalí AppImage (`build/linux/pack-appimage.sh`, `vpk` + `mksquashfs`), zkontroluje
 ji, podepíše feed `releases.linux-x64.json` (klíč jako na Windows a macOS, nebo `-SkipFeedSignature` pro zkoušku) a přiloží
-zdroje FFmpeg a runtime AppImage (T-265, `docs/velopack.md` bod 10a). `linux-x64` se zatím nenahrává (první vydání pro
+zdroje FFmpeg a runtime AppImage (T-266, `docs/velopack.md` bod 10a). `linux-x64` se zatím nenahrává (první vydání pro
 Linux až po celém rozpadu); `release.ps1` a `release-upload.ps1` na Linuxu odmítnou běžet. Kontejner spouští příkazy s `--init`
 (jinak .NET jako PID 1 při ukončování podřízených procesů testů spadne s „Error while reaping child“).
 
@@ -373,17 +378,17 @@ Nativní závislosti publikované aplikace (ověřeno 2026-11-29, publish z kont
 |---|---|---|
 | `libc.so.6`, `libm.so.6`, `ld-linux-x86-64.so.2` | systém (glibc ≥ 2.39) | jediné `NEEDED` spustitelného souboru `LayerPeek`; nejnovější potřebná verze symbolů 2.38 |
 | `libSkiaSharp.so`, `libHarfBuzzSharp.so` | přibalené (NuGet SkiaSharp / HarfBuzzSharp) | Skia potřebuje ze systému `libfontconfig.so.1` (a tím FreeType, Expat) |
-| `libavformat.so.63`, `libavcodec.so.63`, `libavutil.so.61`, `libswscale.so.10` | přibalené (vlastní build T-262) | jen glibc |
-| `libwayland-client`, `libwayland-cursor`, `libwayland-egl`, `libxkbcommon`, `libEGL` (+ ovladač Mesa / GPU) | systém, `dlopen` | backend Wayland (výchozí, T-256), vykreslování přes EGL |
-| `libX11`, `libX11-xcb`, `libxcb*`, `libICE`, `libSM` | systém, `dlopen` | volba X11 (T-256); `libX11` načítá i EGL Mesa |
+| `libavformat.so.63`, `libavcodec.so.63`, `libavutil.so.61`, `libswscale.so.10` | přibalené (vlastní build T-256) | jen glibc |
+| `libwayland-client`, `libwayland-cursor`, `libwayland-egl`, `libxkbcommon`, `libEGL` (+ ovladač Mesa / GPU) | systém, `dlopen` | backend Wayland (výchozí, T-260), vykreslování přes EGL |
+| `libX11`, `libX11-xcb`, `libxcb*`, `libICE`, `libSM` | systém, `dlopen` | volba X11 (T-260); `libX11` načítá i EGL Mesa |
 | `libicuuc`, `libicui18n`, `libicudata` | systém, `dlopen` | globalizace .NET (formáty a řazení v 8 jazycích) |
 | `libssl.so.3`, `libcrypto.so.3` | systém, `dlopen` | kryptografie .NET (např. HTTPS) |
 | `libz.so.1` | systém | |
 
 D-Bus (tray, klíčenka, notifikace, logind) jde přes spravovaný Tmds.DBus, bez `libdbus`. Publish složka obsahuje i
-`LayerPeek.dbg` (ladicí symboly, ~87 MB) a `*.pdb`; do AppImage nejdou (`build/linux/pack-appimage.sh` je vynechá, T-265).
+`LayerPeek.dbg` (ladicí symboly, ~87 MB) a `*.pdb`; do AppImage nejdou (`build/linux/pack-appimage.sh` je vynechá, T-266).
 
-**Referenční snímky UI testů Linuxu** (`tests/LayerPeek.App.UiTests/Snapshots/linux/`, T-255) vznikají jen v kontejneru
+**Referenční snímky UI testů Linuxu** (`tests/LayerPeek.App.UiTests/Snapshots/linux/`, T-260) vznikají jen v kontejneru
 (rozhodnutí uživatele 2026-11-28), aby nezávisely na distribuci hostitele:
 
 ```bash
@@ -457,7 +462,7 @@ pwsh scripts/aot-smoke.ps1 -Seconds 15             # delší běh (Windows jen w
 
 Skript publikuje aplikaci (Release) do dočasné složky mimo repozitář, spustí ji a ověří, že po `-Seconds` sekundách (výchozí 10) stále běží. S parametrem `-PublishDir <složka>` místo publikování ověří už hotovou publish složku a nechá ji beze změny (používá `scripts/release-build.ps1`). Pak proces ukončí a dočasnou složku smaže (i při chybě). Při neúspěchu vrací nenulový exit code a vypíše výstup aplikace. Vyžaduje PowerShell 7.2+ a nativní toolchain popsaný výše.
 
-Release exe nemá testovací režim. Skript proto těsně před jeho spuštěním odsune složky dat, logů a mezipaměti aplikace (Linux `$XDG_DATA_HOME/LayerPeek`, `$XDG_STATE_HOME/LayerPeek` s logy, `$XDG_CONFIG_HOME/LayerPeek` a `$XDG_CACHE_HOME/LayerPeek`, T-264; macOS `~/Library/Application Support/LayerPeek`, `~/Library/Logs/LayerPeek` a `~/Library/Caches/LayerPeek`, Windows `%APPDATA%\LayerPeek`, `%LOCALAPPDATA%\LayerPeek\logs` a `%LOCALAPPDATA%\LayerPeek\cache`, T-196; mezipaměti buildu FFmpeg `LayerPeek.Build` se nedotkne) vedle sebe jako `<složka>.aot-smoke-backup` a zapíše žurnál `<data>.aot-smoke-journal.json`. Na macOS stejně zálohuje i místa podle bundle identifikátoru (T-019): `~/Library/Saved Application State/<id>.savedState`, `~/Library/Caches/<id>`, `~/Library/HTTPStorages/<id>` a domény `defaults` `<id>` a `LayerPeek` (přes `defaults export/delete/import`, nikdy jako soubor, protože plist drží `cfprefsd`). Aplikace tak startuje s prázdným profilem. Po jejím ukončení skript smaže, co vytvořila, a zálohy vrátí (T-095). Když skript spadne nebo se přeruší, obnovu dokončí další běh, nebo ručně `pwsh scripts/aot-smoke.ps1 -RestoreOnly`.
+Release exe nemá testovací režim. Skript proto těsně před jeho spuštěním odsune složky dat, logů a mezipaměti aplikace (Linux `$XDG_DATA_HOME/LayerPeek`, `$XDG_STATE_HOME/LayerPeek` s logy, `$XDG_CONFIG_HOME/LayerPeek` a `$XDG_CACHE_HOME/LayerPeek`, T-255; macOS `~/Library/Application Support/LayerPeek`, `~/Library/Logs/LayerPeek` a `~/Library/Caches/LayerPeek`, Windows `%APPDATA%\LayerPeek`, `%LOCALAPPDATA%\LayerPeek\logs` a `%LOCALAPPDATA%\LayerPeek\cache`, T-196; mezipaměti buildu FFmpeg `LayerPeek.Build` se nedotkne) vedle sebe jako `<složka>.aot-smoke-backup` a zapíše žurnál `<data>.aot-smoke-journal.json`. Na macOS stejně zálohuje i místa podle bundle identifikátoru (T-019): `~/Library/Saved Application State/<id>.savedState`, `~/Library/Caches/<id>`, `~/Library/HTTPStorages/<id>` a domény `defaults` `<id>` a `LayerPeek` (přes `defaults export/delete/import`, nikdy jako soubor, protože plist drží `cfprefsd`). Aplikace tak startuje s prázdným profilem. Po jejím ukončení skript smaže, co vytvořila, a zálohy vrátí (T-095). Když skript spadne nebo se přeruší, obnovu dokončí další běh, nebo ručně `pwsh scripts/aot-smoke.ps1 -RestoreOnly`.
 
 Na macOS skript navíc ověří, že aplikace běží bez ikony v Docku (`lsappinfo`, typ `UIElement`). S `-PublishDir <LayerPeek.app>/Contents/MacOS` spustí exe uvnitř bundlu (tak to dělá `release-build.ps1` po podpisu) a registraci bundlu v LaunchServices, kterou spuštění vytvoří, po běhu zase odebere (`lsregister -u`, jen když bundle předtím registrovaný nebyl).
 
@@ -480,8 +485,8 @@ Workflow `.github/workflows/ci.yml` (T-218) běží při pushi do `develop`, `re
 | `Build and test (Windows)` | `windows-2025` (= obraz `windows-2025-vs2026`; VS 2026 s workloadem *Desktop development with C++*, Edge, PowerShell 7, Pester 5) | kroky 1–3, `win-x64` |
 | `Build and test (macOS)` | `xcode-27` (macOS 27, Apple Silicon, zatím *preview* obraz GitHubu; Xcode Command Line Tools, PowerShell 7, Pester 5) | kroky 1–3, `osx-arm64` |
 | `Cross-publish (win-arm64)` | `windows-2025` (navíc komponenta `Microsoft.VisualStudio.Component.VC.Tools.ARM64`, na obrazu předinstalovaná) | krok 4, souběžně s buildy, limit 20 min (studený běh ~7 min, teplý ~3 min) |
-| `Build and test (Linux minimum)` | `ubuntu-24.04` s Dockerem, uvnitř buildovací obraz Ubuntu 24.04 (`build/linux/Containerfile`) | T-267, **informativní**: kroky 1–3 pro `linux-x64` + kontrola glibc ≤ 2.39, přes `build/linux/ci.sh` |
-| `Build and test (Linux edge)` | `ubuntu-24.04` s Dockerem, uvnitř obraz `archlinux:latest` (`build/linux/Containerfile.arch`) | T-267, **informativní**: kroky 1–3 pro `linux-x64` na nejnovějších nástrojích |
+| `Build and test (Linux minimum)` | `ubuntu-24.04` s Dockerem, uvnitř buildovací obraz Ubuntu 24.04 (`build/linux/Containerfile`) | T-265, **informativní**: kroky 1–3 pro `linux-x64` + kontrola glibc ≤ 2.39, přes `build/linux/ci.sh` |
+| `Build and test (Linux edge)` | `ubuntu-24.04` s Dockerem, uvnitř obraz `archlinux:latest` (`build/linux/Containerfile.arch`) | T-265, **informativní**: kroky 1–3 pro `linux-x64` na nejnovějších nástrojích |
 | `CI result` | `ubuntu-24.04` | jediná povinná kontrola: projde, když oba buildy i křížový publish prošly, nebo když nebyly potřeba (linuxové joby zatím nečeká) |
 
 - **Pull request jen s dokumentací / úkoly:** buildy se přeskočí a `CI result` hned projde (žádné `paths-ignore`, povinná kontrola tak nikdy nečeká). Za takovou změnu se počítá, když je **každý** změněný soubor v `tasks/`, v `docs/` nebo je to `*.md` v kořeni repozitáře. **Výjimky:** `manuals/**`, `docs/troubleshooting.md` a `CHANGELOG.md` čtou testy (`UserManualTests`, `NotificationAndUpdateInfrastructureTests`, `ReleaseOrchestrator.Tests.ps1`), proto se vždy buildí a testuje. **Kdo přidá test, který čte soubor v `docs/` nebo `*.md` v kořeni, doplní ho do výjimek v kroku `Classify the changed files`.** **Push** (do `develop`, `release/**`, `hotfix/**`) a ruční spuštění **vždy** buildí a testují, i když push mění jen dokumentaci: běh pushe může zastupovat dřívější pushe, jejichž běh se nespustil (viz souběh), a vlastní rozdíl pushe by jejich kód neukázal (2026-11-15: push jen s dokumentací zrušil běh pushe s kódem a prošel bez testů, T-218).
@@ -497,7 +502,7 @@ Workflow `.github/workflows/ci.yml` (T-218) běží při pushi do `develop`, `re
   - MSYS2 jen při minutí cache FFmpeg, `msystem: MSYS`, balíčky `make diffutils` (překladač je llvm-mingw).
   - NuGet: vlastní předpona `nuget-win-arm64-Windows-…` (`restore-keys` nejdřív vlastní, pak `nuget-Windows-` jobu Windows), aby job Windows při minutí nedostal menší sadu balíčků tohoto jobu.
   - Teplý běh (všechny cache trefené) nic nestahuje ani nepřekládá: v logu buildu není „Downloading the ARM64 toolchain llvm-mingw“ ani „Building FFmpeg from source“ a kroky MSYS2 / llvm-mingw jsou přeskočené.
-- **Linux (T-267, rozhodnutí uživatele 2026-11-28 a 2026-11-29):** oba joby sestaví obraz v každém běhu z definice
+- **Linux (T-265, rozhodnutí uživatele 2026-11-28 a 2026-11-29):** oba joby sestaví obraz v každém běhu z definice
   v repozitáři (žádný registr, token zůstává jen pro čtení) a spustí `build/linux/container.sh --distro ubuntu|arch
   --export-always --export artifacts/ci -- bash build/linux/ci.sh minimum|edge` – **lokálně stejným příkazem**. `ci.sh`
   sestaví Release a Debug, spustí testy bez E2E prohlížeče (TRX), alokační testy zvlášť, publish `linux-x64`

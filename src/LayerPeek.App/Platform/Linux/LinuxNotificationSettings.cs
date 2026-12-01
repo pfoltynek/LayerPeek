@@ -7,7 +7,7 @@ using LayerPeek.App.Notifications;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// The notification side of the settings window on Linux (T-259, user decision 2026-11-28): the desktop has no per-app
+/// The notification side of the settings window on Linux (T-258, user decision 2026-11-28): the desktop has no per-app
 /// switch the app could read, so the state is always "allowed" (the warning "notifications are turned off" and its button
 /// stay hidden) and <see cref="Open"/> opens nothing. The test notification (T-101) goes to the notification server like
 /// every notification; without a server it fails (the result says so).

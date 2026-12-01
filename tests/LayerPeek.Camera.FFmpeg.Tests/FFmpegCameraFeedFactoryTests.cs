@@ -58,7 +58,7 @@ public sealed class FFmpegCameraFeedFactoryTests
 
         Assert.StartsWith("avformat 63.", version, StringComparison.Ordinal);
         // All builds (build/windows/build-ffmpeg.sh T-202, build/macos/build-ffmpeg.sh T-026, build/linux/build-ffmpeg.sh
-        // T-262) are LGPL 3.
+        // T-256) are LGPL 3.
         Assert.EndsWith("(LGPL version 3 or later)", version, StringComparison.Ordinal);
     }
 
@@ -97,7 +97,7 @@ public sealed class FFmpegCameraFeedFactoryTests
     [InlineData("swresample-7", "libswresample.so.7")]
     public void LinuxLibraryNamesAreTheSonamesOfAnFFmpegBuild(string libraryName, string fileName)
     {
-        // T-262: build/linux/build-ffmpeg.sh names the files by their sonames.
+        // T-256: build/linux/build-ffmpeg.sh names the files by their sonames.
         Assert.Equal(fileName, FFmpegRuntime.LinuxFileName(libraryName));
     }
 }

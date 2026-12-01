@@ -12,7 +12,7 @@ public sealed partial class ThirdPartyLicensesTests
     private static readonly string RepositoryRoot = FindRepositoryRoot();
 
     /// <summary>
-    /// Runtime identifiers the app is published for (win-arm64: T-224, linux-x64: T-253). The App's project.assets.json holds
+    /// Runtime identifiers the app is published for (win-arm64: T-224, linux-x64: T-255). The App's project.assets.json holds
     /// the runtime packs of the RID of the last restore only, so the entries of the others are matched by name.
     /// </summary>
     private static readonly string[] PublishedRuntimes = ["win-x64", "win-arm64", "osx-arm64", "linux-x64"];
@@ -370,7 +370,7 @@ public sealed partial class ThirdPartyLicensesTests
     [Fact]
     public void FFmpegLinuxBuildIsLgplOnlyWithoutHardwareDecoders()
     {
-        // T-262 (user decision 2026-11-28): the own LGPL 3 build, no external library and no hardware decoder (T-263).
+        // T-256 (user decision 2026-11-28): the own LGPL 3 build, no external library and no hardware decoder (T-263).
         string configure = ConfigureFlags().Match(File.ReadAllText(Path.Combine(RepositoryRoot, "build", "linux", "build-ffmpeg.sh"))).Groups[1].Value;
 
         Assert.DoesNotContain("--enable-gpl", configure, StringComparison.Ordinal);
@@ -410,7 +410,7 @@ public sealed partial class ThirdPartyLicensesTests
     [Fact]
     public void FFmpegBuildsOfAllPlatformsHaveTheSameFeatures()
     {
-        // T-202, T-262: the same container, protocol, parser and decoder set on every OS; only the platform lines differ
+        // T-202, T-256: the same container, protocol, parser and decoder set on every OS; only the platform lines differ
         // (architecture, toolchain, threads, the hardware decoder of the OS).
         static string[] Common(string flags) =>
         [
@@ -551,7 +551,7 @@ public sealed partial class ThirdPartyLicensesTests
         Assert.Equal(minimum, pinned.Groups[1].Value);
     }
 
-    /// <summary>T-265: the AppImage runtime of the licences window is the one the release build checks and pins.</summary>
+    /// <summary>T-264: the AppImage runtime of the licences window is the one the release build checks and pins.</summary>
     [Fact]
     public void TheAppImageRuntimeIsThePinnedOne()
     {

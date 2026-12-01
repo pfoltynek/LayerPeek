@@ -10,7 +10,7 @@ using Tmds.DBus.Protocol;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// T-261: screen lock and resume from sleep through systemd-logind. The state and the signals are tested directly; the
+/// T-262: screen lock and resume from sleep through systemd-logind. The state and the signals are tested directly; the
 /// whole path (connection, <c>GetSession</c>, <c>GetAll</c>, <c>PropertiesChanged</c>, <c>PrepareForSleep</c>) against a
 /// fake logind on a private <c>dbus-daemon</c> (skipped where there is none, e.g. Windows and macOS).
 /// </summary>

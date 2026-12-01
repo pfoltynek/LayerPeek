@@ -3,7 +3,7 @@ namespace LayerPeek.Core.Settings;
 /// <summary>
 /// Per-user application data location:
 /// <c>%APPDATA%\LayerPeek</c> on Windows, <c>~/Library/Application Support/LayerPeek</c> on macOS,
-/// <c>$XDG_DATA_HOME/LayerPeek</c> (<c>~/.local/share/LayerPeek</c>) on Linux (T-254); settings
+/// <c>$XDG_DATA_HOME/LayerPeek</c> (<c>~/.local/share/LayerPeek</c>) on Linux (T-255); settings
 /// (<see cref="GetDefaultSettingsDirectory"/>, on Linux <c>$XDG_CONFIG_HOME/LayerPeek</c>), logs
 /// (<see cref="GetDefaultLogDirectory"/>) and caches (<see cref="GetDefaultCacheDirectory"/>) may live elsewhere.
 /// </summary>
@@ -33,7 +33,7 @@ public static class AppDataPaths
     }
 
     /// <summary>
-    /// The folder of <c>settings.json</c>: on Linux <c>$XDG_CONFIG_HOME/LayerPeek</c> (<c>~/.config/LayerPeek</c>, T-254),
+    /// The folder of <c>settings.json</c>: on Linux <c>$XDG_CONFIG_HOME/LayerPeek</c> (<c>~/.config/LayerPeek</c>, T-255),
     /// apart from the other data; on Windows and macOS the data folder (<see cref="GetDefaultDirectory"/>).
     /// </summary>
     /// <exception cref="InvalidOperationException">The OS does not provide a per-user folder for settings.</exception>
@@ -43,7 +43,7 @@ public static class AppDataPaths
     /// <summary>
     /// The standard per-user log folder of the OS (T-024): <c>%LOCALAPPDATA%\LayerPeek\logs</c> on Windows (logs
     /// stay on the machine, never roam), <c>~/Library/Logs/LayerPeek</c> on macOS (where Console.app looks),
-    /// <c>$XDG_STATE_HOME/LayerPeek/logs</c> (<c>~/.local/state/LayerPeek/logs</c>) on Linux (T-254).
+    /// <c>$XDG_STATE_HOME/LayerPeek/logs</c> (<c>~/.local/state/LayerPeek/logs</c>) on Linux (T-255).
     /// </summary>
     /// <exception cref="InvalidOperationException">The OS does not provide a per-user folder for logs.</exception>
     public static string GetDefaultLogDirectory()
@@ -64,7 +64,7 @@ public static class AppDataPaths
     /// <summary>
     /// The standard per-user cache folder of the OS (T-154: images of notifications, last camera frames; anything there may
     /// be deleted): <c>%LOCALAPPDATA%\LayerPeek\cache</c> on Windows (never roams), <c>~/Library/Caches/LayerPeek</c> on macOS,
-    /// <c>$XDG_CACHE_HOME/LayerPeek</c> (<c>~/.cache/LayerPeek</c>) on Linux (T-254).
+    /// <c>$XDG_CACHE_HOME/LayerPeek</c> (<c>~/.cache/LayerPeek</c>) on Linux (T-255).
     /// </summary>
     /// <exception cref="InvalidOperationException">The OS does not provide a per-user folder for it.</exception>
     public static string GetDefaultCacheDirectory()
@@ -83,7 +83,7 @@ public static class AppDataPaths
     }
 
     /// <summary>
-    /// Linux (T-265): the XDG data home itself (<c>$XDG_DATA_HOME</c>, <c>~/.local/share</c>), where the application menu
+    /// Linux (T-264): the XDG data home itself (<c>$XDG_DATA_HOME</c>, <c>~/.local/share</c>), where the application menu
     /// entry of the AppImage (<c>applications/</c>) and its icons (<c>icons/hicolor/</c>) go.
     /// </summary>
     /// <exception cref="InvalidOperationException">The home folder is not available.</exception>
@@ -91,7 +91,7 @@ public static class AppDataPaths
         XdgDirectories.BaseDirectory(XdgDirectories.DataHome, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 
     /// <summary>
-    /// Linux (T-266): the autostart folder of the Desktop Application Autostart Specification, <c>$XDG_CONFIG_HOME/autostart</c>
+    /// Linux (T-259): the autostart folder of the Desktop Application Autostart Specification, <c>$XDG_CONFIG_HOME/autostart</c>
     /// (<c>~/.config/autostart</c>).
     /// </summary>
     /// <exception cref="InvalidOperationException">The home folder is not available.</exception>
@@ -103,7 +103,7 @@ public static class AppDataPaths
         LinuxDirectory(variable, Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 
     /// <summary>
-    /// The folder of the app under the XDG base directory <paramref name="variable"/> (T-254): its value when absolute,
+    /// The folder of the app under the XDG base directory <paramref name="variable"/> (T-255): its value when absolute,
     /// otherwise the default under <paramref name="home"/>; the environment is passed in for tests.
     /// </summary>
     /// <exception cref="InvalidOperationException"><paramref name="home"/> is not an absolute path.</exception>

@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Renders the PNG icons of the Linux package (T-265) from the SVG sources of the app icon into
+# Renders the PNG icons of the Linux package (T-266) from the SVG sources of the app icon into
 # build/linux/appimage/icons/hicolor/<size>x<size>/apps/LayerPeek.png (the hicolor theme layout, copied into the AppDir
 # and, by the integration into the application menu, into ~/.local/share/icons/hicolor). 16, 24 and 32 px come from the
 # simplified design for small sizes (app-icon-small.svg, T-025), as the 16 and 32 px of the Windows .ico; 48 px and larger

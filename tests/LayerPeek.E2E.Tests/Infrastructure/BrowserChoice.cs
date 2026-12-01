@@ -3,7 +3,7 @@ namespace LayerPeek.E2E.Tests.Infrastructure;
 /// <summary>
 /// Which installed browser the tests drive: on Windows and macOS always Microsoft Edge (Playwright channel
 /// <c>msedge</c>); on Linux the distribution's Chromium (by its path), else Google Chrome (channel <c>chrome</c>), else
-/// Microsoft Edge (T-268). Nothing is ever downloaded: without any of them the browser tests are skipped.
+/// Microsoft Edge (T-274). Nothing is ever downloaded: without any of them the browser tests are skipped.
 /// </summary>
 /// <param name="Name">Shown in the skip reason.</param>
 /// <param name="Channel">Playwright channel, or <see langword="null"/> when <paramref name="ExecutablePath"/> is used.</param>

@@ -34,7 +34,7 @@ public partial class App : Application, ITrayAppCommands
     private readonly AuxiliaryWindowSlot _diagnosticsWindow = new();
     private readonly AuxiliaryWindowSlot _settingsWindow = new();
 
-    // T-265: the application menu entry of the running AppImage; null elsewhere.
+    // T-264: the application menu entry of the running AppImage; null elsewhere.
     private IAppMenuEntry? _appMenu;
 
     // One camera window per printer (T-014), created once the host runs; windows of different printers may be open together.
@@ -253,15 +253,15 @@ public partial class App : Application, ITrayAppCommands
         _instanceCommands.Attach(OnInstanceCommand, new AvaloniaUiDispatcher(), host.CreateLogger<InstanceCommandQueue>());
         if (OperatingSystem.IsLinux() && trayIcon is not null)
         {
-            // T-256: the tray icon is the only way into the app; without a host of tray icons the app explains it and quits.
+            // T-260: the tray icon is the only way into the app; without a host of tray icons the app explains it and quits.
             CheckTrayHost(host);
-            // T-265: the application menu entry of the AppImage (follows a moved file, offered once at the first start).
+            // T-264: the application menu entry of the AppImage (follows a moved file, offered once at the first start).
             StartAppMenu(host);
         }
     }
 
     /// <summary>
-    /// Linux AppImage (T-265, T-266, user decisions 2026-11-28): the menu entry and the start after login follow the AppImage
+    /// Linux AppImage (T-264, T-259, user decisions 2026-11-28): the menu entry and the start after login follow the AppImage
     /// when it was moved; the first start without a menu entry offers both once (<see cref="AppMenuOfferWindow"/>). Nothing
     /// outside an AppImage.
     /// </summary>
@@ -310,7 +310,7 @@ public partial class App : Application, ITrayAppCommands
         }
     }
 
-    /// <summary>"Uninstall…" of the settings (T-265): removes the menu entry and quits; the user deletes the AppImage.</summary>
+    /// <summary>"Uninstall…" of the settings (T-264): removes the menu entry and quits; the user deletes the AppImage.</summary>
     private void ShowUninstall()
     {
         if (_appMenu is not { } menu || _host is not { } host || _quit is { IsQuitting: true })
@@ -325,7 +325,7 @@ public partial class App : Application, ITrayAppCommands
             Uninstall = () =>
             {
                 menu.Remove();
-                // T-266: the start after login goes with the menu entry.
+                // T-259: the start after login goes with the menu entry.
                 if (host.Autostart.Autostart is XdgAutostart autostart)
                 {
                     SwitchAutostart(autostart, enabled: false, host.CreateLogger<App>());
@@ -338,7 +338,7 @@ public partial class App : Application, ITrayAppCommands
     }
 
     /// <summary>
-    /// Linux (T-256, user decision 2026-11-28): waits for a host of tray icons (<see cref="TrayHostWait"/>, up to 30 s after
+    /// Linux (T-260, user decision 2026-11-28): waits for a host of tray icons (<see cref="TrayHostWait"/>, up to 30 s after
     /// the start: the panel may come later than an autostarted app); without one a window says why the app has no icon and
     /// links the manual, and closing it quits the app. The app runs normally meanwhile. Never throws (async void).
     /// </summary>
@@ -447,7 +447,7 @@ public partial class App : Application, ITrayAppCommands
             () => windows.Settings(screens =>
             {
                 SettingsViewModel settings = host.CreateSettingsViewModel(screens, cameraWindows, cameraWindows);
-                // T-265 (Linux AppImage): the application menu and "Uninstall…".
+                // T-264 (Linux AppImage): the application menu and "Uninstall…".
                 settings.AppMenu = _appMenu;
                 settings.ShowUninstall = _appMenu is null ? null : ShowUninstall;
                 return settings;
@@ -539,7 +539,7 @@ public partial class App : Application, ITrayAppCommands
     }
 
     /// <summary>
-    /// Linux (T-257): a termination signal (logout, shutdown, <c>kill</c>) quits like the Quit item of the menu; while the
+    /// Linux (T-261): a termination signal (logout, shutdown, <c>kill</c>) quits like the Quit item of the menu; while the
     /// host is still starting the lifetime ends at once, and <see cref="StartHost"/> stops the host when it is ready.
     /// </summary>
     internal void QuitForSignal()

@@ -393,7 +393,7 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
     [Fact]
     public void LinuxUsesThePrivateFolderInTheRuntimeFolderOfTheSession()
     {
-        // T-257 (user decision 2026-11-28): $XDG_RUNTIME_DIR/LayerPeek, lock and socket together, the folder exactly 0700.
+        // T-261 (user decision 2026-11-28): $XDG_RUNTIME_DIR/LayerPeek, lock and socket together, the folder exactly 0700.
         UnixInstancePaths paths = InstanceTransports.LinuxPaths("/run/user/1000", "/home/me/.local/share/LayerPeek", "/tmp", 1000, "-x");
 
         Assert.Equal(Path.Combine("/run/user/1000", "LayerPeek", "instance-x.lock"), paths.LockPath);
@@ -439,7 +439,7 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
     [Fact]
     public void LockHeldByAnotherProcessIsContentionOnThisOS()
     {
-        // The errno .NET reports for a failed flock: EWOULDBLOCK, 11 on Linux (T-257) and 35 on macOS.
+        // The errno .NET reports for a failed flock: EWOULDBLOCK, 11 on Linux (T-261) and 35 on macOS.
         Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(), "flock is the Unix lock.");
         string lockPath = Path.Combine(_shortDirectory, "l");
         Directory.CreateDirectory(_shortDirectory);
@@ -647,7 +647,7 @@ public sealed class UnixSocketInstanceTransportTests : InstanceTransportTests
         }
     }
 
-    /// <summary>The real credentials of macOS (T-053) or Linux (T-257); the tests that use them skip elsewhere.</summary>
+    /// <summary>The real credentials of macOS (T-053) or Linux (T-261); the tests that use them skip elsewhere.</summary>
     private static IUnixCredentials Real => FakeUnixCredentials.RealOrNull!;
 
     private static bool HasRealChecks => FakeUnixCredentials.RealOrNull is not null;

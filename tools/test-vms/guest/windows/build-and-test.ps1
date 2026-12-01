@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Guest layer of the Windows 11 test VM (T-280, docs/test-vms.md).
+    Guest layer of the Windows 11 test VM (T-284, docs/test-vms.md).
 .DESCRIPTION
     Runs as the test user in the logged-on session (PowerShell 7; test-vms.ps1 build -Row W1 starts it as a scheduled task, Invoke-TestVmWindowsSessionScript, not in the SSH session, which has no credential store). Clones the repository from a git bundle the host copied in (no
     network credentials, unpushed commits work too), then builds and tests it like docs/prerequisites.md (Windows).
@@ -30,7 +30,7 @@ $build = Measure-Command { dotnet build | Out-Host }
 if ($LASTEXITCODE -ne 0) { throw "dotnet build exited with $LASTEXITCODE" }
 Write-Output "build: $([int] $build.TotalSeconds) s"
 # Like CI (.github/workflows/ci.yml): the allocation-sensitive tests (T-220) in their own processes after the others; in
-# one run they failed in the VM (allocations of other threads), alone they passed (T-272 trial 2026-11-30).
+# one run they failed in the VM (allocations of other threads), alone they passed (T-276 trial 2026-11-30).
 $test = Measure-Command { dotnet test --no-build --no-progress --filter-not-trait 'Category=AllocationSensitive' | Out-Host }
 $tests = $LASTEXITCODE
 Write-Output "test: $([int] $test.TotalSeconds) s, exit $tests"

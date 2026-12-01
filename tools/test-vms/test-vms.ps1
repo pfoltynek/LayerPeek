@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Test VMs of the Linux matrix of T-270 (T-276, docs/test-vms.md): create, build and test, verify, window, snapshots.
+    Test VMs of the Linux matrix of T-270 (T-280, docs/test-vms.md): create, build and test, verify, window, snapshots.
 .DESCRIPTION
     One VM per matrix row and desktop (layerpeek-<row>-<desktop>); its session (Wayland, X11) is switched in place. The
-    provider is the hypervisor of this host: Incus on Linux (T-277), Hyper-V on Windows (T-278); -Provider overrides it.
+    provider is the hypervisor of this host: Incus on Linux (T-281), Hyper-V on Windows (T-282); -Provider overrides it.
     Commands:
       check           what this host still needs for the provider
       list            every cell of the matrix and the state of its VM
@@ -20,7 +20,7 @@
       restore         back to a snapshot (-Snapshot, default 'provisioned')
       stop / start    shuts the VM down / starts it
       delete          removes the VM (the state folder with its password stays)
-    Windows guest W1 (matrix.json windowsGuests, T-280, Incus only): create -Row W1 -Iso <Windows 11 ISO> -VirtioIso
+    Windows guest W1 (matrix.json windowsGuests, T-284, Incus only): create -Row W1 -Iso <Windows 11 ISO> -VirtioIso
     <virtio-win ISO> (unattended setup, about an hour), build, verify (tools/windows-verify.ps1 -Unattended), console,
     snapshot, restore, stop, start, delete; build and verify run in the logged-on session (scheduled task), not over SSH.
     Secrets: the password of the VM user (and the SSH key under Hyper-V) live only in the state folder of the VM

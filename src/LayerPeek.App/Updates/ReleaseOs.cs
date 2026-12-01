@@ -2,7 +2,7 @@ namespace LayerPeek.App.Updates;
 
 /// <summary>
 /// The operating systems a release has files for (T-113). They are released under one version, but not necessarily at
-/// the same time, so a release counts for an OS only once it has that OS's checksum file. Linux since T-265 (its first
+/// the same time, so a release counts for an OS only once it has that OS's checksum file. Linux since T-264 (its first
 /// release comes after the whole Linux breakdown; until then no release has <c>SHA256SUMS-linux.txt</c>).
 /// </summary>
 internal enum ReleaseOs

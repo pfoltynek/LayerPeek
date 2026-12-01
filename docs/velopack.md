@@ -147,7 +147,7 @@ Pokus na Macu v T-019 (2026-10-29): Apple Silicon, macOS 27.2, `vpk` 1.2.161 z `
 - **Ověřeno jen čtením kódu:** lokátor C# na macOS (`OsxVelopackLocator`) zapisuje log do `~/Library/Logs/velopack_LayerPeek.log` (když složka existuje, jinak do dočasné složky) a balíčky stahuje do `~/Library/Caches/velopack/LayerPeek/packages`, obojí podle `HOME`.
 - **Stále neověřeno (ručně na Macu, popis v T-058):** první spuštění `.dmg` staženého prohlížečem (Gatekeeper, „Přesto otevřít“, App Translocation), aktualizace v `/Applications` s účtem správce a se standardním účtem (dialog AppleScriptu), dialog Klíčenky po aktualizaci (nový cdhash ad-hoc podpisu, T-021) a zachované povolení notifikací (T-020), čtení `releases.osx-arm64.json` z GitHub Releases bez tokenu a restart přes `open -n` po skutečné aktualizaci.
 
-### 10a. Linux – AppImage (T-265, 2026-11-29, CachyOS x64, `vpk` 1.2.161)
+### 10a. Linux – AppImage (T-266, 2026-11-29, CachyOS x64, `vpk` 1.2.161)
 
 - **Balení (P):** `vpk pack` na Linuxu vytvoří jen AppImage (žádný instalátor) a potřebuje `mksquashfs` (balíček
   `squashfs-tools`, v buildovacím kontejneru). Složku `--packDir`, jejíž název končí na `.AppDir`, převezme celou

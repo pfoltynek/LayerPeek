@@ -1,7 +1,7 @@
 namespace LayerPeek.App.Platform;
 
 /// <summary>
-/// The entry of the app in the application menu of the desktop (T-265: the Linux AppImage, <c>LinuxDesktopIntegration</c>);
+/// The entry of the app in the application menu of the desktop (T-264: the Linux AppImage, <c>LinuxDesktopIntegration</c>);
 /// the settings add and remove it and "Uninstall" removes it. Calls are short file operations on the UI thread; they never
 /// throw (failures are logged and reported by the result).
 /// </summary>

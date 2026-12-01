@@ -22,18 +22,18 @@ $ErrorActionPreference = 'Stop'
 # check on an ARM64 device, which T-227 does afterwards; 1.0.0 itself was released from its tag without win-arm64).
 # While every default RID is uploadable, a build for the upload needs no -Runtime (Get-ReleaseBuildRuntimeArguments
 # returns nothing).
-# Linux (linux-x64, T-264, T-265): built on Linux in the build container (Ubuntu 24.04, glibc 2.39, build/linux/container.sh),
-# smoke-tested on the host and packed as an AppImage with its signed update feed (T-265). Not uploadable yet: the first
-# Linux release comes only after the whole Linux breakdown T-253 to T-271 (user decision 2026-11-28). Setting Uploadable
+# Linux (linux-x64, T-255, T-266): built on Linux in the build container (Ubuntu 24.04, glibc 2.39, build/linux/container.sh),
+# smoke-tested on the host and packed as an AppImage with its signed update feed (T-266). Not uploadable yet: the first
+# Linux release comes only after the whole Linux breakdown T-254 to T-270 and T-274 to T-284 (user decision 2026-11-28). Setting Uploadable
 # makes Linux an OS of every release (Get-ExpectedReleaseOs: upload, publish, the FFmpeg sentence of the notes).
 $script:ReleaseRuntimes = [ordered]@{
     'win-x64'   = [pscustomobject]@{ Os = 'windows'; Default = $true; Uploadable = $true; BlockedReason = $null }
     'win-arm64' = [pscustomobject]@{ Os = 'windows'; Default = $true; Uploadable = $true; BlockedReason = $null }
     'osx-arm64' = [pscustomobject]@{ Os = 'macos'; Default = $true; Uploadable = $true; BlockedReason = $null }
-    'linux-x64' = [pscustomobject]@{ Os = 'linux'; Default = $true; Uploadable = $false; BlockedReason = 'Linux is not released yet: the first Linux release comes only after the whole Linux breakdown T-253 to T-271 (user decision 2026-11-28)' }
+    'linux-x64' = [pscustomobject]@{ Os = 'linux'; Default = $true; Uploadable = $false; BlockedReason = 'Linux is not released yet: the first Linux release comes only after the whole Linux breakdown T-254 to T-270 and T-274 to T-284 (user decision 2026-11-28)' }
 }
 
-# The newest glibc a Linux publish may need (T-264, user decision 2026-11-28: Ubuntu 24.04 is the oldest supported Linux).
+# The newest glibc a Linux publish may need (T-255, user decision 2026-11-28: Ubuntu 24.04 is the oldest supported Linux).
 $script:LinuxGlibcMaximum = [version] '2.39'
 
 # Name of the build marker written next to dist/ by the build script and checked by the upload script.
@@ -47,7 +47,7 @@ function Get-ReleaseRuntimeConfig {
 function Get-HostOs {
     <#
     .SYNOPSIS
-        'windows', 'macos' or 'linux' (T-264: Linux builds linux-x64 but releases nothing yet, Assert-ReleaseHostOs);
+        'windows', 'macos' or 'linux' (T-255: Linux builds linux-x64 but releases nothing yet, Assert-ReleaseHostOs);
         throws on other operating systems.
     .NOTES
         Test-only (T-200): LAYERPEEK_RELEASE_TEST_HOST_OS=windows|macos plays the other machine of a release on two
@@ -66,11 +66,11 @@ function Assert-ReleaseHostOs {
     <#
     .SYNOPSIS
         Throws on Linux: the release flow (release.ps1, release-upload.ps1) runs on Windows and macOS only until the first
-        Linux release (after T-253 to T-271); release-build.ps1 builds and packs linux-x64 there (T-264, T-265).
+        Linux release (after T-254 to T-270 and T-274 to T-284); release-build.ps1 builds and packs linux-x64 there (T-255, T-266).
     #>
     param([Parameter(Mandatory)] [string] $HostOs, [Parameter(Mandatory)] [string] $Script)
     if ($HostOs -eq 'linux') {
-        throw "$Script runs on Windows and macOS only: Linux is not released yet (the first Linux release comes after the whole Linux breakdown T-253 to T-271; the release flow on three machines comes with it). On Linux, pwsh scripts/release-build.ps1 builds and packs linux-x64."
+        throw "$Script runs on Windows and macOS only: Linux is not released yet (the first Linux release comes after the whole Linux breakdown T-254 to T-270 and T-274 to T-284; the release flow on three machines comes with it). On Linux, pwsh scripts/release-build.ps1 builds and packs linux-x64."
     }
 }
 
@@ -1910,13 +1910,13 @@ function Get-VelopackOutputMap {
         "RELEASES-$Runtime"                = "RELEASES-$Runtime"
     }
     if ((Get-RuntimeOs $Runtime) -eq 'windows') { $map["$id-$Runtime-Setup.exe"] = Get-VelopackSetupFileName -Version $Version -Runtime $Runtime }
-    # Linux (T-265): the AppImage, what users download, renamed per version like the archives of the other OS.
+    # Linux (T-266): the AppImage, what users download, renamed per version like the archives of the other OS.
     if ((Get-RuntimeOs $Runtime) -eq 'linux') { $map["$id-$Runtime.AppImage"] = Get-LinuxAppImageFileName -Version $Version -Runtime $Runtime }
     $map
 }
 
 function Get-LinuxAppImageFileName {
-    <# .SYNOPSIS The AppImage in dist: LayerPeek-<version>-<rid>.AppImage (T-265). #>
+    <# .SYNOPSIS The AppImage in dist: LayerPeek-<version>-<rid>.AppImage (T-266). #>
     param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [string] $Runtime)
     "LayerPeek-$Version-$Runtime.AppImage"
 }
@@ -1924,7 +1924,7 @@ function Get-LinuxAppImageFileName {
 function Get-LinuxAppImagePackArguments {
     <#
     .SYNOPSIS
-        Pure (T-265): the arguments of build/linux/container.sh that pack the AppImage of a RID in the build container
+        Pure (T-266): the arguments of build/linux/container.sh that pack the AppImage of a RID in the build container
         (build/linux/pack-appimage.sh: LayerPeek.AppDir from the publish folder the container built, vpk pack with the
         channel = RID, no deltas) into artifacts/release/<version>/velopack-<rid>, exported back into the working copy.
         The release notes go in as base64 (the container sees only the files git knows).
@@ -1937,7 +1937,7 @@ function Get-LinuxAppImagePackArguments {
         $Version, $Runtime, "artifacts/release/$Version/publish/$Runtime", $folder, $notes, $v.Title, $v.Authors)
 }
 
-# The files of build/linux/appimage that build/linux/pack-appimage.sh puts into LayerPeek.AppDir (T-265) and the sizes of the
+# The files of build/linux/appimage that build/linux/pack-appimage.sh puts into LayerPeek.AppDir (T-266) and the sizes of the
 # PNG icons of build/linux/render-icons.sh; Get-LinuxAppDirProblems checks the AppImage against them.
 $script:LinuxAppImage = [pscustomobject]@{
     Assets       = 'build/linux/appimage'
@@ -1948,7 +1948,7 @@ $script:LinuxAppImage = [pscustomobject]@{
 function Get-LinuxAppDirProblems {
     <#
     .SYNOPSIS
-        Problems of the AppDir inside an AppImage (T-265; empty = fine), given the folder it was extracted to
+        Problems of the AppDir inside an AppImage (T-266; empty = fine), given the folder it was extracted to
         (Expand-LinuxAppImage): the executable, the updater UpdateNix and the manifest sq.version in usr/bin (Velopack's
         Linux locator), the manifest naming the package, version and channel of this build, no debug symbols, AppRun, the
         .desktop files exactly as in build/linux/appimage (LayerPeek.desktop also at the root, the only one there) and every
@@ -1998,7 +1998,7 @@ function Get-LinuxAppDirProblems {
     }
 }
 
-# T-265 (user decision 2026-11-29): the AppImage runtime that vpk puts in front of the AppImage statically links libfuse
+# T-266 (user decision 2026-11-29): the AppImage runtime that vpk puts in front of the AppImage statically links libfuse
 # (LGPL-2.1), so every Linux release carries the source of the runtime and of libfuse
 # (appimage-runtime-source-<version>-linux.tar.xz). Pinned to the runtime of the pinned vpk: VpkVersion must be the vpk of
 # .config/dotnet-tools.json, the AppImage must report Commit (--appimage-version) and hold the libfuse version string. A new
@@ -2016,12 +2016,12 @@ $script:AppImageRuntime = [pscustomobject]@{
 }
 
 function Get-AppImageRuntimeSettings {
-    <# .SYNOPSIS The pinned AppImage runtime and the inputs of its source archive (T-265). #>
+    <# .SYNOPSIS The pinned AppImage runtime and the inputs of its source archive (T-266). #>
     $script:AppImageRuntime
 }
 
 function Get-AppImageRuntimeSourceFileName {
-    <# .SYNOPSIS appimage-runtime-source-<version>-linux.tar.xz (T-265). #>
+    <# .SYNOPSIS appimage-runtime-source-<version>-linux.tar.xz (T-266). #>
     param([Parameter(Mandatory)] [string] $Version)
     "appimage-runtime-source-$Version-linux.tar.xz"
 }
@@ -2029,7 +2029,7 @@ function Get-AppImageRuntimeSourceFileName {
 function Get-AppImageRuntimeProblems {
     <#
     .SYNOPSIS
-        Pure (T-265): whether the runtime of an AppImage is the pinned one: the vpk of the tool manifest is the pinned vpk,
+        Pure (T-266): whether the runtime of an AppImage is the pinned one: the vpk of the tool manifest is the pinned vpk,
         the runtime reports the pinned commit (the text of --appimage-version) and its bytes hold the pinned libfuse version.
         Returns problem messages.
     #>
@@ -2048,7 +2048,7 @@ function Get-AppImageRuntimeProblems {
 }
 
 function Get-AppImageRuntimeSourceReadme {
-    <# .SYNOPSIS Pure: README.txt of the runtime source archive (T-265). #>
+    <# .SYNOPSIS Pure: README.txt of the runtime source archive (T-266). #>
     param([Parameter(Mandatory)] [string] $AppVersion, $Pins = $script:AppImageRuntime)
     $runtime = $Pins.Inputs[0]
     $fuse = $Pins.Inputs[1]
@@ -2083,7 +2083,7 @@ function Get-AppImageRuntimeSourceReadme {
 function New-AppImageRuntimeSourceArchive {
     <#
     .SYNOPSIS
-        Packs appimage-runtime-source-<version>-linux.tar.xz (T-265): one top folder with the verified source files of the
+        Packs appimage-runtime-source-<version>-linux.tar.xz (T-266): one top folder with the verified source files of the
         pinned runtime (Files, in the order of the pins) and README.txt; listed afterwards and must hold exactly these.
         WorkDirectory (must not exist) is deleted afterwards. Returns Destination.
     #>
@@ -2124,7 +2124,7 @@ function Get-AppImageRuntimeSourceInputs {
     <#
     .SYNOPSIS
         The verified source files of the pinned AppImage runtime (Save-FFmpegSourceInput: cached next to the FFmpeg source,
-        downloaded and checked once). Called before the long build of Linux (T-265).
+        downloaded and checked once). Called before the long build of Linux (T-266).
     #>
     param([string] $CacheDirectory = (Join-Path (Split-Path -Parent (Get-FFmpegSourceCacheDirectory)) 'appimage-runtime-source'))
     $null = New-Item -ItemType Directory -Path $CacheDirectory -Force
@@ -3234,7 +3234,7 @@ function Get-NativeToolchainProblems {
     .SYNOPSIS
         Checks the Native AOT toolchain of the requested RIDs before a long build (docs/prerequisites.md): Xcode Command
         Line Tools on macOS, the MSVC component of every Windows RID (Get-MsvcToolchainComponent), on Linux Podman or
-        Docker for the build container (T-264: clang and the rest are in the image). Returns problem messages. Reads only
+        Docker for the build container (T-255: clang and the rest are in the image). Returns problem messages. Reads only
         (xcrun, vswhere, PATH).
     .PARAMETER VswherePath
         vswhere to ask; default the one of the Visual Studio Installer. The tests pass a stand-in script.
@@ -4532,7 +4532,7 @@ function Get-SmokeNativeLoadErrors {
 function Get-LinuxContainerEngine {
     <#
     .SYNOPSIS
-        The engine build/linux/container.sh uses (T-253): LAYERPEEK_CONTAINER_ENGINE when set, else podman, else docker;
+        The engine build/linux/container.sh uses (T-255): LAYERPEEK_CONTAINER_ENGINE when set, else podman, else docker;
         $null when none is installed.
     #>
     $engine = $env:LAYERPEEK_CONTAINER_ENGINE
@@ -4544,7 +4544,7 @@ function Get-LinuxContainerEngine {
 function Get-LinuxContainerBuildCommands {
     <#
     .SYNOPSIS
-        Pure (T-264, user decision 2026-11-28: Linux release builds run in the build container): the commands of
+        Pure (T-255, user decision 2026-11-28: Linux release builds run in the build container): the commands of
         release-build.ps1 on Linux, each the arguments of build/linux/container.sh (paths relative to the repository, which
         is /work in the container): build and test of the solution in Release, and the Native AOT publish of each RID into
         artifacts/release/<version>/publish/<rid>, exported back into the working copy (--export). The publish folder of
@@ -4583,7 +4583,7 @@ function Get-GlibcSymbolVersions {
 function Get-GlibcRequirementProblems {
     <#
     .SYNOPSIS
-        T-264: the files of a Linux publish folder (the executable and every .so) that need a glibc newer than Maximum
+        T-255: the files of a Linux publish folder (the executable and every .so) that need a glibc newer than Maximum
         (default 2.39, Ubuntu 24.04, the oldest supported Linux); one message per file, none when all of them run there.
         Also returns the newest version needed overall (Newest). Reads the files with objdump -T (binutils).
     .PARAMETER Objdump
@@ -4670,7 +4670,7 @@ function Get-SmokeProfile {
         $defaults = $null
     }
     elseif ($IsLinux) {
-        # T-264: the XDG base directories of the app (AppDataPaths, T-254): data, state (logs), settings and cache, each
+        # T-255: the XDG base directories of the app (AppDataPaths, T-255): data, state (logs), settings and cache, each
         # from its variable when that is absolute, else the default under the home folder.
         $userHome = [Environment]::GetFolderPath('UserProfile')
         $base = {

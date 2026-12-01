@@ -579,7 +579,7 @@ function ConvertTo-VerifyMarkdown {
     if ($Info.Contains('Preconditions')) {
         $lines.Add('- Preconditions: ' + (($Info.Preconditions.Keys | ForEach-Object { "$_ $($Info.Preconditions[$_])" }) -join '; '))
     }
-    # T-271: the Linux environment (distribution, desktop, session, services of the session bus) and the row of the matrix
+    # T-275: the Linux environment (distribution, desktop, session, services of the session bus) and the row of the matrix
     # of T-270 it covers, so that a report says which combination a check result belongs to.
     if ($Info.Contains('MatrixRow')) { $lines.Add("- Matrix row (T-270): $($Info.MatrixRow)") }
     if ($Info.Contains('Environment') -and $Info.Environment) {
@@ -1897,7 +1897,7 @@ function Get-VerifyMenuPercent {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Linux (T-271, tools/linux-verify.ps1; pure, tested on every OS)
+# Linux (T-275, tools/linux-verify.ps1; pure, tested on every OS)
 # ---------------------------------------------------------------------------------------------------------------------
 
 function ConvertFrom-VerifyOsRelease {
@@ -1956,7 +1956,7 @@ function ConvertTo-VerifyDesktopExecArgument {
     <#
     .SYNOPSIS
         A path as one argument of Exec in a .desktop file, exactly as the app writes it (LinuxDesktopIntegration.
-        QuoteExecArgument, T-265): in double quotes, with " ` $ escaped by a backslash, every backslash doubled again for the
+        QuoteExecArgument, T-266): in double quotes, with " ` $ escaped by a backslash, every backslash doubled again for the
         string value, % written %%.
     #>
     param([Parameter(Mandatory)] [string] $Path)
@@ -1990,7 +1990,7 @@ function Get-VerifyDesktopEntryValues {
 function Get-VerifyDesktopEntryProblems {
     <#
     .SYNOPSIS
-        What is wrong with a .desktop file the app wrote for the AppImage -AppImage (T-265 menu entry, T-266 autostart with
+        What is wrong with a .desktop file the app wrote for the AppImage -AppImage (T-266 menu entry, T-259 autostart with
         -Autostart): Type, Name, Exec, TryExec and the marker X-LayerPeek-AppImage must name exactly that file; an autostart
         entry must not be switched off. Empty = fine.
     #>

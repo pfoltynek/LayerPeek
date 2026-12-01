@@ -34,7 +34,7 @@ public sealed class CameraRecordingFoldersTests
         }
         else if (OperatingSystem.IsLinux())
         {
-            // T-254: the videos folder of xdg-user-dirs (or ~/Videos) of this machine.
+            // T-255: the videos folder of xdg-user-dirs (or ~/Videos) of this machine.
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             string config = XdgDirectories.BaseDirectory(XdgDirectories.ConfigHome, Environment.GetEnvironmentVariable, home);
             string userDirs = Path.Combine(config, XdgDirectories.UserDirsFileName);
@@ -47,7 +47,7 @@ public sealed class CameraRecordingFoldersTests
     {
         string home = Path.Combine(Path.GetTempPath(), "home", "maker");
 
-        // T-254: a localized videos folder of xdg-user-dirs, else ~/Videos (also without the file).
+        // T-255: a localized videos folder of xdg-user-dirs, else ~/Videos (also without the file).
         Assert.Equal(Path.Combine(home, "Videa", "LayerPeek"), CameraRecordingFolders.LinuxDefaultRoot("XDG_VIDEOS_DIR=\"$HOME/Videa\"\n", home));
         Assert.Equal(Path.Combine(home, "Videos", "LayerPeek"), CameraRecordingFolders.LinuxDefaultRoot("XDG_MUSIC_DIR=\"$HOME/Hudba\"\n", home));
         Assert.Equal(Path.Combine(home, "Videos", "LayerPeek"), CameraRecordingFolders.LinuxDefaultRoot(null, home));

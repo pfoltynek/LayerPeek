@@ -10,7 +10,7 @@
       minutes, once.
     - osx-arm64: built by build/macos/build-ffmpeg.sh with the Xcode Command Line Tools (T-026, decided 2026-10-29).
       Takes about half a minute, once.
-    - linux-x64: built by build/linux/build-ffmpeg.sh with clang, make and nasm of the system (T-262, user decisions
+    - linux-x64: built by build/linux/build-ffmpeg.sh with clang, make and nasm of the system (T-256, user decisions
       2026-11-28: always this own build, never the FFmpeg of the distribution). Takes about half a minute, once. The
       libraries for releases and CI are built in the Ubuntu 24.04 build container (glibc 2.39, build/linux/container.sh).
 
@@ -110,7 +110,7 @@
     -->
     <_LayerPeekFFmpegToolchainKey Condition="'$(_LayerPeekFFmpegRid)' == 'win-arm64'">|$(LayerPeekLlvmMingwSha256)</_LayerPeekFFmpegToolchainKey>
     <!--
-      Linux (T-262): also by the distribution (/etc/os-release), so the libraries of a host with a newer glibc never share
+      Linux (T-256): also by the distribution (/etc/os-release), so the libraries of a host with a newer glibc never share
       a cache folder with those of the Ubuntu 24.04 build container (which also has its own cache volume); releases are
       built in the container only.
     -->
@@ -140,7 +140,7 @@
   </ItemGroup>
 
   <!--
-    Linux (T-262): the file names are the sonames (the libraries reference each other by them, found through their DT_RPATH
+    Linux (T-256): the file names are the sonames (the libraries reference each other by them, found through their DT_RPATH
     $ORIGIN). FFmpegRuntime maps the binding's names (avformat-63 ...) to them.
   -->
   <ItemGroup Condition="'$(LayerPeekFFmpegEnabled)' == 'true' and '$(_LayerPeekFFmpegPlatform)' == 'linux'">
@@ -458,7 +458,7 @@
   </Target>
 
   <!--
-    Linux (T-262): the same steps as the macOS target above with clang, make and nasm of the system and
+    Linux (T-256): the same steps as the macOS target above with clang, make and nasm of the system and
     build/linux/build-ffmpeg.sh (same stale work folder cleanup, same handling of concurrent builds, with mv).
   -->
   <Target Name="_LayerPeekBuildFFmpegLinux">

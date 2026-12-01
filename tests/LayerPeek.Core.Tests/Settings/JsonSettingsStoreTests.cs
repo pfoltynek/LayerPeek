@@ -51,7 +51,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
     [Fact]
     public async Task UseX11IsSavedOnlyWhenOnAndReadBackBothWays()
     {
-        // T-256: written only when on, so an older file and the default (Wayland) look the same.
+        // T-260: written only when on, so an older file and the default (Wayland) look the same.
         await _store.SaveAsync(AppSettings.Default, Ct);
         Assert.DoesNotContain("useX11", await File.ReadAllTextAsync(FilePath, Ct), StringComparison.Ordinal);
         Assert.False(_store.ReadUseX11());

@@ -1,18 +1,18 @@
 ---
-id: T-271
+id: T-275
 title: Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`)
 status: done
 owner: qa-reviewer
 priority: P2
 platform: linux
-depends_on: [T-270, T-265, T-266]
+depends_on: [T-270, T-266, T-259]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-268 otázka 2):** linuxový ověřovací skript vznikne jako samostatný úkol (tento),
+> **Rozhodnutí uživatele 2026-11-28 (T-274 otázka 2):** linuxový ověřovací skript vznikne jako samostatný úkol (tento),
 > obdoba `tools/windows-verify.ps1` / `tools/macos-verify.ps1`: spouští ho uživatel, kontroly jsou vázané na kritéria
 > T-270 (`-ListChecks`), druhy Auto / Permission / Manual, zpráva v `artifacts/verify/<čas>/`.
 
-> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-253 otázky 2):** Ubuntu 22.04 se nepodporuje; sdílený buildovací
+> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-255 otázky 2):** Ubuntu 22.04 se nepodporuje; sdílený buildovací
 > kontejner je Ubuntu 24.04 (glibc 2.39). Důvod: standardní podpora 22.04 končí v dubnu 2027 a první vydání pro Linux vyjde
 > až po celém rozpadu.
 
@@ -28,7 +28,7 @@ výsledek je jedna zpráva s důkazy.
 - Identifikátory kontrol `linux.<název>`; každá kontrola uvádí bod T-270 / původní úkol a kritérium, které uzavírá.
 - Minimální sada kontrol (podle bodů, které v T-270 v době implementace jsou; doplnit):
   - Auto: build a testy v buildovacím kontejneru a na hostiteli, AOT smoke (`scripts/aot-smoke.ps1`), kontrola glibc
-    ≤ 2.39 publikované binárky (T-264), informace o prostředí (distribuce, `XDG_CURRENT_DESKTOP`, `XDG_SESSION_TYPE`,
+    ≤ 2.39 publikované binárky (T-255), informace o prostředí (distribuce, `XDG_CURRENT_DESKTOP`, `XDG_SESSION_TYPE`,
     verze Plasma/GNOME) do zprávy, přítomnost hostitele SNI a služby Secret Service a `org.freedesktop.Notifications`
     na session bus (zjištění, ne změna);
   - Permission: spuštění AppImage a aktualizace přes testovací feed ve složce v profilu uživatele, zápis/čtení/smazání
@@ -50,7 +50,7 @@ výsledek je jedna zpráva s důkazy.
 - [x] Kontroly typu Permission po sobě uklidí (klíčenka, autostart, nabídka aplikací, složky XDG) – ověřeno během
       i `-RestoreOnly` po přerušení (Pester testy v sandboxu se skutečnou obnovou; naostro na M5 → přesunuto do T-270)
 - [x] Pester testy `tools/linux-verify.Tests.ps1` procházejí; `-SelfTest` projde na Windows, macOS i Linuxu (Linux
-      ověřeno; Windows a macOS v `dotnet test` přes `LayerPeek.Scripts.Tests` → T-273 / T-274)
+      ověřeno; Windows a macOS v `dotnet test` přes `LayerPeek.Scripts.Tests` → T-277 / T-278)
 - [x] `docs/linux-manual-testing.md` a pravidlo odškrtávání `linux.X` v `tasks/README.md`
 - [x] `dotnet build` a `dotnet test` bez chyb a varování
 

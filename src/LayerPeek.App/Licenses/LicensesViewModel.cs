@@ -102,7 +102,7 @@ public sealed partial class LicenseItemViewModel : ObservableObject, ILanguageAw
 /// to its source and the exact build used) and every other shipped component from <see cref="ThirdPartyLicenses"/>.
 /// The FFmpeg version is read off the UI thread (it loads the native libraries); a missing FFmpeg is shown, not thrown.
 /// All platforms build the same official source tarball (macOS: build/macos/build-ffmpeg.sh, T-026; Windows:
-/// build/windows/build-ffmpeg.sh, T-202, for win-x64 and win-arm64, T-225; Linux: build/linux/build-ffmpeg.sh, T-262); the
+/// build/windows/build-ffmpeg.sh, T-202, for win-x64 and win-arm64, T-225; Linux: build/linux/build-ffmpeg.sh, T-256); the
 /// note and the build script link describe the build of the platform. UI thread only.
 /// </summary>
 public sealed partial class LicensesViewModel : ObservableObject, ILanguageAware

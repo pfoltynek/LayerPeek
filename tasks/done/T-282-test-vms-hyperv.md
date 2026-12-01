@@ -1,20 +1,20 @@
 ---
-id: T-278
+id: T-282
 title: Testovací VM – poskytovatel Hyper-V (hostitel Windows)
 status: done
 owner: qa-reviewer
 priority: P3
 platform: windows
-depends_on: [T-276]
+depends_on: [T-280]
 ---
 
-> **Rozhodnutí uživatele 2026-11-30 (T-272):** na hostiteli Windows Hyper-V. Vyzkoušet jde i ve Windows 11 ve VM
+> **Rozhodnutí uživatele 2026-11-30 (T-276):** na hostiteli Windows Hyper-V. Vyzkoušet jde i ve Windows 11 ve VM
 > Incusu na linuxovém hostiteli (vnořená virtualizace AMD, Windows 11 22H2+, edice Pro / Enterprise / Education,
 > paměť VM aspoň 16 GiB); rychlost grafiky tam nic neříká.
 
 ## Cíl
 Poskytovatel `tools/test-vms/providers/HyperV.psm1` podle rozhraní v [docs/test-vms.md](../../docs/test-vms.md), aby šly
-stroje matice T-270 vytvořit a používat i z Windows se společnou vrstvou T-276.
+stroje matice T-270 vytvořit a používat i z Windows se společnou vrstvou T-280.
 
 ## Rozsah
 - Image: cloud image distribuce (`matrix.json`, klíč `cloudImage.x64`) převedený na VHDX (`qemu-img convert -O vhdx -o

@@ -65,7 +65,7 @@ Import-Module (Join-Path $PSScriptRoot 'ReleaseTools' 'ReleaseTools.psm1') -Forc
 # Physical path: dotnet restore breaks on symlinked paths (Resolve-PhysicalPath).
 $repoRoot = Resolve-PhysicalPath (Join-Path $PSScriptRoot '..')
 
-# T-264: Linux builds linux-x64 (release-build.ps1) but releases nothing until T-265.
+# T-255: Linux builds linux-x64 (release-build.ps1) but releases nothing until T-266.
 try { Assert-ReleaseHostOs -HostOs (Get-HostOs) -Script 'release-upload.ps1' }
 catch {
     Write-Host "Upload FAILED: $_" -ForegroundColor Red

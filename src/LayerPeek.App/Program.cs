@@ -246,9 +246,9 @@ internal static partial class Program
             TerminationSignals? signals = null;
             if (OperatingSystem.IsLinux())
             {
-                // T-256: Wayland by default, X11 when asked for (switch, variable, setting) or without a Wayland session.
+                // T-260: Wayland by default, X11 when asked for (switch, variable, setting) or without a Wayland session.
                 LinuxWindowingChoice backend = LinuxWindowing.Select(args, Environment.GetEnvironmentVariable, () => new JsonSettingsStore(environment.SettingsDirectory()).ReadUseX11());
-                // T-257: SIGTERM / SIGINT / SIGHUP quit like the Quit item, once the UI thread's dispatcher exists.
+                // T-261: SIGTERM / SIGINT / SIGHUP quit like the Quit item, once the UI thread's dispatcher exists.
                 builder = builder.UseLinuxWindowing(backend, log)
                     .AfterSetup(_ => signals = TerminationSignals.Register(() => Dispatcher.UIThread.Post(QuitForSignal), log));
             }
@@ -272,7 +272,7 @@ internal static partial class Program
         }
     }
 
-    /// <summary>UI thread, Linux (T-257): a termination signal quits the app like the Quit item of the menu.</summary>
+    /// <summary>UI thread, Linux (T-261): a termination signal quits the app like the Quit item of the menu.</summary>
     private static void QuitForSignal()
     {
         if (Avalonia.Application.Current is App app)

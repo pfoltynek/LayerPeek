@@ -6,7 +6,7 @@ using static LayerPeek.App.Tests.Settings.SettingsTestData;
 namespace LayerPeek.App.Tests.Settings;
 
 /// <summary>
-/// The Linux option "Use X11 (XWayland) instead of Wayland" of the General tab (T-256): saved like any setting, applied by
+/// The Linux option "Use X11 (XWayland) instead of Wayland" of the General tab (T-260): saved like any setting, applied by
 /// the next start.
 /// </summary>
 public sealed class SettingsUseX11Tests : IDisposable

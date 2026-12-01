@@ -10,7 +10,7 @@
     nothing is written.
 
     All platforms build the same tarball (macOS: build/macos/build-ffmpeg.sh, T-026; Windows:
-    build/windows/build-ffmpeg.sh, T-202, before it the prebuilt BtbN release; Linux: build/linux/build-ffmpeg.sh, T-262), so
+    build/windows/build-ffmpeg.sh, T-202, before it the prebuilt BtbN release; Linux: build/linux/build-ffmpeg.sh, T-256), so
     there is one set of values. The Linux library list (libavformat.so.63 ...) is not compared here; FFmpegRuntime and the
     Linux build check the major versions (tests). Before any
     download the inputs are validated and the library names of both platforms in build/FFmpeg.targets must be the same

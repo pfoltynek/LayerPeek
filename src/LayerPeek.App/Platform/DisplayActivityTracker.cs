@@ -4,7 +4,7 @@ namespace LayerPeek.App.Platform;
 
 /// <summary>
 /// Combines what the OS reports into "the screen can be seen" (T-186): the session is unlocked and the console display
-/// is on (dimmed counts as on). In a remote session (T-252, Remote Desktop) the console display is not the one the user
+/// is on (dimmed counts as on). In a remote session (T-273, Remote Desktop) the console display is not the one the user
 /// looks at, so its state is ignored there (it is kept for the return to the console); the lock still counts. The
 /// platform implementation feeds it (<see cref="Windows.WindowsDisplayActivityService"/>,
 /// <see cref="MacOS.MacDisplayActivityService"/>);
@@ -59,7 +59,7 @@ internal sealed class DisplayActivityTracker : IDisplayActivityService
     public void SetDisplayAsleep(bool asleep) => Update(() => _displayOff = asleep);
 
     /// <summary>
-    /// The session is a remote one (<see langword="true"/>, T-252: Remote Desktop) or on the console: in a remote session
+    /// The session is a remote one (<see langword="true"/>, T-273: Remote Desktop) or on the console: in a remote session
     /// the console display state does not hide the screen.
     /// </summary>
     public void SetRemoteSession(bool remote) => Update(() => _remoteSession = remote);

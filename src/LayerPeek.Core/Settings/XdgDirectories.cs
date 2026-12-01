@@ -1,7 +1,7 @@
 namespace LayerPeek.Core.Settings;
 
 /// <summary>
-/// The per-user folders of the XDG Base Directory specification on Linux (T-254,
+/// The per-user folders of the XDG Base Directory specification on Linux (T-255,
 /// https://specifications.freedesktop.org/basedir-spec/latest/) and the user folders of <c>xdg-user-dirs</c>
 /// (<c>user-dirs.dirs</c>, e.g. the localized videos folder). Pure functions over the environment and the file contents
 /// they are given, so tests never touch the real environment of the process.

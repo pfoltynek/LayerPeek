@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// T-266: the start after login on Linux (Desktop Application Autostart Specification): the entry starts the .AppImage file
+/// T-259: the start after login on Linux (Desktop Application Autostart Specification): the entry starts the .AppImage file
 /// (quoted Exec), is enabled for GNOME and never hidden, carries the marker of the app; switching off removes only the app's
 /// own entry; a switched-off or foreign entry is no "on"; a moved AppImage is followed. Who gets which autostart: the test
 /// mode its stand-in folder, production only the AppImage, a development build the disabled option, a test host nothing.

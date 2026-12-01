@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Provider of the test VMs for Windows hosts: Hyper-V (T-278, docs/test-vms.md, interface "Rozhraní poskytovatele").
+    Provider of the test VMs for Windows hosts: Hyper-V (T-282, docs/test-vms.md, interface "Rozhraní poskytovatele").
 .DESCRIPTION
     The cloud image of the row (matrix.json cloudImage.x64, checksum checked) is converted to a dynamic VHDX by qemu-img
     (QEMU for Windows, GPL-2.0, a host tool only) and grown to the disk size; cloud-init gets a NoCloud seed as a small
@@ -12,7 +12,7 @@
     then, from the neighbour cache of the host by the MAC address. Generation 2 with Secure Boot (template
     MicrosoftUEFICertificateAuthority) except for Arch (no signed boot loader); the 'Default Switch' (NAT). Needs an
     elevated PowerShell (Mount-VHD) or the group "Hyper-V Administrators" plus administrator rights for the seed.
-    Untried on a real Hyper-V host when written (2026-11-30); T-278 tries it.
+    Untried on a real Hyper-V host when written (2026-11-30); T-282 tries it.
     Programs: qemu-img from PATH or $env:LAYERPEEK_QEMU_IMG; ssh, scp, ssh-keygen of Windows.
 #>
 Set-StrictMode -Version Latest
@@ -139,7 +139,7 @@ function New-TestVmCloudInitData {
     .SYNOPSIS
         user-data and meta-data of the NoCloud seed: the admin user with the public key and sudo, the KVP daemon. With
         -Password the admin user can also log in on the console of the VM (never over SSH): the only way in when the
-        network of the VM is gone (T-278 trial 2026-12-01; the test user exists only later in provision.sh).
+        network of the VM is gone (T-282 trial 2026-12-01; the test user exists only later in provision.sh).
     #>
     param([Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [string] $PublicKey, [string] $Family, [string] $Password)
     $package = Get-TestVmKvpPackage -Family $Family
@@ -372,7 +372,7 @@ function Invoke-TestVmCommand {
     .SYNOPSIS
         Runs a command in the VM as root or as a user in its own transient unit (like in Incus), detached from ssh: the
         output goes into a log in the VM, which short ssh connections poll and copy to the host (and -LogPath). A dropped
-        connection does not stop the command (the T-278 trial: "client_loop: send disconnect: Connection reset" while
+        connection does not stop the command (the T-282 trial: "client_loop: send disconnect: Connection reset" while
         provision.sh upgraded systemd); the poll reconnects, with a new address if the VM got one. Returns the exit code.
     #>
     param(

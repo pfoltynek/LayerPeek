@@ -11,7 +11,7 @@ namespace LayerPeek.App.Platform.Windows;
 /// Whether the screen can be seen on Windows (T-186): the lock and unlock of this session
 /// (<c>WTSRegisterSessionNotification</c>, <c>WM_WTSSESSION_CHANGE</c>) and the state of the console display
 /// (<c>RegisterPowerSettingNotification</c> with <c>GUID_CONSOLE_DISPLAY_STATE</c>, <c>WM_POWERBROADCAST</c>). In a remote
-/// session (T-252, Remote Desktop: <c>WTSClientProtocolType</c> is not the console) the console display state is ignored;
+/// session (T-273, Remote Desktop: <c>WTSClientProtocolType</c> is not the console) the console display state is ignored;
 /// the session type is queried again whenever the session connects to or disconnects from the console or a remote client.
 /// </summary>
 /// <remarks>
@@ -203,7 +203,7 @@ internal sealed unsafe partial class WindowsDisplayActivityService : IDisplayAct
     }
 
     /// <summary>
-    /// Whether this session is a remote one (T-252): <c>WTSClientProtocolType</c> is not <c>WTS_PROTOCOL_TYPE_CONSOLE</c>
+    /// Whether this session is a remote one (T-273): <c>WTSClientProtocolType</c> is not <c>WTS_PROTOCOL_TYPE_CONSOLE</c>
     /// (0); <see langword="null"/> when Windows does not tell.
     /// </summary>
     internal static bool? QueryRemoteSession()
@@ -375,7 +375,7 @@ internal sealed unsafe partial class WindowsDisplayActivityService : IDisplayAct
                         }
                         else if (wParam is >= WtsConsoleConnect and <= WtsRemoteDisconnect)
                         {
-                            // T-252: the session moved between the console and a remote client (console / remote
+                            // T-273: the session moved between the console and a remote client (console / remote
                             // connect or disconnect).
                             current.ApplySessionType();
                         }

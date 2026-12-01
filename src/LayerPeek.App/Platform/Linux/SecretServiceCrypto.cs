@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// The transfer encryption of the Secret Service session <c>dh-ietf1024-sha256-aes128-cbc-pkcs7</c> (T-258,
+/// The transfer encryption of the Secret Service session <c>dh-ietf1024-sha256-aes128-cbc-pkcs7</c> (T-257,
 /// https://specifications.freedesktop.org/secret-service-spec/latest/transfer-secrets.html): a Diffie-Hellman exchange in
 /// the 1024-bit MODP group of RFC 2409 (Second Oakley Group, generator 2), the shared secret padded to 128 bytes and turned
 /// into a 128-bit AES key by HKDF-SHA256 without salt and info, and AES-128-CBC with PKCS#7 padding and a random IV per

@@ -15,7 +15,7 @@ namespace LayerPeek.App.Tray.Menu;
 /// size of the bitmap is. The default menu font has 14 pt, so the icon is 18 × 18 pt: 18 px on an @1x display, 36 px on
 /// Retina (@2x). The image has a single representation, so the bitmap is made for the highest backing scale factor of the
 /// displays (AppKit scales it down on an @1x display).</item>
-/// <item>Linux (T-256): the menu is a DBusMenu drawn by the panel (KDE Plasma, GNOME with AppIndicator). Avalonia.FreeDesktop
+/// <item>Linux (T-260): the menu is a DBusMenu drawn by the panel (KDE Plasma, GNOME with AppIndicator). Avalonia.FreeDesktop
 /// 12.1.6 (<c>DBusMenuExporter</c>, property <c>icon-data</c>) sends the bitmap as a PNG of its own pixel size, and the panel
 /// draws it at its small icon size (16 logical pixels in Plasma and in the AppIndicator extension) times the scaling of
 /// the panel's screen, which the app cannot know. So the bitmap is made for <see cref="LinuxScaling"/> (200 %) and the
@@ -61,7 +61,7 @@ internal readonly record struct PrinterMenuIconSize
     /// <summary>The Windows tray menu at the system scaling <paramref name="scaling"/> (1.0 = 100 %).</summary>
     public static PrinterMenuIconSize Windows(double scaling) => new(WindowsSize, scaling);
 
-    /// <summary>The DBusMenu of a Linux panel (T-256): <see cref="LinuxSize"/> at <see cref="LinuxScaling"/>, 32 px bitmaps.</summary>
+    /// <summary>The DBusMenu of a Linux panel (T-260): <see cref="LinuxSize"/> at <see cref="LinuxScaling"/>, 32 px bitmaps.</summary>
     public static PrinterMenuIconSize Linux() => new(LinuxSize, LinuxScaling);
 
     /// <summary>

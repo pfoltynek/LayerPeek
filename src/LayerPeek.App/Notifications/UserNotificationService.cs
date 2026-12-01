@@ -10,7 +10,7 @@ namespace LayerPeek.App.Notifications;
 
 /// <summary>
 /// <see cref="INotificationService"/> on top of an <see cref="IUserNotificationCenter"/> (macOS User Notifications, T-020;
-/// the notification server of a Linux desktop, T-259),
+/// the notification server of a Linux desktop, T-258),
 /// with the behaviour of the Windows toasts (T-010): the same texts (<see cref="ToastContentBuilder.Lines"/>) in the language
 /// active when the notification is built, the sound of <see cref="PrintNotification.PlaySound"/> (setting
 /// <c>notifications.sound</c>), the launch argument of <see cref="ToastLaunchArgument"/> for the click.
@@ -585,7 +585,7 @@ internal sealed partial class UserNotificationService : INotificationService, ID
             }
             else if (linux)
             {
-                // T-259: one line, the app runs on without notifications.
+                // T-258: one line, the app runs on without notifications.
                 LogNoServer();
             }
             else

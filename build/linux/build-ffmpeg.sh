@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Builds the native FFmpeg libraries of the camera for linux-x64 (T-262) from the official FFmpeg source tarball, the
+# Builds the native FFmpeg libraries of the camera for linux-x64 (T-256) from the official FFmpeg source tarball, the
 # same one as Windows and macOS: shared, LGPL version 3 or later (no --enable-gpl, no --enable-nonfree), only what
 # LayerPeek.Camera.FFmpeg uses (RTSP over TCP and raw H.264 files, the H.264 decoder, swscale to BGRA) and the MP4 muxer
 # of camera recording (T-147). Software decoding only; hardware decoding on Linux is T-263.
@@ -9,7 +9,7 @@
 # it can also be run by hand with the same arguments. Needs clang, make, nasm, tar, xz, cmp (diffutils) and readelf
 # (binutils); nothing is installed. The cache key in build/FFmpeg.targets includes this file and the distribution
 # (/etc/os-release), so any change here and a build on another system (host vs. the Ubuntu 24.04 build container,
-# T-253) go into separate cache folders.
+# T-255) go into separate cache folders.
 #
 #   build-ffmpeg.sh <tarball> <top folder inside the tarball> <work folder (created)> <output folder (must not exist)>
 #

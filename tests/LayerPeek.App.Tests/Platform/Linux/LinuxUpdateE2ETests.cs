@@ -14,7 +14,7 @@ using LayerPeek.Tests.Shared;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// End-to-end test of the update of the Linux AppImage through Velopack (T-265, the counterpart of the macOS test of T-058), on
+/// End-to-end test of the update of the Linux AppImage through Velopack (T-264, the counterpart of the macOS test of T-058), on
 /// demand only (<c>LAYERPEEK_E2E=1</c> on Linux with FUSE and <c>mksquashfs</c>) and in a temporary folder: the Debug app
 /// packed by build/linux/pack-appimage.sh twice from one build as the version of the worktree and the next patch version,
 /// the older AppImage "installed" into a folder the user can write to, the newer one served as a local folder feed through

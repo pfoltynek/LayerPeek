@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// The notification server of a Linux desktop (T-259): what one <c>Notify</c> call carries for a notification on servers
+/// The notification server of a Linux desktop (T-258): what one <c>Notify</c> call carries for a notification on servers
 /// with and without actions and markup, where a click and the "False alarm" button go, the settings window side (no
 /// warning, the test notification), and the one log line without a server.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class LinuxNotificationCenterTests
         Assert.Equal(new Uri(image).AbsoluteUri, withActions.ImageUri);
         Assert.StartsWith("file:///", withActions.ImageUri, StringComparison.Ordinal);
         Assert.False(withActions.PlaySound);
-        // T-259: no button where the server has no actions; the notification itself is still shown with its image.
+        // T-258: no button where the server has no actions; the notification itself is still shown with its image.
         Assert.Empty(withoutActions.Actions);
         Assert.Equal(withActions.ImageUri, withoutActions.ImageUri);
     }

@@ -811,7 +811,7 @@ Describe 'Plan and resume detection (pure)' {
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'Gitflow steps and resume detection (throw-away repositories)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'gf'
@@ -1044,7 +1044,7 @@ Describe 'Gitflow steps and resume detection (throw-away repositories)' -Skip:$I
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'scripts/release.ps1 (throw-away clone)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'rs'
@@ -1135,7 +1135,9 @@ Describe 'scripts/release.ps1 (throw-away clone)' -Skip:$IsLinux {
         $result.Output | Should -Match 'simulated build failure'
         $result.Output | Should -Match "Tag v0\.2\.0, develop and the draft are on GitHub: the $($script:OtherName) machine may start its run now"
         $result.Output | Should -Match 'Release FAILED: scripts/release-build\.ps1 failed'
-        $result.Output | Should -Match 'NEXT STEP: fix the cause and re-run on this machine: pwsh scripts/release\.ps1 -Version 0\.2\.0'
+        # On the Mac the re-run command is wrapped in caffeinate (Get-ReleaseRunCommand, T-200).
+        $rerun = if ($IsMacOS) { 'caffeinate -d -i -u pwsh scripts/release\.ps1' } else { 'pwsh scripts/release\.ps1' }
+        $result.Output | Should -Match "NEXT STEP: fix the cause and re-run on this machine: $rerun -Version 0\.2\.0"
         # Gitflow is complete on the remote: tag on main, release merged into develop, local release branch deleted.
         $tagCommit = G $script:S.Work rev-parse 'v0.2.0^{commit}' | Select-Object -First 1
         G $script:S.Origin rev-parse 'v0.2.0^{commit}' | Should -BeExactly $tagCommit
@@ -1195,7 +1197,7 @@ Describe 'scripts/release.ps1 (throw-away clone)' -Skip:$IsLinux {
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'Existing release branch and the check before the tag (throw-away repositories)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'rb'
@@ -1292,7 +1294,7 @@ Describe 'Existing release branch and the check before the tag (throw-away repos
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'scripts/release.ps1 end to end (stand-in build, fake GitHub)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'ok'
@@ -1380,7 +1382,7 @@ exit 0
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'scripts/release.ps1 on two machines, either OS first (stand-in builds, fake GitHub, T-200)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'machines'
@@ -1603,7 +1605,7 @@ exit 0
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'release-upload.ps1 and release-publish.ps1 with immutable releases (stand-in builds, fake GitHub, T-200)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'two'

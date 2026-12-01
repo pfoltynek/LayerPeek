@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# The Linux job of CI (T-267), run inside the build container (build/linux/container.sh, image minimum = Ubuntu 24.04
+# The Linux job of CI (T-265), run inside the build container (build/linux/container.sh, image minimum = Ubuntu 24.04
 # of build/linux/Containerfile, edge = Arch of build/linux/Containerfile.arch), the same way locally:
 #
 #   build/linux/container.sh --export-always --export artifacts/ci -- bash build/linux/ci.sh minimum
@@ -9,7 +9,7 @@
 # As the Windows and macOS jobs of .github/workflows/ci.yml: build Release and Debug, the tests of every project except the
 # browser end-to-end tests (LayerPeek.E2E.Tests) with TRX results, the allocation-sensitive tests in processes of their
 # own (T-220), and the Native AOT publish of linux-x64; on minimum also the check that nothing of the publish needs a
-# glibc newer than 2.39 (T-264; the edge build needs the newer glibc of Arch by design). Everything the job leaves for
+# glibc newer than 2.39 (T-255; the edge build needs the newer glibc of Arch by design). Everything the job leaves for
 # CI is in artifacts/ci: TestResults/ (TRX per module) and snapshot-failures/ (the images of failed UI snapshots), also
 # when a step failed. Every step runs; the script ends with the first failure's exit code.
 set -uo pipefail

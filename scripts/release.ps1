@@ -133,7 +133,7 @@ function Write-NextSteps {
     }
 }
 
-# T-264: Linux builds linux-x64 (release-build.ps1) but releases nothing until T-265.
+# T-255: Linux builds linux-x64 (release-build.ps1) but releases nothing until T-266.
 try { Assert-ReleaseHostOs -HostOs (Get-HostOs) -Script 'release.ps1' }
 catch {
     Write-Host "Release FAILED: $_" -ForegroundColor Red

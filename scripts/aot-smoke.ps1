@@ -15,7 +15,7 @@
     %APPDATA%\LayerPeek, %LOCALAPPDATA%\LayerPeek\logs and %LOCALAPPDATA%\LayerPeek\cache, T-196; never the FFmpeg build
     cache LayerPeek.Build) and on macOS into what the system keeps under the bundle identifier (T-019:
     ~/Library/Saved Application State/<id>.savedState, ~/Library/Caches/<id>, ~/Library/HTTPStorages/<id> and the defaults
-    domains <id> and LayerPeek in ~/Library/Preferences; Linux, T-264: the XDG folders of the app $XDG_DATA_HOME/LayerPeek,
+    domains <id> and LayerPeek in ~/Library/Preferences; Linux, T-255: the XDG folders of the app $XDG_DATA_HOME/LayerPeek,
     $XDG_STATE_HOME/LayerPeek with its logs, $XDG_CONFIG_HOME/LayerPeek and $XDG_CACHE_HOME/LayerPeek). Right before the exe starts, the script writes a journal and moves
     the existing folders aside (renamed to <folder>.aot-smoke-backup next to them, T-095) and exports and deletes the
     existing defaults domains (through defaults, never as files: cfprefsd owns them); afterwards it deletes what the exe

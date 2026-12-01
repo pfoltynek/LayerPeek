@@ -5,11 +5,11 @@ using Microsoft.Extensions.Logging;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// Start after login on Linux (T-266) as the Desktop Application Autostart Specification describes it
+/// Start after login on Linux (T-259) as the Desktop Application Autostart Specification describes it
 /// (https://specifications.freedesktop.org/autostart-spec/latest/): <c>LayerPeek.desktop</c> in
 /// <c>$XDG_CONFIG_HOME/autostart</c> (GNOME, KDE Plasma and the other desktops of the matrix read it), whose <c>Exec</c> starts
 /// the <c>.AppImage</c> file (never the temporary mount of the running AppImage), with <c>X-GNOME-Autostart-enabled=true</c>
-/// and without <c>Hidden</c>, and the marker <c>X-LayerPeek-AppImage</c> of the application menu entry (T-265): only a file
+/// and without <c>Hidden</c>, and the marker <c>X-LayerPeek-AppImage</c> of the application menu entry (T-264): only a file
 /// with the marker counts as on and is ever removed. The test mode uses a stand-in folder in its data folder
 /// (<c>AppEnvironment.AutostartDirectory</c>), never the user's. File errors of <see cref="SetEnabled"/> are thrown (the
 /// settings show them, like on Windows); <see cref="IsEnabled"/> and <see cref="UpdateIfMoved"/> never throw.
@@ -91,7 +91,7 @@ internal sealed partial class XdgAutostart : IAutostart, IAutostartState
     }
 
     /// <summary>
-    /// After the AppImage was moved: points an existing entry of the app at the running file (T-266 scope: a stale path at
+    /// After the AppImage was moved: points an existing entry of the app at the running file (T-259 scope: a stale path at
     /// the start is corrected). Whether anything was rewritten; never throws.
     /// </summary>
     public bool UpdateIfMoved()
