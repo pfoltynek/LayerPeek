@@ -293,6 +293,11 @@ nevyzkoušený**; jeho čisté části mají Pester testy). Postup:
    Důvod: první zkouška 2026-12-01 skončila při `provision.sh` během aktualizace balíčku `systemd` hláškou
    `client_loop: send disconnect: Connection reset`. Soubory přes `scp` do `/tmp` a `sudo install` s právy a vlastníkem.
 
+**Místo na disku:** VM po buildu a testech zabere 15–20 GB dynamického VHDX, kontrolní bod `provisioned` roste s
+dalšími změnami, stažení a převod image potřebují image dvakrát. `check` a `create` proto chtějí na disku se stavovou
+složkou aspoň 30 GiB volných (`create` bez image v mezipaměti 38 GiB) a jinak hned skončí s návodem; při zkoušce
+2026-12-01 plný disk hostitele odřízl VM uprostřed `provision.sh` a `create` skončil až po 15 min bez SSH.
+
 **Síť Ubuntu během `provision.sh`:** balíček `network-manager` přináší `/usr/lib/netplan/00-network-manager-all.yaml`
 (renderer NetworkManager); po aktualizaci `systemd` v instalaci desktopu ztratil stroj na Hyper-V adresu (networkd bez
 konfigurace, NetworkManager rozhraní ještě nespravuje). `provision.sh` (`ensure_network`) proto při chybějící výchozí

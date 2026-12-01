@@ -89,3 +89,7 @@ selhaly jiné časově citlivé testy (1. běh: `CameraWindowMiniTogglesUiTests.
 v grafickém sezení. Zbývá: M1 KDE a ideálně běh na skutečném hostiteli s Hyper-V (bez vnoření), kde by `linux.test`
 měl projít.
 
+M1 KDE 2026-12-01: `create` skončil po 15 min bez SSH uprostřed stahování balíčků – ve Windows došlo místo na disku.
+Proto kontrola volného místa na disku se stavovou složkou v `check` (30 GiB) a v `create` (30 GiB, bez image v mezipaměti
+38 GiB) s návodem (Pester).
+
