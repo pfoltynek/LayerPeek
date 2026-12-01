@@ -1,7 +1,7 @@
 ---
 id: T-280
 title: Testovací VM – host Windows 11 Pro v Incusu na Linuxu, bezobslužná instalace, build a testy
-status: todo
+status: in-progress
 owner: qa-reviewer
 priority: P3
 platform: linux

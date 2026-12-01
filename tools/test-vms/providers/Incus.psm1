@@ -34,13 +34,14 @@ function Get-IncusOutput {
 
 function Get-IncusPoolSpaceProblem {
     <# .SYNOPSIS Too little free space in the storage pool of the root disk of the default profile; $null when enough or unknown. #>
+    param([int] $RequiredGiB = 30)
     $pool = Get-IncusOutput @('profile', 'device', 'get', 'default', 'root', 'pool')
     if (-not $pool) { return $null }
     $info = Get-IncusOutput @('storage', 'info', $pool, '--bytes')
     if ($info -notmatch 'space used:\s*"?(\d+)' ) { return $null }
     $used = [int64] $Matches[1]
     if ($info -notmatch 'total space:\s*"?(\d+)') { return $null }
-    Get-TestVmFreeSpaceProblem -FreeBytes ([int64] $Matches[1] - $used) -Where "in the Incus storage pool $pool" -Hint 'or free space in the pool: incus storage info'
+    Get-TestVmFreeSpaceProblem -FreeBytes ([int64] $Matches[1] - $used) -RequiredGiB $RequiredGiB -Where "in the Incus storage pool $pool" -Hint 'or free space in the pool: incus storage info'
 }
 
 function Test-TestVmProviderPrerequisites {
@@ -181,8 +182,138 @@ function Show-TestVmConsole {
 function Remove-TestVmInstance {
     param([Parameter(Mandatory)] [string] $Name, [string] $StateDirectory)
     if (Get-TestVmInstanceState -Name $Name) { $null = Invoke-Incus @('delete', $Name, '--force') }
+    # The seed of a Windows guest whose setup did not finish (it carries the filled autounattend.xml).
+    $pool = Get-IncusPool
+    if ($pool -and $null -ne (Get-IncusOutput @('storage', 'volume', 'show', $pool, "custom/$Name-seed"))) {
+        $null = Invoke-Incus @('storage', 'volume', 'delete', $pool, "custom/$Name-seed") -Quiet
+    }
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Windows guests (T-280; docs/test-vms.md, "Host Windows 11")
+# ---------------------------------------------------------------------------------------------------------------------
+
+function Get-IncusPool {
+    if ($env:LAYERPEEK_TEST_VMS_POOL) { return $env:LAYERPEEK_TEST_VMS_POOL }
+    Get-IncusOutput @('profile', 'device', 'get', 'default', 'root', 'pool')
+}
+
+function Test-TestVmWindowsPrerequisites {
+    <# .SYNOPSIS What a Windows guest needs on top of Incus (repack of the ISO, seed, SSH); empty when ready. #>
+    $problems = [System.Collections.Generic.List[string]]::new()
+    $tools = [ordered]@{
+        '7z' = '7z (p7zip) is missing: extracts the Windows ISO (package p7zip or 7zip).'
+        'mkisofs' = 'mkisofs (cdrtools) is missing: writes the install ISO with -UDF and -eltorito-platform efi (package cdrtools; genisoimage lacks -eltorito-platform).'
+        'ssh' = 'ssh (OpenSSH client) is missing.'
+        'scp' = 'scp (OpenSSH client) is missing.'
+        'ssh-keygen' = 'ssh-keygen (OpenSSH client) is missing.'
+    }
+    foreach ($tool in $tools.Keys) {
+        if (-not (Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) { $problems.Add($tools[$tool]) }
+    }
+    $problems
+}
+
+function Get-TestVmFileHashPrefix {
+    param([Parameter(Mandatory)] [string] $Path)
+    (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.Substring(0, 12).ToLowerInvariant()
+}
+
+function Import-IncusIsoVolume {
+    param([Parameter(Mandatory)] [string] $Pool, [Parameter(Mandatory)] [string] $Path, [Parameter(Mandatory)] [string] $Volume)
+    Write-TestVmStep "import $(Split-Path -Leaf $Path) as $Volume"
+    $null = Invoke-Incus @('storage', 'volume', 'import', $Pool, $Path, $Volume, '--type=iso') -Quiet
+}
+
+function New-TestVmWindowsInstance {
+    <#
+    .SYNOPSIS
+        A Windows 11 VM for an unattended setup: the install ISO repacked without root (7z + mkisofs, UDF for install.wim
+        > 4 GiB, efisys_noprompt.bin so Setup starts without "Press any key") and kept per source ISO as an ISO volume,
+        the virtio-win ISO, the seed ISO (from -SeedDirectory; deleted by Remove-TestVmWindowsMedia), UEFI with Secure
+        Boot, vTPM, an NVMe disk with a higher boot priority than the ISO (after the first Setup reboot Windows boots, not
+        Setup again), every ISO over USB (Windows PE has no virtio-scsi driver: "A media driver your computer needs is
+        missing"). Not started.
+    #>
+    param(
+        [Parameter(Mandatory)] [string] $Name,
+        [Parameter(Mandatory)] [pscustomobject] $Cell,
+        [Parameter(Mandatory)] [string] $StateDirectory,
+        [Parameter(Mandatory)] [string] $Iso,
+        [Parameter(Mandatory)] [string] $VirtioIso,
+        [Parameter(Mandatory)] [string] $SeedDirectory
+    )
+    $problems = @(Test-TestVmWindowsPrerequisites)
+    if ($problems) { throw ($problems -join ' ') }
+    $pool = Get-IncusPool
+    if (-not $pool) { throw 'No storage pool of the default profile (incus profile device get default root pool).' }
+    $space = Get-IncusPoolSpaceProblem -RequiredGiB ($Cell.DiskGiB + 15)
+    if ($space) { throw $space }
+    $installVolume = "layerpeek-win-$(Get-TestVmFileHashPrefix -Path $Iso)"
+    if ($null -eq (Get-IncusOutput @('storage', 'volume', 'show', $pool, "custom/$installVolume"))) {
+        $work = Join-Path $StateDirectory "repack-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+        try {
+            Write-TestVmStep "repack $(Split-Path -Leaf $Iso) for an unattended setup (a few minutes)"
+            $null = New-Item -ItemType Directory -Path (Join-Path $work 'src') -Force
+            $code = Invoke-TestVmNative -FilePath '7z' -ArgumentList @('x', '-y', "-o$(Join-Path $work 'src')", $Iso) -Quiet
+            if ($code -ne 0) { throw "7z failed with exit code $code." }
+            $image = Join-Path $work 'install.iso'
+            $code = Invoke-TestVmNative -FilePath 'mkisofs' -Quiet -ArgumentList @('-quiet', '-iso-level', '3', '-UDF', '-J', '-joliet-long', '-D', '-N',
+                '-relaxed-filenames', '-V', 'LP_WIN11', '-b', 'boot/etfsboot.com', '-no-emul-boot', '-boot-load-size', '8', '-hide', 'boot.catalog',
+                '-eltorito-alt-boot', '-eltorito-platform', 'efi', '-b', 'efi/microsoft/boot/efisys_noprompt.bin', '-no-emul-boot', '-o', $image, (Join-Path $work 'src'))
+            if ($code -ne 0) { throw "mkisofs failed with exit code $code." }
+            Import-IncusIsoVolume -Pool $pool -Path $image -Volume $installVolume
+        }
+        finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    $virtioVolume = "layerpeek-virtio-$(Get-TestVmFileHashPrefix -Path $VirtioIso)"
+    if ($null -eq (Get-IncusOutput @('storage', 'volume', 'show', $pool, "custom/$virtioVolume"))) {
+        Import-IncusIsoVolume -Pool $pool -Path $VirtioIso -Volume $virtioVolume
+    }
+    $seedIso = Join-Path $StateDirectory 'seed.iso'
+    try {
+        $code = Invoke-TestVmNative -FilePath 'mkisofs' -ArgumentList @('-quiet', '-J', '-r', '-V', 'LPSEED', '-o', $seedIso, $SeedDirectory) -Quiet
+        if ($code -ne 0) { throw "mkisofs of the seed failed with exit code $code." }
+        if ($null -ne (Get-IncusOutput @('storage', 'volume', 'show', $pool, "custom/$Name-seed"))) {
+            $null = Invoke-Incus @('storage', 'volume', 'delete', $pool, "custom/$Name-seed") -Quiet
+        }
+        Import-IncusIsoVolume -Pool $pool -Path $seedIso -Volume "$Name-seed"
+    }
+    finally { Remove-Item -LiteralPath $seedIso -Force -ErrorAction SilentlyContinue }
+    Write-TestVmStep "incus init --empty $Name ($($Cell.Cpu) CPU, $($Cell.MemoryGiB) GiB, NVMe $($Cell.DiskGiB) GiB, vTPM, Secure Boot)"
+    $null = Invoke-Incus @('init', '--empty', '--vm', $Name, '-c', "limits.cpu=$($Cell.Cpu)", '-c', "limits.memory=$($Cell.MemoryGiB)GiB", '-c', 'image.os=Windows')
+    $null = Invoke-Incus @('config', 'device', 'override', $Name, 'root', "size=$($Cell.DiskGiB)GiB", 'io.bus=nvme', 'boot.priority=20')
+    $null = Invoke-Incus @('config', 'device', 'add', $Name, 'vtpm', 'tpm', 'path=/dev/tpm0')
+    $null = Invoke-Incus @('config', 'device', 'add', $Name, 'install', 'disk', "pool=$pool", "source=$installVolume", 'boot.priority=10', 'io.bus=usb')
+    $null = Invoke-Incus @('config', 'device', 'add', $Name, 'virtio', 'disk', "pool=$pool", "source=$virtioVolume", 'io.bus=usb')
+    $null = Invoke-Incus @('config', 'device', 'add', $Name, 'seed', 'disk', "pool=$pool", "source=$Name-seed", 'io.bus=usb')
+}
+
+function Remove-TestVmWindowsMedia {
+    <# .SYNOPSIS After the setup: VM stopped, install ISO and seed detached, the seed volume (filled autounattend.xml) deleted. #>
+    param([Parameter(Mandatory)] [string] $Name, [string] $StateDirectory)
+    Stop-TestVmInstance -Name $Name
+    foreach ($device in 'install', 'seed') { $null = Invoke-Incus @('config', 'device', 'remove', $Name, $device) -AllowFailure -Quiet }
+    $pool = Get-IncusPool
+    $null = Invoke-Incus @('storage', 'volume', 'delete', $pool, "custom/$Name-seed") -AllowFailure -Quiet
+}
+
+function Get-TestVmAddress {
+    <# .SYNOPSIS The IPv4 address of the VM from the DHCP leases of its network (the Windows guest has no Incus agent). #>
+    param([Parameter(Mandatory)] [string] $Name, [string] $StateDirectory)
+    $network = Get-IncusOutput @('config', 'device', 'get', $Name, 'eth0', 'network')
+    if (-not $network) { $network = Get-IncusOutput @('profile', 'device', 'get', 'default', 'eth0', 'network') }
+    $mac = Get-IncusOutput @('config', 'get', $Name, 'volatile.eth0.hwaddr')
+    if (-not $network -or -not $mac) { return $null }
+    $leases = Get-IncusOutput @('network', 'list-leases', $network, '--format', 'csv')
+    foreach ($line in @($leases -split "`n")) {
+        $fields = $line.Split(',')
+        if ($fields.Count -ge 3 -and $fields[1].Trim() -ieq $mac.Trim() -and $fields[2] -match '^\d+\.\d+\.\d+\.\d+$') { return $fields[2] }
+    }
+    $null
 }
 
 Export-ModuleMember -Function Test-TestVmProviderPrerequisites, Get-TestVmInstanceState, New-TestVmInstance,
     Start-TestVmInstance, Stop-TestVmInstance, Wait-TestVmReady, Invoke-TestVmCommand, Copy-TestVmFile,
-    Receive-TestVmFile, Checkpoint-TestVmInstance, Restore-TestVmInstance, Show-TestVmConsole, Remove-TestVmInstance
+    Receive-TestVmFile, Checkpoint-TestVmInstance, Restore-TestVmInstance, Show-TestVmConsole, Remove-TestVmInstance,
+    Test-TestVmWindowsPrerequisites, New-TestVmWindowsInstance, Remove-TestVmWindowsMedia, Get-TestVmAddress

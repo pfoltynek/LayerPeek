@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Prototype of the unattended Windows 11 setup for the test VMs (T-272, docs/test-vms.md). Template only: the host
+  Unattended Windows 11 setup of the test VM W1 (T-280, docs/test-vms.md). Template only: the host
   replaces @COMPUTER@, @LANGUAGE@, @IMAGE@, @KEY@, @USER@ and @PASSWORD@ and writes the result into a seed ISO outside the repository
   (never commit a filled copy). Edition: Windows 11 Pro from the standard ISO of microsoft.com (user decision 2026-11-30),
   installed with Microsoft's generic installation key of the edition, which installs but does not activate; activate

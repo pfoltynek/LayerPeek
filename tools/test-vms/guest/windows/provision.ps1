@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Prototype of the shared guest layer for Windows 11 test VMs (T-272, docs/test-vms.md); T-280 finishes it.
+    Guest layer of the Windows 11 test VM (T-280, docs/test-vms.md), run once by the unattended setup.
 .DESCRIPTION
     Runs once in the first logon of the unattended setup (autounattend.xml), as the local administrator, in Windows
     PowerShell 5.1 (PowerShell 7 is not there yet). Installs what docs/prerequisites.md lists for Windows, from the
