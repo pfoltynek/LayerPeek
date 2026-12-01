@@ -54,7 +54,7 @@ soubor na všech OS; `-ListChecks` a `-SelfTest` testuje `tools/VerifyTools.Test
 | `linux.fuse` | automaticky | T-265 (požadavek FUSE na této distribuci: `fusermount3` / `fusermount`, `/dev/fuse`) |
 | `linux.build` | automaticky | T-253 (postup z `prerequisites.md`: `dotnet build` Debug i Release bez varování) |
 | `linux.test` | automaticky | T-253 (celý `dotnet test` bez selhání) |
-| `linux.container` | automaticky | T-253 (buildovací kontejner se stejným výsledkem), T-267 (místní běh jobu `linux-minimum`: `build/linux/container.sh -- bash build/linux/ci.sh minimum`) |
+| `linux.container` | automaticky (bez Podmanu i Dockeru SKIP s důvodem, např. ve VM matice) | T-253 (buildovací kontejner se stejným výsledkem), T-267 (místní běh jobu `linux-minimum`: `build/linux/container.sh -- bash build/linux/ci.sh minimum`) |
 | `linux.aot-smoke` | automaticky | T-264 (AOT publish `linux-x64` a smoke start na této distribuci; profil zálohuje a vrací `scripts/aot-smoke.ps1`) |
 | `linux.glibc` | automaticky | T-264 (publish vydání potřebuje nejvýš glibc 2.39) |
 | `linux.keyring` | se svolením | T-258 (uložit, přečíst, přepsat a smazat heslo přes Secret Service tohoto prostředí: `SecretServiceIntegrationTests` jen v kolekci `session` v paměti, nikdy v přihlašovací klíčence) |

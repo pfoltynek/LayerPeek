@@ -302,7 +302,7 @@ Ověřeno v T-266 testy (formát souboru, cesty, AppImage `Exec`, testovací re�
 
 - [ ] **T-278** (krit. „`test-vms.ps1 build` a `verify` projdou na obou strojích“): na hostiteli s Windows a Hyper-V
       **bez vnořené virtualizace** `pwsh tools/test-vms/test-vms.ps1 create/build/verify -Row M1 -Desktop gnome` a totéž
-      s `-Desktop kde`; `build` exit 0, `verify` bez FAIL kromě `linux.container` (ve VM není Podman). Ve trojí
+      s `-Desktop kde`; `build` exit 0, `verify` bez FAIL (`linux.container` bez Podmanu dává SKIP). Ve trojí
       virtualizaci (2026-12-01) selhávaly pokaždé jiné časově citlivé testy (`docs/test-vms.md`, „Zkouška Hyper-V
       2026-12-01“). Zapsat časy `create` a `build` do `docs/test-vms.md`.
 
