@@ -55,6 +55,13 @@ sloučením do `develop`** ověřit, že port nic nerozbil na Windows (`win-x64`
 - [ ] **T-259** (sdílené `AppServicesTests` a `UserNotificationService`): na Windows `dotnet test --project
       tests/LayerPeek.App.Tests -- --filter-class "*AppServicesTests" --filter-class "*LinuxNotificationCenterTests"`
       projde; toasty se chovají jako dosud.
+- [ ] **T-280** (krit. „`test-vms.ps1 build -Row W1` projde, testy bez selhání“; rozhodnutí uživatele 2026-12-01): ve VM
+      W1 na Linuxu (Incus) měl `dotnet test` ve třech bězích vždy 1–2 jiná selhání časově citlivých testů (Pester
+      `scripts/ReleaseTools/ReleaseWinget.Tests.ps1` přes limit 5 min, sám 5 s; `SimulatedCameraTests.LiveLoopPlaysSmoothlyAcrossLoopBoundaries`;
+      `SettingsWindowLayoutTests.GeneralTabWithTheTestNotificationFitsInEveryLanguage(fr)`;
+      `LogindMonitorTests.WithoutLogindTheScreenStaysVisibleWithOneLineInTheLog` přes limit 10 s), `windows-verify.ps1`
+      v téže VM prošel bez selhání. Na skutečném Windows ověřit, zda tyto testy kolísají i tam (celé `dotnet test` třikrát);
+      pokud ano, nový úkol na jejich opravu. Výsledky v `docs/test-vms.md`, „Zkouška W1 2026-12-01“.
 
 ## Akceptační kritéria
 - [ ] `dotnet build` bez chyb a varování a celé `dotnet test` bez selhání na Windows x64 (commit větve zapsaný v poznámkách)

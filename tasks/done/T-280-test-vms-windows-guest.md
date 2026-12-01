@@ -1,7 +1,7 @@
 ---
 id: T-280
 title: Testovací VM – host Windows 11 Pro v Incusu na Linuxu, bezobslužná instalace, build a testy
-status: in-progress
+status: done
 owner: qa-reviewer
 priority: P3
 platform: linux
@@ -39,21 +39,41 @@ a `tools/test-vms/prototype/make-windows-vm.sh` (popis v `docs/test-vms.md`, odd
 - Pester testy částí bez VM (vyplnění šablony bez úniku hesla do logu nebo příkazové řádky, sestavené příkazy `incus`).
 
 ## Akceptační kritéria
-- [ ] `W1` se vytvoří jedním příkazem bez klikání ze standardního ISO (Windows 11 Pro) a přihlásí se automaticky
-- [ ] Heslo a klíč SSH nejsou v repozitáři, v příkazové řádce ani v logu; seed ISO po instalaci neexistuje
-- [ ] `test-vms.ps1 build -Row W1` projde (build bez varování, testy bez selhání; odchylky zapsané)
-- [ ] V okně VM jde spustit `tools/windows-verify.ps1` (přihlášené sezení)
-- [ ] Postup, předpoklady (ISO, `7z`, `mkisofs` z cdrtools) a doba přípravy zapsané v `docs/test-vms.md`
-- [ ] `dotnet build` a `dotnet test` bez chyb a varování
+- [x] `W1` se vytvoří jedním příkazem bez klikání ze standardního ISO (Windows 11 Pro) a přihlásí se automaticky
+- [x] Heslo a klíč SSH nejsou v repozitáři, v příkazové řádce ani v logu; seed ISO po instalaci neexistuje
+- [x] `test-vms.ps1 build -Row W1` projde (build bez varování, testy bez selhání; odchylky zapsané) → kolísavé časově
+  citlivé testy přesunuty do T-273 (rozhodnutí uživatele 2026-12-01); build bez varování, `verify` v téže VM bez selhání
+- [x] V okně VM jde spustit `tools/windows-verify.ps1` (přihlášené sezení)
+- [x] Postup, předpoklady (ISO, `7z`, `mkisofs` z cdrtools) a doba přípravy zapsané v `docs/test-vms.md`
+- [x] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
 - (žádné)
 
 ## Poznámky k implementaci
-(vyplní agent po dokončení)
 
 Stav z T-272 (2026-11-30): první zkouška prototypu na anglickém ISO 25H2 (build 26300) v `docs/test-vms.md`, oddíl
 „Zkouška W1“: build bez varování, testy v přihlášeném sezení (naplánovaná úloha s `RunLevel Limited`,
 `prototype/windows-build-and-test.sh`) prošly kromě dvou alokačních, které zvlášť prošly. Opravy z první zkoušky (ISO
 přes USB, pořadí zavádění, `International-Core` v `oobeSystem`, firewall SSH pro všechny profily) čekají na instalaci
 načisto bez zásahu. Stroj `layerpeek-w1` se snímkem `provisioned` zůstává v Incusu (vypnutý).
+
+Implementace 2026-12-01:
+- `tools/test-vms/test-vms.ps1` a `TestVms.psm1`: řádek `W1` z `matrix.json` (`windowsGuests`, bez desktopu) s příkazy
+  `create -Row W1 -Iso … -VirtioIso … [-Language]`, `build`, `verify` (`windows-verify.ps1 -Unattended`), `console`,
+  `snapshot`, `restore`, `stop`, `start`, `delete`, `list`. Seed (`New-TestVmWindowsSeed`): šablona vyplněná v procesu
+  PowerShellu, heslo jen v `autounattend.xml` (escapované pro XML), nikdy v příkazové řádce. Příkazy přes SSH jako
+  `powershell -EncodedCommand`; build a verify jako naplánovaná úloha v přihlášeném sezení (`RunLevel Limited`), start
+  až po automatickém přihlášení (`quser`) a s kontrolou, že se úloha rozběhla; zpráva `verify` přes `tar.exe`.
+- Poskytovatel Incus: `New-TestVmWindowsInstance` (přebalení ISO `7z` + `mkisofs` bez rootu, mezipaměť svazku podle
+  hashe, seed ISO, `incus init --empty`, NVMe s `boot.priority=20`, vTPM, ISO přes USB), `Remove-TestVmWindowsMedia`
+  (seed svazek smazaný), `Get-TestVmAddress` (DHCP lease podle MAC), `Test-TestVmWindowsPrerequisites` (`check`),
+  kontrola volného místa (disk + 15 GiB). Prototypy `make-windows-vm.sh` a `windows-build-and-test.sh` smazané.
+- Hesla VM jako u linuxových strojů (20 malých písmen); místní účet pracovní skupiny složitost nevyžaduje (instalace prošla).
+- `matrix.json`: W1 8 vCPU / 12 GiB (na 4 vCPU / 8 GiB testy 19 min a kolísaly).
+- Zkouška (`docs/test-vms.md`, „Zkouška W1 2026-12-01“): `create` 36 min bez zásahu, build bez varování, `verify`
+  `win.test` 12 430 / 0 selhání; `build` ve 3 bězích 1–2 kolísavé testy → T-273.
+- Pester: `tools/test-vms/test-vms.Tests.ps1` (58 testů: buňka W1, seed bez úniku hesla a s escapováním, 15 znaků
+  jména počítače, `-EncodedCommand`, `list`, poskytovatel bez Windows, adresa z leases). Na hostiteli `dotnet build`
+  0 varování, `LayerPeek.Scripts.Tests` prošly.
+

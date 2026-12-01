@@ -356,7 +356,7 @@ instalované s obecným instalačním klíčem edice Pro od Microsoftu (`VK7JG-N
 edici, ale neaktivuje; neaktivované Windows omezí jen přizpůsobení vzhledu; vlastní licenci jde zadat později). Účel: build a testy na Windows
 (T-273) a ruční ověření aplikace v přihlášeném sezení (`tools/windows-verify.ps1`, instalátor; T-124, T-125), ne hostitel
 Hyper-V. Do matice T-270 nepatří; v `matrix.json` je jako `windowsGuests` / `W1`. Implementace a první skutečná zkouška:
-[T-280](../tasks/in-progress/T-280-test-vms-windows-guest.md).
+[T-280](../tasks/done/T-280-test-vms-windows-guest.md).
 
 **ISO** si uživatel stáhne ručně z [microsoft.com/software-download/windows11](https://www.microsoft.com/software-download/windows11)
 („Download Windows 11 Disk Image (ISO)“; odkazy platí jen pro jedno sezení, proto skript od Microsoftu nic nestahuje)
@@ -470,6 +470,6 @@ Desktop v Limě se zobrazí přes `video.display: "vz"` nebo `"cocoa"` (okno na 
 | [T-277](../tasks/done/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
 | [T-278](../tasks/done/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
 | [T-279](../tasks/todo/T-279-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |
-| [T-280](../tasks/in-progress/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
+| [T-280](../tasks/done/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
 
 T-276 je `all`, aby na něm mohly záviset úkoly Windows a macOS (žádný z nich nesmí záviset na úkolu `linux`).
