@@ -77,3 +77,15 @@ balíčků a po desktopu (`ensure_network`) při chybějící výchozí trase IP
 adresa se může změnit, poskytovatel Hyper-V ji hledá znovu. Ověřeno v Incusu simulací (rozhraní odebrané NetworkManageru
 a bez IPv4 → `netplan apply` → adresa zpět za 3 s).
 
+Třetí zkouška 2026-12-01 (Hyper-V ve Windows 11 ve VM Incusu, tedy trojí virtualizace): **M1 GNOME prošel `create`**
+(`ensure_network` vrátil síť za 3 s, nová adresa 172.17.180.123; restart do sezení `ubuntu`, snímek), **`build` exit 0**
+za ~10 min (alokační testy 57 + 1 přeskočený). `verify`: PASS environment, fuse, build (0 varování), aot-smoke,
+profile-unchanged; FAIL `linux.container` (ve VM není Podman, stejně jako v Incusu) a `linux.test` – v každém běhu
+selhaly jiné časově citlivé testy (1. běh: `CameraWindowMiniTogglesUiTests.BothRowsAreCollapsed…`,
+`AppClientAgainstSimulatorTests.WrongPasswordIsUnauthorized` – Offline místo Unauthorized po 3 s,
+`RtspCameraTests.FramesArePacedAtTheFrameRate` – limit 30 s; 2. běh `-Only linux.test`:
+`UpdateNotificationTests.AClickStartsTheUpdateActionAlsoWhenItCameBeforeTheUi`, `FFmpegRecordingTests.ACameraOutageStartsTheNextFile`
+– 22 paketů místo ≥ 25). Žádný z nich není alokační a v `build` na stejném stroji prošly: přetížený vnořený stroj
+v grafickém sezení. Zbývá: M1 KDE a ideálně běh na skutečném hostiteli s Hyper-V (bez vnoření), kde by `linux.test`
+měl projít.
+
