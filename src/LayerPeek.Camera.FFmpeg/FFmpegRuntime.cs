@@ -13,7 +13,7 @@ namespace LayerPeek.Camera.FFmpeg;
 /// (<c>[DllImport]</c>); build/FFmpeg.targets puts them there. Windows: by the operating system loader under the
 /// binding's names (<c>avformat-63.dll</c>). macOS (T-026): the libraries carry their install names
 /// (<c>libavformat.63.dylib</c>), which a <see cref="NativeLibrary.SetDllImportResolver"/> maps to, loading only from the
-/// application folder (never from Homebrew or other system locations). Linux (T-262): the same with the sonames
+/// application folder (never from Homebrew or other system locations). Linux (T-256): the same with the sonames
 /// (<c>libavformat.so.63</c>); the libraries find each other through their <c>DT_RPATH $ORIGIN</c>, never the FFmpeg of
 /// the distribution.
 /// </summary>

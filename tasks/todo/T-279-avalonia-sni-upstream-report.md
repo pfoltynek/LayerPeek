@@ -1,16 +1,16 @@
 ---
-id: T-275
+id: T-279
 title: Linux – nahlásit upstream chyby StatusNotifierItem v Avalonii 12.1.6 (proměnlivé Id, premultiplikovaná ikona)
 status: todo
 owner: ui-dev
 priority: P3
 platform: linux
-depends_on: [T-256]
+depends_on: [T-260]
 ---
 
 ## Cíl
-Při ověření T-256 (2026-11-29, KDE Plasma 6.8.3 na CachyOS, Avalonia 12.1.6, `Avalonia.FreeDesktop/DBusTrayIconImpl.cs`)
-se našly dvě chyby exportu ikony přes D-Bus StatusNotifierItem. Podle T-256 se v Avalonii neopravují vlastním kódem,
+Při ověření T-260 (2026-11-29, KDE Plasma 6.8.3 na CachyOS, Avalonia 12.1.6, `Avalonia.FreeDesktop/DBusTrayIconImpl.cs`)
+se našly dvě chyby exportu ikony přes D-Bus StatusNotifierItem. Podle T-260 se v Avalonii neopravují vlastním kódem,
 jen se nahlásí upstream (https://github.com/AvaloniaUI/Avalonia/issues) a sleduje se jejich oprava.
 
 1. **`Id` a `Title` = text tooltipu.** `StatusNotifierItemDbusObj.SetTitleAndTooltip` nastaví `Id`, `Title` i kategorii

@@ -1,22 +1,22 @@
 ---
-id: T-261
+id: T-262
 title: Linux – zamčení obrazovky a probuzení ze spánku (systemd-logind)
 status: done
 owner: ui-dev
 priority: P3
 platform: linux
-depends_on: [T-256, T-258]
+depends_on: [T-260, T-257]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-261 otázka 2):** zamčení a probuzení ze spánku vyžadují systemd-logind; bez logind
+> **Rozhodnutí uživatele 2026-11-28 (T-262 otázka 2):** zamčení a probuzení ze spánku vyžadují systemd-logind; bez logind
 > je funkce vypnutá (dnešní chování „vždy viditelné“, žádné události probuzení). Knihovna D-Bus `Tmds.DBus.Protocol`
-> podle T-258.
+> podle T-257.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-261 otázka 1):** jen zamčení a probuzení ze spánku (přes systemd-logind); bez
+> **Rozhodnutí uživatele 2026-11-28 (T-262 otázka 1):** jen zamčení a probuzení ze spánku (přes systemd-logind); bez
 > DPMS a bez `org.freedesktop.ScreenSaver`. Vypnutí displeje a zakrytí okna se na Linuxu nesleduje.
 
 ## Cíl
-Na Windows a macOS se stream kamery pozastaví při zamčení, vypnutí displeje a zakrytí okna (T-186, T-187, T-252,
+Na Windows a macOS se stream kamery pozastaví při zamčení, vypnutí displeje a zakrytí okna (T-186, T-187, T-273,
 `IDisplayActivityService`) a aplikace reaguje na probuzení ze spánku (`ISystemResumeEvents`, T-151). Na Linuxu dnes
 `AppServices` (řádky ~973–980) dává „vždy viditelné / žádné události“: kamera dekóduje i při zamčené obrazovce a po
 probuzení se nic neobnoví dřív než při dalším pollingu.
@@ -29,8 +29,8 @@ probuzení se nic neobnoví dřív než při dalším pollingu.
     `org.freedesktop.ScreenSaver` / `org.gnome.ScreenSaver`;
   - vypnutí displeje: nesleduje se (rozhodnutí 2026-11-28, bez DPMS a `org.freedesktop.ScreenSaver`);
   - zakrytí / minimalizace okna: nesleduje se (na Waylandu se o zakrytí aplikace stejně nedozví).
-- Vzdálené relace (RDP/VNC, obdoba T-252): zapsat chování, neopravovat bez rozhodnutí.
-- Testy s falešným zdrojem signálů; knihovna D-Bus a sdílené připojení k system/session bus ze T-258.
+- Vzdálené relace (RDP/VNC, obdoba T-273): zapsat chování, neopravovat bez rozhodnutí.
+- Testy s falešným zdrojem signálů; knihovna D-Bus a sdílené připojení k system/session bus ze T-257.
 
 ## Akceptační kritéria
 - [x] Po probuzení ze spánku se sledování tiskáren a stream kamery obnoví hned (stejně jako T-151 na Windows/macOS) –
@@ -50,7 +50,7 @@ probuzení se nic neobnoví dřív než při dalším pollingu.
 - `Platform/Linux/LogindMonitor` implementuje `ISystemResumeEvents` i `IDisplayActivityService` (jeden singleton
   v `AppServices`, obě rozhraní na něj ukazují; `Start` z `CameraWindowAutoVisibilityObserver.Attach` po startu UI a
   z `CreateCameraViewModel`, co přijde dřív; jednou, na pozadí, nikdy nevyhodí). Systémová sběrnice přes
-  `Tmds.DBus.Protocol` (nová závislost žádná, MIT z T-256/T-258), vlastní spojení.
+  `Tmds.DBus.Protocol` (nová závislost žádná, MIT z T-260/T-257), vlastní spojení.
 - **Sezení:** `XDG_SESSION_ID`, jinak `GetSession("auto")`. `GetSessionByPID` nejde: aplikace spuštěná z plochy (i tento
   terminál na CachyOS) neběží v rozsahu sezení (`PID … does not belong to any known session`), `auto` vrátí grafické
   sezení uživatele (ověřeno: `/org/freedesktop/login1/session/_32`, systemd 262).
@@ -64,16 +64,16 @@ probuzení se nic neobnoví dřív než při dalším pollingu.
   sběrnici zamčení ani probuzení nepodvrhne (test).
 - **Bez logind / sběrnice:** jeden řádek `systemd-logind is not available (…); screen lock and resume from sleep are not
   followed.` a chování „vždy viditelné, žádné probuzení“ (testy: žádná adresa, neexistující sběrnice, sběrnice bez logind).
-- **Vzdálené relace (obdoba T-252):** `LockedHint` / `Active` hlásí jen sezení, ke kterému aplikace patří; VNC do téhož
+- **Vzdálené relace (obdoba T-273):** `LockedHint` / `Active` hlásí jen sezení, ke kterému aplikace patří; VNC do téhož
   sezení se zamčenou lokální obrazovkou stream pozastaví. Zapsáno v `docs/architecture.md`, ověření v T-270, bez opravy.
 - **Testy:** `LogindMonitorTests` – stav, signály, bez logind (log jednou), a celá cesta proti falešnému logind na
   soukromém `dbus-daemon` (`IPathMethodHandler` z Tmds: `GetSession`, `GetAll`, `PropertiesChanged`, `PrepareForSleep`,
   podvržené signály jiného odesílatele); přeskočí se bez `/usr/bin/dbus-daemon`. `AppServicesTests` – na Linuxu jeden
   `LogindMonitor` pro obě rozhraní, nespuštěný resolvováním.
 - **Buildovací kontejner:** `build/linux/Containerfile` dostal balíček `dbus-daemon` (jen soukromá sběrnice testů), takže
-  integrační testy logind běží i v kontejneru a v CI (T-267); bez něj se přeskočí. `docs/prerequisites.md` doplněn.
+  integrační testy logind běží i v kontejneru a v CI (T-265); bez něj se přeskočí. `docs/prerequisites.md` doplněn.
 - **Ověřeno naživo (CachyOS, KDE Plasma 6.8.3, Wayland):** připojení k logind, sezení `_32`, `screen visible: True`;
   automatické zamčení při nepřítomnosti (16:27 `Screen visible: False`), odemčení, ruční zamčení a odemčení (17:16:05
   `True`, 17:16:32 `False`, 17:16:43 `True`). Uspání při tom nenastalo (bez `resumed`), to je v T-270.
-- **Přesunuto do T-270:** zamčení se streamem kamery (vyžaduje T-262), skutečné uspání, matice M1–M5, vypnutý displej,
+- **Přesunuto do T-270:** zamčení se streamem kamery (vyžaduje T-256), skutečné uspání, matice M1–M5, vypnutý displej,
   VNC / RDP.

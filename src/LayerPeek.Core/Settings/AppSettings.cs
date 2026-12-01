@@ -58,7 +58,7 @@ public sealed record AppSettings
     public bool DebugLogging { get; init; }
 
     /// <summary>
-    /// Linux (T-256, user decision 2026-11-28): the windows use X11 (XWayland in a Wayland session) instead of the native
+    /// Linux (T-260, user decision 2026-11-28): the windows use X11 (XWayland in a Wayland session) instead of the native
     /// Wayland backend, which is the default. Read once at the start (<see cref="JsonSettingsStore.ReadUseX11"/>), so a change
     /// applies after a restart; ignored on Windows and macOS.
     /// </summary>

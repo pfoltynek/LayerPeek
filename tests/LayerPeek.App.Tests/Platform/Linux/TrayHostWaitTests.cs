@@ -6,7 +6,7 @@ using LayerPeek.App.Platform.Linux;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// The wait for a host of tray icons at the start (T-256, user decision 2026-11-28): a host that is there or comes within
+/// The wait for a host of tray icons at the start (T-260, user decision 2026-11-28): a host that is there or comes within
 /// 30 s keeps the app running; none, or no session bus at all, makes the app explain it and quit.
 /// </summary>
 public sealed class TrayHostWaitTests

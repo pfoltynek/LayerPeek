@@ -11,7 +11,7 @@ using LayerPeek.Core.Settings;
 namespace LayerPeek.App.UiTests.Windows;
 
 /// <summary>
-/// Linux AppImage (T-265, T-266): the offer of the application menu and the start after login at the first start and the uninstall window. In every language
+/// Linux AppImage (T-264, T-259): the offer of the application menu and the start after login at the first start and the uninstall window. In every language
 /// with a long path they fit the smallest supported screen (T-033: 780 × 508) with no button text cut; their buttons do
 /// what they say and Enter never uninstalls.
 /// </summary>
@@ -56,7 +56,7 @@ public sealed class AppMenuWindowsUiTests(HeadlessSession session)
         {
             int added = 0;
             int autostarts = 0;
-            // T-266: both options are checked; Apply does both and closes.
+            // T-259: both options are checked; Apply does both and closes.
             AppMenuOfferWindow both = Show(scope, new AppMenuOfferWindow { AppImage = LongPath, AddToMenu = () => added++, EnableAutostart = () => autostarts++ });
             Assert.True(both.Find<CheckBox>("AppMenuOfferMenuOption").IsChecked);
             Assert.True(both.Find<CheckBox>("AppMenuOfferAutostartOption").IsChecked);

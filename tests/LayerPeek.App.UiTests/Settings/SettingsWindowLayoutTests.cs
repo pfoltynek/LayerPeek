@@ -1199,7 +1199,7 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
         });
 
     /// <summary>
-    /// T-256 (Linux): "Use X11 (XWayland) instead of Wayland" in its own row below the detailed logging on the General tab.
+    /// T-260 (Linux): "Use X11 (XWayland) instead of Wayland" in its own row below the detailed logging on the General tab.
     /// User decision 2026-11-29: the tab may scroll by that row at the designed size (an exception from the T-033 fit, Linux
     /// only); it never scrolls in a maximized window. In every language nothing is cut and the hint takes at most two lines.
     /// Without <c>ShowsUseX11</c> (Windows, macOS) the row is not there.
@@ -1310,7 +1310,7 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
         });
 
     /// <summary>
-    /// T-259 (user decision 2026-11-28): on Linux the desktop has no switch the app could read, so the General tab never shows
+    /// T-258 (user decision 2026-11-28): on Linux the desktop has no switch the app could read, so the General tab never shows
     /// the warning "notifications are turned off" nor the button to the system settings; the test notification is there.
     /// </summary>
     [Fact]
@@ -1330,7 +1330,7 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
             Assert.True(ui.Find<Button>("SettingsTestNotification").IsEffectivelyVisible);
         });
 
-    /// <summary>The most the General tab may scroll at the designed size with the X11 row (T-256): about the height of the row.</summary>
+    /// <summary>The most the General tab may scroll at the designed size with the X11 row (T-260): about the height of the row.</summary>
     private const double MaxX11Overflow = 40;
 
     [Fact]
@@ -1627,7 +1627,7 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
         yield return ("passwords unsupported + all errors + refused test", static scope => OpenWithAllErrorsAsync(scope, PasswordPolicy.Unsupported, refusedTest: true));
 
         yield return ("name error + longest failed connection test", static scope => OpenWithNameErrorAndTestAsync(scope, LongestConnectionFailure()));
-        // T-258 (Linux without a keyring): the longest password hint, under the field, with the longest failed test.
+        // T-257 (Linux without a keyring): the longest password hint, under the field, with the longest failed test.
         yield return ("passwords in memory only + name error + longest failed connection test", static async scope =>
         {
             SettingsWindowHarness ui = await OpenWithNameErrorAndTestAsync(scope, LongestConnectionFailure(), policy: SettingsWindowHarness.Supported.WithMemoryOnly(static () => true));

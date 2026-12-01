@@ -8,7 +8,7 @@ namespace LayerPeek.Camera.FFmpeg.Tests;
 
 /// <summary>
 /// T-263, Linux only: "Automatic" and "Off" decode in software (user decision 2026-11-28: VA-API is decided only after the
-/// measurement; the Linux build of T-262 has no hardware decoder at all, FFmpegLinuxBuildTests).
+/// measurement; the Linux build of T-256 has no hardware decoder at all, FFmpegLinuxBuildTests).
 /// </summary>
 public sealed class HardwareDecodingLinuxTests
 {

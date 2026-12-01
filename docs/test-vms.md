@@ -1,11 +1,11 @@
 # Testovací virtuální stroje s Linuxem (matice T-270)
 
-Výsledek průzkumu a návrh z úkolu [T-272](../tasks/done/T-272-linux-test-vms.md). Implementace je rozdělená do
+Výsledek průzkumu a návrh z úkolu [T-276](../tasks/done/T-276-linux-test-vms.md). Implementace je rozdělená do
 navazujících úkolů (oddíl [Rozpad](#rozpad)). Virtuální stroje slouží k ručnímu ověření T-270 a k běhu
-`tools/linux-verify.ps1` (T-271, [linux-manual-testing.md](linux-manual-testing.md)) na řádcích matice, které vývojář nemá
+`tools/linux-verify.ps1` (T-275, [linux-manual-testing.md](linux-manual-testing.md)) na řádcích matice, které vývojář nemá
 nainstalované. Kontejnery (`build/linux/Containerfile`) zůstávají pro build, CI a UI snímky.
 
-> Stav: sepsáno 2026-11-30 (T-272). Zkouška proběhla na hostiteli CachyOS s Incusem 7.6 (oddíl [Zkouška](#zkouška-2026-11-30)).
+> Stav: sepsáno 2026-11-30 (T-276). Zkouška proběhla na hostiteli CachyOS s Incusem 7.6 (oddíl [Zkouška](#zkouška-2026-11-30)).
 
 ## Rozhodnutí
 
@@ -15,7 +15,7 @@ nainstalované. Kontejnery (`build/linux/Containerfile`) zůstávají pro build,
 - instalace prerekvizit a postup „git clone → build → test“ je **společná vrstva**, kterou později použije i poskytovatel
   pro macOS.
 
-Starší rozhodnutí (2026-11-28, v T-272): svobodné nástroje s licencí slučitelnou s GPL, žádný Vagrant (BSL 1.1) ani Tart
+Starší rozhodnutí (2026-11-28, v T-276): svobodné nástroje s licencí slučitelnou s GPL, žádný Vagrant (BSL 1.1) ani Tart
 („fair source“).
 
 | Hostitel | Nástroj | Licence | Proč |
@@ -29,23 +29,23 @@ Starší rozhodnutí (2026-11-28, v T-272): svobodné nástroje s licencí sluč
 ```
 tools/test-vms/
   matrix.json             sdílený popis matice (řádky, desktopy, sezení, zdroj image)
-  TestVms.psm1            společná vrstva na hostiteli (pwsh 7): čtení matice, jména strojů, heslo, git bundle, kroky (T-276)
-  test-vms.ps1            vstupní bod: test-vms.ps1 <příkaz> -Row M1 -Desktop kde [-Session x11] (T-276)
+  TestVms.psm1            společná vrstva na hostiteli (pwsh 7): čtení matice, jména strojů, heslo, git bundle, kroky (T-280)
+  test-vms.ps1            vstupní bod: test-vms.ps1 <příkaz> -Row M1 -Desktop kde [-Session x11] (T-280)
   test-vms.Tests.ps1      Pester: matice, kroky s falešným poskytovatelem, Incus s falešným incus, čisté části Hyper-V
   providers/
-    Incus.psm1            poskytovatel Linux (T-277)
-    HyperV.psm1           poskytovatel Windows (T-278)
-    Lima.psm1 nebo Utm.psm1  poskytovatel macOS (T-279, až po rozhodnutí)
+    Incus.psm1            poskytovatel Linux (T-281)
+    HyperV.psm1           poskytovatel Windows (T-282)
+    Lima.psm1 nebo Utm.psm1  poskytovatel macOS (T-283, až po rozhodnutí)
   guest/
     provision.sh          společná vrstva v hostu (bash, root): desktop buňky, prerekvizity, uživatel s autologinem, .NET SDK,
                           PowerShell 7 a Pester, prohlížeč pro E2E; --switch-session jen přepne autologin
     build-and-test.sh     společná vrstva v hostu (bash, uživatel): clone z bundle, dotnet build, dotnet test jako CI
                           (alokační testy zvlášť)
     run-in-session.sh     příkaz uživatele v jeho grafickém sezení (prostředí z systemctl --user show-environment)
-    windows/              host Windows 11 (T-280): autounattend.xml (šablona), provision.ps1, build-and-test.ps1
+    windows/              host Windows 11 (T-284): autounattend.xml (šablona), provision.ps1, build-and-test.ps1
 ```
-Prototypy z T-272 (`prototype/make-linux-vm.sh`, `make-windows-vm.sh`, `windows-build-and-test.sh`) nahradil
-`test-vms.ps1` (T-277, T-280) a jsou smazané.
+Prototypy z T-276 (`prototype/make-linux-vm.sh`, `make-windows-vm.sh`, `windows-build-and-test.sh`) nahradil
+`test-vms.ps1` (T-281, T-284) a jsou smazané.
 
 **Proč takto:**
 - Host potřebuje jen `pwsh` (jako všechny skripty v `tools/`), na všech třech OS stejně. Pester testy společné vrstvy
@@ -88,7 +88,7 @@ uzavře do apostrofů) a vrací kód ukončení, výstup jde na konzoli a s `-Lo
 | `session` | přepne autologin hotového stroje na `-Session` (`provision.sh --switch-session`) a restartuje ho |
 | `build` | `git bundle` větve `-Ref` (výchozí aktuální) → host, `build-and-test.sh` (clone/fetch, `dotnet build`, `dotnet test` jako CI); kód ukončení testů |
 | `stop` / `start` | vypne / spustí stroj |
-| `copy-appimage` | AppImage z `artifacts/release/<verze>/dist/` do `~/Applications` hosta (pro `linux.install` z T-271) |
+| `copy-appimage` | AppImage z `artifacts/release/<verze>/dist/` do `~/Applications` hosta (pro `linux.install` z T-275) |
 | `verify` | `pwsh tools/linux-verify.ps1 -Unattended` v grafickém sezení hosta (po `build`, který tam dal repozitář); zprávu zkopíruje zpět do stavové složky stroje (`<stav>/verify/`). Interaktivní běh s ručními body spustí uživatel v okně stroje (`console`) |
 | `console` | okno stroje |
 | `snapshot` / `restore` | snímek a návrat (výchozí `provisioned`) |
@@ -111,7 +111,7 @@ soubor, který `provision.sh` po použití smaže; v příkazové řádce ani v 
 Umístění u skriptů, které ho čtou (ne v `tasks/`: úkoly jsou text pro lidi, matice v T-270 zůstává kanonická a JSON se
 s ní drží ručně; Pester test zkontroluje, že řádky M1–M5 v JSON odpovídají tabulce T-270 a `Get-VerifyLinuxMatrixRow`).
 
-Soubor je už v repozitáři (všech 10 strojů, T-272); zdroje image ověřené 2026-11-30 (HTTP 200, včetně souborů
+Soubor je už v repozitáři (všech 10 strojů, T-276); zdroje image ověřené 2026-11-30 (HTTP 200, včetně souborů
 kontrolních součtů). Úplný seznam strojů a co který hostitel použije:
 
 | Stroj | Řádek | Incus (Linux) | Hyper-V (Windows): `cloudImage.x64` → VHDX | macOS: `cloudImage.x64` (emulace) / `.arm64` | Sezení |
@@ -177,7 +177,7 @@ a Kubuntu 24.04), dva stroje vedle sebe z `images:ubuntu/24.04/cloud`, 4 vCPU, 4
 
 Přeskočeno je o 31 testů víc než na hostiteli CachyOS: 16 E2E testů prohlížeče (na Ubuntu je Chromium jen jako snap,
 Google Chrome prototyp neinstaluje, `prerequisites.md`) a 15 testů skriptů bez `pwsh` (prototyp ho zatím neinstaluje,
-T-276 ano). Ostatní přeskočené jsou testy Windows a macOS jako všude.
+T-280 ano). Ostatní přeskočené jsou testy Windows a macOS jako všude.
 
 **Poučení zapsaná do návrhu:**
 - **Paměť 6 GiB nestačí.** `dotnet test` (paralelní testovací projekty) spolu s desktopem vyčerpal paměť, OOM killer
@@ -201,7 +201,7 @@ T-276 ano). Ostatní přeskočené jsou testy Windows a macOS jako všude.
 
 Po zkoušce M1 vzniklo zbylých 8 strojů prototypem `make-linux-vm.sh` (dnes nahrazený `test-vms.ps1 create`; tři najednou, 4 vCPU,
 10 GiB, 40 GiB). Každý se přihlásil automaticky do Waylandu a hostitel SNI (`org.kde.StatusNotifierWatcher`) běžel ve
-všech deseti. Build a testy se spouštěly jen na M1 (v ostatních až T-277).
+všech deseti. Build a testy se spouštěly jen na M1 (v ostatních až T-281).
 
 | Stroj | Distribuce | Prostředí | Příprava | Disk | Sezení ověřená přihlášením |
 |---|---|---|---|---|---|
@@ -232,7 +232,7 @@ a Debianu (snapy Ubuntu). Arch s geo-zrcadlem je nejrychlejší.
 
 Okno stroje: `incus console layerpeek-m1-kde --type=vga`.
 
-### Celá matice přes `test-vms.ps1` (2026-12-01, T-277)
+### Celá matice přes `test-vms.ps1` (2026-12-01, T-281)
 
 Stroje z prototypu smazané a vytvořené znovu příkazem `test-vms.ps1 create` (Ubuntu s `-WithChrome`), dva najednou, pak
 `test-vms.ps1 build -Ref feature/linux-support`. Všechny bez zásahu:
@@ -266,7 +266,7 @@ Podman ani Docker; kontejner je pro hostitele a CI). První běh našel dvě chy
 Na M4 KDE hlásí `linux.environment` „no notification server“ a Secret Service z `gnome-keyring-daemon` (zapsané do T-270
 k ručnímu ověření).
 
-## Hyper-V (hostitel Windows, T-278)
+## Hyper-V (hostitel Windows, T-282)
 
 Poskytovatel `tools/test-vms/providers/HyperV.psm1` (napsaný 2026-11-30 na Linuxu, vyzkoušený 2026-12-01 na Hyper-V
 ve Windows 11 ve VM Incusu, výsledky níže; jeho čisté části mají Pester testy). Postup:
@@ -354,9 +354,9 @@ hostitel s Hyper-V bez vnoření.
 **Windows 11 Pro** ze standardního ISO (Enterprise Evaluation je za formulářem, rozhodnutí uživatele téhož dne),
 instalované s obecným instalačním klíčem edice Pro od Microsoftu (`VK7JG-NPHTM-C97JM-9MPGT-3V66T`, veřejný, nainstaluje
 edici, ale neaktivuje; neaktivované Windows omezí jen přizpůsobení vzhledu; vlastní licenci jde zadat později). Účel: build a testy na Windows
-(T-273) a ruční ověření aplikace v přihlášeném sezení (`tools/windows-verify.ps1`, instalátor; T-124, T-125), ne hostitel
+(T-277) a ruční ověření aplikace v přihlášeném sezení (`tools/windows-verify.ps1`, instalátor; T-124, T-125), ne hostitel
 Hyper-V. Do matice T-270 nepatří; v `matrix.json` je jako `windowsGuests` / `W1`. Implementace a první skutečná zkouška:
-[T-280](../tasks/done/T-280-test-vms-windows-guest.md).
+[T-284](../tasks/done/T-284-test-vms-windows-guest.md).
 
 **ISO** si uživatel stáhne ručně z [microsoft.com/software-download/windows11](https://www.microsoft.com/software-download/windows11)
 („Download Windows 11 Disk Image (ISO)“; odkazy platí jen pro jedno sezení, proto skript od Microsoftu nic nestahuje)
@@ -364,7 +364,7 @@ a předá cestu. Doporučené je anglické ISO (rozhodnutí uživatele 2026-11-3
 `virtio-win` (Fedora, GPL-2.0/BSD; jen nástroj na hostiteli, s aplikací se nedistribuuje).
 
 Postup (`pwsh tools/test-vms/test-vms.ps1 create -Row W1 -Iso <Windows 11 ISO> -VirtioIso <virtio-win ISO>`, jen
-poskytovatel Incus; T-280 nahradil prototyp `make-windows-vm.sh` z T-272; `-Language` přepíše jazyk z ISO; předpoklady
+poskytovatel Incus; T-284 nahradil prototyp `make-windows-vm.sh` z T-276; `-Language` přepíše jazyk z ISO; předpoklady
 navíc `7z` a `mkisofs` z cdrtools, `test-vms.ps1 check` je vypíše):
 1. Přebalení ISO bez rootu (`distrobuilder repack-windows` root potřebuje): `7z` ISO rozbalí a `mkisofs` z cdrtools
    (`-UDF` kvůli `install.wim` nad 4 GiB, `-eltorito-platform efi`) ho zapíše znovu s `efi/microsoft/boot/efisys_noprompt.bin`
@@ -407,7 +407,7 @@ navíc `7z` a `mkisofs` z cdrtools, `test-vms.ps1 check` je vypíše):
    v `C:\Users\tester\LayerPeek`); zpráva se vrátí do `<stavová složka>/verify/`. Ruční kontroly jdou v okně VM
    (`test-vms.ps1 console -Row W1`).
 
-### Zkouška W1 2026-12-01 (T-280, `test-vms.ps1`, instalace načisto)
+### Zkouška W1 2026-12-01 (T-284, `test-vms.ps1`, instalace načisto)
 
 Stejné ISO a hostitel jako 30. 11.; `test-vms.ps1 create -Row W1 -Iso … -VirtioIso …` bez jediného zásahu.
 
@@ -443,33 +443,33 @@ je v `install.wim` index 6), `virtio-win-0.1.271.iso`. VM `layerpeek-w1`: 4 vCPU
 
 Opravy jsou ve skriptech (ISO přes USB, disk první v pořadí zavádění, `International-Core` v `oobeSystem`, pravidlo
 firewallu pro všechny profily, testy v přihlášeném sezení bez elevace, alokační testy zvlášť v `build-and-test.ps1`),
-**instalace načisto úplně bez zásahu s nimi zatím neproběhla (T-280)**. Hodiny VM: časy v logu `provision.ps1` skočí o
+**instalace načisto úplně bez zásahu s nimi zatím neproběhla (T-284)**. Hodiny VM: časy v logu `provision.ps1` skočí o
 hodinu (Windows s `TimeZone` UTC a hodinami Incusu v místním čase, srovná je synchronizace času); neškodí.
 
 ## macOS (otevřená otázka)
 
-Mac s Apple Silicon spouští hardwarově jen arm64 hosty; vydáváme jen `linux-x64`. Varianty pro T-279:
+Mac s Apple Silicon spouští hardwarově jen arm64 hosty; vydáváme jen `linux-x64`. Varianty pro T-283:
 
 | Varianta | Jak | Pro | Proti |
 |---|---|---|---|
 | (a) emulace x64 | Lima `vmType: qemu` + `arch: x86_64` nebo UTM v režimu emulace (QEMU TCG) | stejné image, balíčky a binárky jako na Linuxu a Windows; společná vrstva beze změny | bez hardwarové akcelerace; uživatelé UTM hlásí desktop s emulovaným x86 jako sotva použitelný a Rosetta bývá 4–5× rychlejší než QEMU ([UTM #5460](https://github.com/utmapp/UTM/issues/5460), [UTM #2533](https://www.github.com/utmapp/UTM/discussions/2533)); build a `dotnet test` v emulaci by trvaly řádově déle |
 | (b) arm64 host + Rosetta pro Linux | Lima `vmType: vz` + `rosetta.enabled` (Apple Virtualization, macOS 13+), Rosetta registrovaná přes binfmt ([Apple](https://developer.apple.com/tutorials/data/documentation/virtualization/running-intel-binaries-in-linux-vms.md), [Lima](https://lima-vm.io/docs/config/multi-arch)) | téměř nativní rychlost desktopu (arm64 GNOME/KDE), x64 AppImage se spustí přes Rosettu; Apple Rosettu pro Linux VM ponechá i po macOS 27, kdy končí pro aplikace macOS ([MacRumors](https://www.macrumors.com/2025/06/10/apple-to-phase-out-rosetta-2/)) | x64 aplikace potřebuje x64 knihovny (fontconfig, Wayland, EGL/Mesa, ICU, OpenSSL) z multiarch arm64 hosta; vykreslování přes x64 Mesa pod Rosettou neověřené; .NET pod Rosettou pro Linux Microsoft výslovně nepodporuje (zdroj nenalezen, ověřit); build a testy by běžely s arm64 SDK, tedy jiná architektura než vydání |
-| (c) arm64 host + `linux-arm64` | nativní arm64 build aplikace | nejrychlejší a nejjednodušší | `linux-arm64` dnes nepodporujeme (T-253 otázka 3): jiný build FFmpeg, AppImage, vydání; matici by netestoval binárku, kterou uživatelé dostanou |
+| (c) arm64 host + `linux-arm64` | nativní arm64 build aplikace | nejrychlejší a nejjednodušší | `linux-arm64` dnes nepodporujeme (T-255 otázka 3): jiný build FFmpeg, AppImage, vydání; matici by netestoval binárku, kterou uživatelé dostanou |
 
 Nástroj: **Lima** (Apache-2.0) má cloud-init, SSH, sdílení složek a obě varianty (a) i (b) jedním souborem YAML, takže se
 na poskytovatele hodí lépe než UTM (Apache-2.0; ovládání `utmctl` je omezené, vytvoření stroje bez klikání slabší).
 Desktop v Limě se zobrazí přes `video.display: "vz"` nebo `"cocoa"` (okno na hostiteli).
 
-**Předloženo uživateli jako otázka** (T-279 otázka 1); bez Macu se nic neměřilo, měření je součástí T-279.
+**Předloženo uživateli jako otázka** (T-283 otázka 1); bez Macu se nic neměřilo, měření je součástí T-283.
 
 ## Rozpad
 
 | Úkol | Platforma | Obsah |
 |---|---|---|
-| [T-276](../tasks/done/T-276-test-vms-shared-layer.md) | all | společná vrstva: `matrix.json`, `guest/provision.sh` a `guest/build-and-test.sh` (z prototypu T-272), `TestVms.psm1`, `test-vms.ps1`, Pester s falešným poskytovatelem |
-| [T-277](../tasks/done/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
-| [T-278](../tasks/done/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
-| [T-279](../tasks/todo/T-279-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |
-| [T-280](../tasks/done/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
+| [T-280](../tasks/done/T-280-test-vms-shared-layer.md) | all | společná vrstva: `matrix.json`, `guest/provision.sh` a `guest/build-and-test.sh` (z prototypu T-276), `TestVms.psm1`, `test-vms.ps1`, Pester s falešným poskytovatelem |
+| [T-281](../tasks/done/T-281-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
+| [T-282](../tasks/done/T-282-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
+| [T-283](../tasks/todo/T-283-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |
+| [T-284](../tasks/done/T-284-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
 
-T-276 je `all`, aby na něm mohly záviset úkoly Windows a macOS (žádný z nich nesmí záviset na úkolu `linux`).
+T-280 je `all`, aby na něm mohly záviset úkoly Windows a macOS (žádný z nich nesmí záviset na úkolu `linux`).

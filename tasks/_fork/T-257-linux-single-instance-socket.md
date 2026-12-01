@@ -1,14 +1,14 @@
 ---
-id: T-257
+id: T-261
 title: Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky)
 status: done
 owner: core-dev
 priority: P2
 platform: linux
-depends_on: [T-253, T-254]
+depends_on: [T-255, T-255]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-257 otázka 1):** socket jediné instance je v `$XDG_RUNTIME_DIR`
+> **Rozhodnutí uživatele 2026-11-28 (T-261 otázka 1):** socket jediné instance je v `$XDG_RUNTIME_DIR`
 > (`$XDG_RUNTIME_DIR/LayerPeek/instance.sock`) – jedna instance na přihlášené sezení jako na Windows. Bez
 > `$XDG_RUNTIME_DIR` náhradně dnešní umístění (datová složka, při dlouhé cestě soukromá dočasná složka `LayerPeek-<uid>`).
 

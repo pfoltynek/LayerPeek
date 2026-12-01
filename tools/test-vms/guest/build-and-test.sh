@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared guest layer of the test VMs (T-276, docs/test-vms.md): runs as the test user inside the VM
+# Shared guest layer of the test VMs (T-280, docs/test-vms.md): runs as the test user inside the VM
 # (tools/test-vms/test-vms.ps1 build). Clones the repository from a git bundle the host copied in (no network
 # credentials, unpushed commits work too), then builds and tests it like CI (.github/workflows/ci.yml): the
 # allocation-sensitive tests (T-220) run in their own processes after the others, since they count the allocations of

@@ -15,7 +15,7 @@ internal sealed record WindowingCapabilities(bool PlacesWindows, bool KeepsWindo
     /// <summary>Windows, macOS, X11 and XWayland.</summary>
     public static WindowingCapabilities Full { get; } = new(PlacesWindows: true, KeepsWindowsOnTop: true, RaisesWindows: true);
 
-    /// <summary>The native Wayland backend (T-256).</summary>
+    /// <summary>The native Wayland backend (T-260).</summary>
     public static WindowingCapabilities Wayland { get; } = new(PlacesWindows: false, KeepsWindowsOnTop: false, RaisesWindows: false);
 
     private static WindowingCapabilities _current = Full;

@@ -46,7 +46,7 @@ public sealed class UserManualTests
     }
 
     /// <summary>
-    /// T-269: the window "LayerPeek has no tray icon" (T-256) opens the section "2.3 Linux" of the manual of the same
+    /// T-269: the window "LayerPeek has no tray icon" (T-260) opens the section "2.3 Linux" of the manual of the same
     /// language, a heading (any level) of that manual.
     /// </summary>
     [Theory]

@@ -35,7 +35,7 @@ internal static class InstanceTransports
     /// <summary>Longest socket path Linux accepts (<c>sun_path</c> is 108 bytes including the terminator).</summary>
     private const int MaxLinuxSocketPathBytes = 107;
 
-    /// <summary>The per-user runtime folder of the XDG Base Directory specification (Linux, T-257).</summary>
+    /// <summary>The per-user runtime folder of the XDG Base Directory specification (Linux, T-261).</summary>
     internal const string RuntimeDirectoryVariable = "XDG_RUNTIME_DIR";
 
     /// <summary>The suffix of the names for this process: always empty in Release builds.</summary>
@@ -89,7 +89,7 @@ internal static class InstanceTransports
             return new NamedPipeInstanceTransport(mutexName, pipeName);
         }
 
-        // macOS (T-053) and Linux (T-257) check the peer and the socket's folder.
+        // macOS (T-053) and Linux (T-261) check the peer and the socket's folder.
         IUnixCredentials? credentials = UnixCredentials.ForCurrentPlatform();
         AppEnvironment app = environment ?? AppEnvironment.Production;
         string temp = tempDirectory ?? Path.GetTempPath();
@@ -111,7 +111,7 @@ internal static class InstanceTransports
     }
 
     /// <summary>
-    /// Linux outside the test mode (T-257, user decision 2026-11-28: one instance per login session, like on Windows):
+    /// Linux outside the test mode (T-261, user decision 2026-11-28: one instance per login session, like on Windows):
     /// <c>instance.lock</c> and <c>instance.sock</c> in the private folder <c>LayerPeek</c> of
     /// <paramref name="runtimeDirectory"/> (<c>$XDG_RUNTIME_DIR</c>: per user, removed at logout), created and accepted
     /// only as <c>0700</c>. Without the variable, with a relative value (ignored by the specification) or with a path too

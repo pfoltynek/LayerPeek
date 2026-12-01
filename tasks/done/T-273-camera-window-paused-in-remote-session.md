@@ -1,5 +1,5 @@
 ---
-id: T-252
+id: T-273
 title: Okno kamery ve vzdálené relaci (RDP) zůstane na „Connecting to the camera…“ – stav konzolového displeje se ignoruje
 status: done
 owner: ui-dev

@@ -5,7 +5,7 @@ using LayerPeek.Core.Secrets;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// Linux without a Secret Service (T-258, user decision 2026-11-28): the secrets live in the memory of this process only,
+/// Linux without a Secret Service (T-257, user decision 2026-11-28): the secrets live in the memory of this process only,
 /// until the app quits; nothing is ever written to disk. Keys are case-insensitive like in every store.
 /// </summary>
 internal sealed class MemorySecretStore : ISecretStore

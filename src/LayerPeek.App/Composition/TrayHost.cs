@@ -124,7 +124,7 @@ internal sealed partial class TrayHost : IAsyncDisposable
             if (trayIcon is not null)
             {
                 // Windows: coloured multi-size icons (T-007); macOS: menu bar template icons (T-018); Linux: the coloured
-                // icons as one bitmap (T-256, user decision 2026-11-28), which the panel scales to its size.
+                // icons as one bitmap (T-260, user decision 2026-11-28), which the panel scales to its size.
                 iconSet = TrayIconSets.ForCurrentPlatform();
                 TrayIconSets.Prepare(trayIcon, iconSet);
                 iconPresenter = new TrayIconPresenter<WindowIcon>(
@@ -132,7 +132,7 @@ internal sealed partial class TrayHost : IAsyncDisposable
                     services.GetRequiredService<TrayStatusViewModel>(),
                     iconSet.GetIcon,
                     services.GetRequiredService<ILogger<TrayIconPresenter<WindowIcon>>>());
-                // Printer icons (T-039 Windows, T-116 macOS, T-256 Linux), sized for the platform's menu and display scaling.
+                // Printer icons (T-039 Windows, T-116 macOS, T-260 Linux), sized for the platform's menu and display scaling.
                 menuIcons = services.GetRequiredService<TrayMenuOptions>().PrinterIcons ? new PrinterMenuIcons(MenuIconSize()) : null;
                 menuPresenter = new TrayMenuPresenter(
                     new TrayMenuTarget(new AvaloniaNativeTrayMenu(trayIcon, menuIcons)),
@@ -202,10 +202,10 @@ internal sealed partial class TrayHost : IAsyncDisposable
     /// <summary>Opens web pages (About window link). Valid until <see cref="StopAsync"/>.</summary>
     public IUrlLauncher UrlLauncher => _services.GetRequiredService<IUrlLauncher>();
 
-    /// <summary>Opens a folder in the file manager (T-265: the folder of the AppImage in the uninstall window).</summary>
+    /// <summary>Opens a folder in the file manager (T-264: the folder of the AppImage in the uninstall window).</summary>
     internal IFolderLauncher FolderLauncher => _services.GetRequiredService<IFolderLauncher>();
 
-    /// <summary>The start after login of this run (T-266: the first-start offer, "Uninstall" and the moved AppImage on Linux).</summary>
+    /// <summary>The start after login of this run (T-259: the first-start offer, "Uninstall" and the moved AppImage on Linux).</summary>
     internal AutostartOption Autostart => _services.GetRequiredService<AutostartOption>();
 
     /// <summary>Content of a new About window with the support actions (T-048). Valid until <see cref="StopAsync"/>.</summary>
@@ -323,7 +323,7 @@ internal sealed partial class TrayHost : IAsyncDisposable
     /// <summary>
     /// Size of the tray menu icons. Windows: the system scaling, the menu opens as a new popup, so its monitor is not known
     /// in advance. macOS: the NSMenu image size of Avalonia.Native for the menu font, at the highest display scaling. Linux:
-    /// the DBusMenu icon size of the panels at 200 % (T-256).
+    /// the DBusMenu icon size of the panels at 200 % (T-260).
     /// </summary>
     private static PrinterMenuIconSize MenuIconSize() =>
         OperatingSystem.IsWindows() ? PrinterMenuIconSize.Windows(SystemDpiNative.GetScaling())

@@ -102,18 +102,18 @@ internal sealed class SettingsWindowHarness
             // T-019: the texts of macOS ("Open at Login"). T-058: the pre-release option on every OS (Q3 a), "Check now" (Q4 a,
             // by default "up to date") and the macOS hint to move the app first (Q8 a).
             UsesMacTerms = macTerms,
-            // T-266: the Linux texts of the autostart ("Start after I log in", only from the AppImage).
+            // T-259: the Linux texts of the autostart ("Start after I log in", only from the AppImage).
             UsesLinuxTerms = linuxTerms,
             // T-204: the note that "Automatic" hardware decoding is still software (Windows), off unless a test shows it.
             ShowsHardwareDecodingSoftwareNote = hardwareDecodingSoftwareNote,
-            // T-256: the Linux option "Use X11", off unless a test shows it (the reference snapshots are of Windows and macOS).
+            // T-260: the Linux option "Use X11", off unless a test shows it (the reference snapshots are of Windows and macOS).
             ShowsUseX11 = showsUseX11,
             // T-260: the Wayland note of the camera window sub-tab, off unless a test shows it.
             ShowsWaylandWindowHint = showsWaylandWindowHint,
             ShowsPrereleaseOption = true,
             CheckForUpdatesNow = checkForUpdatesNow ?? UpToDate,
             ShowsMoveToApplications = showsMoveToApplications,
-            // T-265 (Linux AppImage): the hint to move the AppImage into a folder the user can write to.
+            // T-264 (Linux AppImage): the hint to move the AppImage into a folder the user can write to.
             ShowsMoveAppImage = showsMoveAppImage,
             // T-181: by default no refused update feed.
             FeedRejections = feedRejections,
@@ -127,7 +127,7 @@ internal sealed class SettingsWindowHarness
             UrlLauncher = urlLauncher ?? new LayerPeek.App.Tests.Tray.Menu.FakeUrlLauncher(),
             SecurityHelpUri = () => securityHelp ?? SecurityHelp,
         };
-        // Like App.ShowSettings (T-265): the application menu of the AppImage and "Uninstall…"; none unless a test gives it.
+        // Like App.ShowSettings (T-264): the application menu of the AppImage and "Uninstall…"; none unless a test gives it.
         viewModel.AppMenu = appMenu;
         viewModel.ShowUninstall = showUninstall;
         // Like SettingsWindowFactory: the folder dialog of the recordings (T-146); by default the user cancels it.

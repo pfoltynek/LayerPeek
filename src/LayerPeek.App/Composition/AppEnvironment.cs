@@ -38,7 +38,7 @@ internal sealed class AppEnvironment
 
     /// <summary>
     /// The folder of <c>settings.json</c>: <see cref="AppDataPaths.GetDefaultSettingsDirectory"/> (on Linux
-    /// <c>~/.config/LayerPeek</c>, apart from the data, T-254; elsewhere the data folder), or the test folder.
+    /// <c>~/.config/LayerPeek</c>, apart from the data, T-255; elsewhere the data folder), or the test folder.
     /// </summary>
     /// <exception cref="InvalidOperationException">The OS does not provide a per-user folder for settings.</exception>
     public string SettingsDirectory() => _dataDirectory ?? AppDataPaths.GetDefaultSettingsDirectory();
@@ -114,7 +114,7 @@ internal sealed class AppEnvironment
     internal const string TestCacheFolderName = "cache";
 
     /// <summary>
-    /// Linux (T-265): the XDG data home of the application menu entry of the AppImage and its icons (<c>~/.local/share</c>);
+    /// Linux (T-264): the XDG data home of the application menu entry of the AppImage and its icons (<c>~/.local/share</c>);
     /// in the test mode the <see cref="TestDesktopFolderName"/> folder of the test data folder, so that a test never changes
     /// the user's application menu.
     /// </summary>
@@ -124,7 +124,7 @@ internal sealed class AppEnvironment
     internal const string TestDesktopFolderName = "desktop";
 
     /// <summary>
-    /// Linux (T-266): the autostart folder (<c>~/.config/autostart</c>); in the test mode the
+    /// Linux (T-259): the autostart folder (<c>~/.config/autostart</c>); in the test mode the
     /// <see cref="TestAutostartFolderName"/> folder of the test data folder, so that a test never makes the user's login start
     /// a test build.
     /// </summary>

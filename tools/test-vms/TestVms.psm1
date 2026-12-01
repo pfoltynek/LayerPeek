@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Shared host layer of the Linux test VMs (T-276, docs/test-vms.md): the matrix of T-270 (matrix.json), names, the
+    Shared host layer of the Linux test VMs (T-280, docs/test-vms.md): the matrix of T-270 (matrix.json), names, the
     secret of a VM, the steps of create / build / verify, independent of the hypervisor.
 .DESCRIPTION
-    A provider (providers/Incus.psm1 on Linux, providers/HyperV.psm1 on Windows, T-277 / T-278) creates and runs the
+    A provider (providers/Incus.psm1 on Linux, providers/HyperV.psm1 on Windows, T-281 / T-282) creates and runs the
     VM; this module only calls the functions of the provider interface (Invoke-TestVmProviderFunction). The steps inside
     the VM are the bash scripts of guest/ (provision.sh, build-and-test.sh, run-in-session.sh), the same under every
     hypervisor. Secrets (the password of the VM user, the SSH key of Hyper-V) live only in the state folder of the VM
@@ -82,7 +82,7 @@ function Get-TestVmCell {
 }
 
 function Get-TestVmWindowsCell {
-    <# .SYNOPSIS The Windows guest of matrix.json windowsGuests (W1, T-280): no desktop or session, one VM per row. #>
+    <# .SYNOPSIS The Windows guest of matrix.json windowsGuests (W1, T-284): no desktop or session, one VM per row. #>
     param([Parameter(Mandatory)] [System.Collections.IDictionary] $Matrix, [Parameter(Mandatory)] [System.Collections.IDictionary] $Entry)
     [pscustomobject]@{
         Row         = $Entry.row
@@ -176,10 +176,10 @@ function New-TestVmSecretFile {
 # ---------------------------------------------------------------------------------------------------------------------
 
 function Get-TestVmDefaultProvider {
-    <# .SYNOPSIS The provider of this host: Incus on Linux, HyperV on Windows (macOS: T-279, not decided yet). #>
+    <# .SYNOPSIS The provider of this host: Incus on Linux, HyperV on Windows (macOS: T-283, not decided yet). #>
     if ($IsLinux) { return 'Incus' }
     if ($IsWindows) { return 'HyperV' }
-    throw 'No test VM provider for macOS yet (T-279: x64 on Apple Silicon is an open question).'
+    throw 'No test VM provider for macOS yet (T-283: x64 on Apple Silicon is an open question).'
 }
 
 function Import-TestVmProvider {
@@ -206,7 +206,7 @@ function Invoke-TestVmProviderFunction {
         [Parameter(Mandatory)] [string] $Function,
         [hashtable] $Parameters = @{}
     )
-    # The interface, the optional functions for Windows guests (T-280) and the check of their tools.
+    # The interface, the optional functions for Windows guests (T-284) and the check of their tools.
     $known = $script:ProviderFunctions + $script:WindowsProviderFunctions + @('Test-TestVmWindowsPrerequisites')
     if ($Function -notin $known) { throw "Not a provider function: $Function" }
     if (-not $Provider.ExportedFunctions.ContainsKey($Function)) { throw "The provider $($Provider.Name) has no $Function." }
@@ -227,7 +227,7 @@ function Get-TestVmFreeSpaceProblem {
     <#
     .SYNOPSIS
         A message when -FreeBytes is less than -RequiredGiB, else $null; used by the providers in check and create. A
-        provisioned VM after build and tests takes 15-20 GB and its snapshot grows with later changes, hence 30 GiB (T-278
+        provisioned VM after build and tests takes 15-20 GB and its snapshot grows with later changes, hence 30 GiB (T-282
         trial 2026-12-01: a full host disk cut the VM off in the middle of provision.sh, create failed only after 15 min).
     #>
     param([Parameter(Mandatory)] [int64] $FreeBytes, [Parameter(Mandatory)] [string] $Where, [int] $RequiredGiB = 30, [string] $Hint)
@@ -434,7 +434,7 @@ function Copy-TestVmAppImage {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Windows guests (T-280): unattended setup from the standard ISO, SSH, build and checks in the logged-on session
+# Windows guests (T-284): unattended setup from the standard ISO, SSH, build and checks in the logged-on session
 # ---------------------------------------------------------------------------------------------------------------------
 
 $script:WindowsGuest = Join-Path $script:Root 'guest' 'windows'
@@ -486,7 +486,7 @@ function New-TestVmWindowsSeed {
     Copy-Item -LiteralPath $PublicKeyPath -Destination (Join-Path $Directory 'authorized_keys')
     $seed = [ordered]@{ sdk = (Get-TestVmSdkVersion); powershellVersion = $PowerShellVersion } | ConvertTo-Json -Compress
     [System.IO.File]::WriteAllText((Join-Path $Directory 'seed.json'), $seed + "`n", $utf8)
-    [System.IO.File]::WriteAllText((Join-Path $Directory 'layerpeek-seed.txt'), "LayerPeek test VM seed (T-280)`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $Directory 'layerpeek-seed.txt'), "LayerPeek test VM seed (T-284)`n", $utf8)
     $Directory
 }
 
@@ -561,13 +561,13 @@ function Wait-TestVmWindowsReady {
 function Assert-TestVmWindowsProvider {
     param([Parameter(Mandatory)] [psmoduleinfo] $Provider)
     $missing = @($script:WindowsProviderFunctions | Where-Object { -not $Provider.ExportedFunctions.ContainsKey($_) })
-    if ($missing) { throw "The provider $($Provider.Name) has no Windows guests (missing: $($missing -join ', ')); T-280 has them for Incus." }
+    if ($missing) { throw "The provider $($Provider.Name) has no Windows guests (missing: $($missing -join ', ')); T-284 has them for Incus." }
 }
 
 function New-TestVmWindows {
     <#
     .SYNOPSIS
-        create for a Windows guest (W1, T-280): the standard Windows 11 ISO repacked for an unattended setup (the
+        create for a Windows guest (W1, T-284): the standard Windows 11 ISO repacked for an unattended setup (the
         provider), a seed with autounattend.xml and provision.ps1, setup and provisioning without a click (about an
         hour), then the install media out, the snapshot 'provisioned' and the VM started again.
     #>
@@ -621,7 +621,7 @@ function Invoke-TestVmWindowsSessionScript {
     .SYNOPSIS
         Runs a PowerShell 7 script in the logged-on session of the test user through a scheduled task (interactive
         token, not elevated), not in the SSH session: a session from SSH key authentication has no Windows credential
-        store, and an elevated token gets error 1312 from CredWrite (T-272 trial 2026-11-30). Waits for its exit code,
+        store, and an elevated token gets error 1312 from CredWrite (T-276 trial 2026-11-30). Waits for its exit code,
         copies the transcript to -LogPath and returns the exit code.
     #>
     param(
@@ -648,7 +648,7 @@ Register-ScheduledTask -TaskName '$TaskName' -Action `$action -Principal `$princ
 Start-ScheduledTask -TaskName '$TaskName'
 "@
     # An interactive task starts only while the user is logged on: right after a boot SSH answers before the auto logon
-    # has finished, and Start-ScheduledTask then does nothing (no error, task state Ready; T-280 trial 2026-12-01).
+    # has finished, and Start-ScheduledTask then does nothing (no error, task state Ready; T-284 trial 2026-12-01).
     $session = "[bool] (@(quser 2>`$null) -match '^\s*>?$($Cell.User)\s+console\s+\d+\s+Active')"
     $deadline = [DateTime]::UtcNow.AddMinutes(5)
     while (-not ((Invoke-TestVmWindowsCommand -Address $Address -StateDirectory $StateDirectory -User $Cell.User -Script $session).Output -contains 'True')) {

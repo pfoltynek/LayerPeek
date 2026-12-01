@@ -66,7 +66,7 @@ internal static class ThirdPartyLicenses
                 new("Avalonia.Win32", "12.1.6"),
                 new("Avalonia.Native", "12.1.6"),
                 new("Avalonia.X11", "12.1.6"),
-                // The Wayland backend, the default on Linux (T-256).
+                // The Wayland backend, the default on Linux (T-260).
                 new("Avalonia.Wayland", "12.1.6"),
                 new("Avalonia.FreeDesktop", "12.1.6"),
                 new("Avalonia.FreeDesktop.AtSpi", "12.1.6"),
@@ -141,7 +141,7 @@ internal static class ThirdPartyLicenses
                 // The compiler of the win-arm64 target; the host compiler of a cross-compile on x64 stays win-x64 (T-224).
                 new("runtime.win-arm64.Microsoft.DotNet.ILCompiler", null),
                 new("runtime.osx-arm64.Microsoft.DotNet.ILCompiler", null),
-                // linux-x64 (T-253): the RID of the Linux release (T-264), also the host compiler of every build on Linux.
+                // linux-x64 (T-255): the RID of the Linux release (T-255), also the host compiler of every build on Linux.
                 new("runtime.linux-x64.Microsoft.DotNet.ILCompiler", null),
             ],
             [ResourcePrefix + "mit-microsoft.txt", ResourcePrefix + "dotnet-third-party-notices.txt"],
@@ -160,7 +160,7 @@ internal static class ThirdPartyLicenses
             new Uri("https://github.com/kekekeks/MicroCom"),
             [new("MicroCom.Runtime", "0.11.6")],
             [ResourcePrefix + "mit-microcom.txt"]),
-        // Wayland client bindings of Avalonia.Wayland (T-256), generated from the MIT-licensed Wayland protocol files.
+        // Wayland client bindings of Avalonia.Wayland (T-260), generated from the MIT-licensed Wayland protocol files.
         new(
             "NWayland",
             "0.11.0",
@@ -185,7 +185,7 @@ internal static class ThirdPartyLicenses
             new Uri("https://github.com/velopack/velopack"),
             [new("Velopack", "1.2.161")],
             [ResourcePrefix + "mit-velopack.txt"]),
-        // Linux only (T-265, user decision 2026-11-29): the AppImage runtime that vpk puts in front of the LayerPeek AppImage
+        // Linux only (T-264, user decision 2026-11-29): the AppImage runtime that vpk puts in front of the LayerPeek AppImage
         // (AppImage/type2-runtime, commit 3d17002, MIT) with statically linked libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2
         // (BSD-2-Clause), zstd 1.5.6 (BSD-3-Clause), zlib 1.3.1 and musl libc (MIT). The texts are the licence files the
         // runtime names (its LICENSE at the commit, musl COPYRIGHT, libfuse LGPL2.txt, squashfuse LICENSE, zstd LICENSE,
@@ -246,7 +246,7 @@ internal static class ThirdPartyLicenses
     ];
 
     /// <summary>
-    /// The AppImage runtime of the Linux package (T-265): the short commit of AppImage/type2-runtime it reports, the same as
+    /// The AppImage runtime of the Linux package (T-264): the short commit of AppImage/type2-runtime it reports, the same as
     /// <c>$script:AppImageRuntime.Commit</c> of scripts/ReleaseTools/ReleaseTools.psm1 (ThirdPartyLicensesTests).
     /// </summary>
     internal const string AppImageRuntimeVersion = "3d17002";
@@ -324,7 +324,7 @@ internal static class ThirdPartyLicenses
 
         /// <summary>
         /// The official source tarball the libraries of all platforms are built from (macOS since T-026, Windows since
-        /// T-202, Linux since T-262); must equal <c>LayerPeekFFmpegSourceUrl</c> in <c>build/FFmpeg.targets</c> (checked by a test).
+        /// T-202, Linux since T-256); must equal <c>LayerPeekFFmpegSourceUrl</c> in <c>build/FFmpeg.targets</c> (checked by a test).
         /// </summary>
         public static Uri SourceTarballUri { get; } = new("https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz");
 
@@ -351,7 +351,7 @@ internal static class ThirdPartyLicenses
         public static Uri WindowsBuildScriptsUri { get; } =
             BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.Windows);
 
-        /// <summary>Linux (T-262): the build script, like <see cref="MacOSBuildScriptsUri"/>.</summary>
+        /// <summary>Linux (T-256): the build script, like <see cref="MacOSBuildScriptsUri"/>.</summary>
         public static Uri LinuxBuildScriptsUri { get; } =
             BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.Linux);
 

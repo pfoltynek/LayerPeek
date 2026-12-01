@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared guest layer of the test VMs (T-276, docs/test-vms.md; prototype tried on all 10 matrix VMs in T-272).
+# Shared guest layer of the test VMs (T-280, docs/test-vms.md; prototype tried on all 10 matrix VMs in T-276).
 # Runs as root inside a fresh cloud-image VM of any hypervisor (tools/test-vms/test-vms.ps1 create). Installs the desktop
 # of one matrix cell, an autologin user, the build prerequisites of docs/prerequisites.md, the .NET SDK of global.json,
 # PowerShell 7 with Pester and a browser for the E2E tests for that user.
@@ -41,7 +41,7 @@ ensure_network() {
     # Ubuntu's network-manager ships /usr/lib/netplan/00-network-manager-all.yaml (renderer NetworkManager): the next
     # daemon-reload (the systemd upgrade inside the desktop install) regenerates netplan for NetworkManager and removes the
     # systemd-networkd configuration, so a restarted networkd drops the address while NetworkManager leaves the interface
-    # unmanaged until a reboot (T-278 trial 2026-12-01 on Hyper-V: no address, SSH gone). 'netplan apply' hands the
+    # unmanaged until a reboot (T-282 trial 2026-12-01 on Hyper-V: no address, SSH gone). 'netplan apply' hands the
     # interface over now; the address may change (another DHCP client id), the Hyper-V provider looks it up again.
     ip -4 route show default 2>/dev/null | grep -q . && return 0
     command -v netplan >/dev/null 2>&1 || return 0
@@ -74,7 +74,7 @@ install_packages() {
 }
 
 if [ "$family" = arch ] && ! grep -q '^Server = https://geo.mirror.pkgbuild.com/' /etc/pacman.d/mirrorlist; then
-    # The cloud image lists mirrors.kernel.org first, which timed out in the T-272 trial: the Arch GeoIP mirror first.
+    # The cloud image lists mirrors.kernel.org first, which timed out in the T-276 trial: the Arch GeoIP mirror first.
     sed -i '1i Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' /etc/pacman.d/mirrorlist
 fi
 
@@ -163,7 +163,7 @@ if [ "$desktop" = gnome ]; then
     install -d /etc/dconf/profile /etc/dconf/db/local.d
     printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
     # No screen lock, blanking or suspend: GNOME disables extensions on the lock screen, so the AppIndicator extension
-    # (the tray host) is inactive once the idle VM locks itself (T-277 trial); the window stays usable for manual checks.
+    # (the tray host) is inactive once the idle VM locks itself (T-281 trial); the window stays usable for manual checks.
     printf "[org/gnome/desktop/session]\nidle-delay=uint32 0\n\n[org/gnome/desktop/screensaver]\nlock-enabled=false\n\n[org/gnome/settings-daemon/plugins/power]\nsleep-inactive-ac-type='nothing'\n" \
         > /etc/dconf/db/local.d/00-layerpeek-idle
     if [ "$family" != ubuntu ]; then

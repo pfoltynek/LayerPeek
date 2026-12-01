@@ -75,7 +75,7 @@ public static class CameraRecordingFolders
 
     /// <summary>
     /// The default root (user decision 2026-11-03): Windows <c>%USERPROFILE%\Videos\LayerPeek</c> (the Videos known
-    /// folder, also when it was moved), macOS <c>~/Movies/LayerPeek</c>; Linux (T-254) the videos folder of
+    /// folder, also when it was moved), macOS <c>~/Movies/LayerPeek</c>; Linux (T-255) the videos folder of
     /// <c>xdg-user-dirs</c> (<c>XDG_VIDEOS_DIR</c> in <c>$XDG_CONFIG_HOME/user-dirs.dirs</c>, often localized, e.g.
     /// <c>~/Videa</c>), else <c>~/Videos</c>; elsewhere the video folder of the user or <c>~/Videos</c>.
     /// </summary>
@@ -99,7 +99,7 @@ public static class CameraRecordingFolders
     }
 
     /// <summary>
-    /// The default root on Linux (T-254) from the contents of <c>user-dirs.dirs</c> (<see langword="null"/> without the
+    /// The default root on Linux (T-255) from the contents of <c>user-dirs.dirs</c> (<see langword="null"/> without the
     /// file): its videos folder, else <c>~/Videos</c>, with <see cref="RootFolderName"/> appended. The folder need not exist.
     /// </summary>
     public static string LinuxDefaultRoot(string? userDirs, string home) =>

@@ -9,7 +9,7 @@ namespace LayerPeek.Camera.FFmpeg;
 /// questions 2–4): <see cref="CameraHardwareDecoding.Off"/> is always software; <see cref="CameraHardwareDecoding.Automatic"/>
 /// is VideoToolbox on macOS and software on Windows until the measurement of T-125 and a decision of the user change it
 /// (then only this rule changes, the saved setting stays; T-206 made D3D11VA ready behind the Debug test switch). Linux is
-/// software too (T-263: the Linux build of T-262 has no hardware decoder; VA-API waits for a decision of the user). Other
+/// software too (T-263: the Linux build of T-256 has no hardware decoder; VA-API waits for a decision of the user). Other
 /// device types (DXVA2, D3D12VA, NVDEC, QSV, AMF, Vulkan, VA-API, VDPAU) are never used.
 /// </summary>
 internal static class HardwareDecoderSelection

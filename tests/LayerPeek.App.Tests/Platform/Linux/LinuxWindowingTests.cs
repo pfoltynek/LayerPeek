@@ -3,7 +3,7 @@ using LayerPeek.App.Platform.Linux;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// The windowing backend of Linux (T-256, user decision 2026-11-28): Wayland by default; X11 by the switch, the variable
+/// The windowing backend of Linux (T-260, user decision 2026-11-28): Wayland by default; X11 by the switch, the variable
 /// (both before the setting), without a Wayland session, or by the setting.
 /// </summary>
 public sealed class LinuxWindowingTests

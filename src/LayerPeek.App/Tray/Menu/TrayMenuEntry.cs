@@ -214,7 +214,7 @@ internal sealed class TrayMenuEntryList : IReadOnlyList<TrayMenuEntry>, IEquatab
 /// <param name="PrinterIcons">
 /// Printer items show the printer's picture (T-039): on Windows, where Avalonia draws the menu itself, and in the native
 /// NSMenu on macOS (T-116, after the user decision on T-018 of 2026-10-30) and as the <c>icon-data</c> of the DBusMenu on
-/// Linux (T-256), sized by <see cref="PrinterMenuIconSize"/>.
+/// Linux (T-260), sized by <see cref="PrinterMenuIconSize"/>.
 /// </param>
 /// <param name="CameraToFront">
 /// A printer with an open camera window also has "Bring camera to front" (<see cref="TrayMenuCommand.CameraToFront"/>, T-102): on

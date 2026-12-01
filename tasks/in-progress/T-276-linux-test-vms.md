@@ -1,11 +1,11 @@
 ---
-id: T-272
+id: T-276
 title: Linux – virtuální stroje pro ruční ověření (matice T-270) na hostitelích Linux, Windows i macOS – průzkum a návrh
 status: in-progress
 owner: qa-reviewer
 priority: P2
 platform: all
-depends_on: [T-253]
+depends_on: [T-255]
 ---
 
 > **Rozhodnutí uživatele 2026-11-28:** pro ruční testy aplikace na Linuxu (grafika, oznamovací oblast, okna, notifikace,
@@ -21,7 +21,7 @@ depends_on: [T-253]
 > nebudou připravené všechny potřebné VM.
 
 ## Cíl
-Kontejnery (T-253, `build/linux/Containerfile`) pokryjí build, automatické testy a UI snímky (headless Avalonia), ale ne
+Kontejnery (T-255, `build/linux/Containerfile`) pokryjí build, automatické testy a UI snímky (headless Avalonia), ale ne
 skutečný desktop: tray přes StatusNotifierItem na GNOME/KDE, Wayland a X11, notifikace, Secret Service, autostart,
 AppImage s FUSE a ruční ovládání. Na to jsou potřeba virtuální stroje s desktopem pro každý řádek matice T-270 (Ubuntu
 a Kubuntu LTS 24.04 a 26.04 a poslední ne-LTS, Debian stable, Arch/CachyOS; GNOME i KDE Plasma). Úkol vybere nástroje
@@ -41,7 +41,7 @@ hostitele (Linux / Windows / macOS) budou samostatné úkoly s vlastní `platfor
     ne open source – nepoužít.
 - **x64 na Apple Silicon:** podporujeme jen `linux-x64`, ale Mac s Apple Silicon spouští nativně jen arm64 hosty.
   Zjistit a porovnat: emulace x64 (QEMU TCG – rychlost pro desktop?), arm64 host s Rosettou pro Linux (Apple
-  Virtualization; poběží x64 AppImage s FUSE, Avalonií a FFmpeg?), nebo `linux-arm64` (dnes nepodporováno, T-253
+  Virtualization; poběží x64 AppImage s FUSE, Avalonií a FFmpeg?), nebo `linux-arm64` (dnes nepodporováno, T-255
   otázka 3) – výsledek jako otevřená otázka pro uživatele.
 - **Image s desktopem:** jak se automaticky dostat k instalaci s GNOME a s KDE pro každý řádek matice (cloud image +
   `ubuntu-desktop-minimal` / `kubuntu-desktop` / `task-gnome-desktop` / `task-kde-desktop` přes cloud-init, autoinstall
@@ -63,7 +63,7 @@ hostitele (Linux / Windows / macOS) budou samostatné úkoly s vlastní `platfor
 - [ ] Varianta pro x64 na Apple Silicon je prozkoumaná a předložená uživateli jako otevřená otázka (s měřením nebo
       zdroji)
 - [x] Sdílený popis matice a návrh skriptů jsou zapsané v `docs/`
-- [x] Navazující úkoly pro jednotlivé hostitele jsou založené (`tasks/` + `tasks/README.md`), s vazbou na T-270 a T-271
+- [x] Navazující úkoly pro jednotlivé hostitele jsou založené (`tasks/` + `tasks/README.md`), s vazbou na T-270 a T-275
 - [x] `dotnet build` a `dotnet test` bez chyb a varování (beze změny kódu jen kontrola)
 
 ## Otevřené otázky
@@ -84,16 +84,16 @@ Průběžný stav 2026-11-30 (úkol zůstává v `in-progress` na přání uživ
   `systemd-run`, UUID rozšíření AppIndicator, Kubuntu 26.04+, zrcadla Archu) v `docs/test-vms.md`.
 - Stroje `layerpeek-m{1..5}-{gnome,kde}` zůstávají v Incusu vypnuté (asi 90 GB); heslo uživatele `tester` jen v
   `~/.local/state/LayerPeek/test-vms/<stroj>.password`.
-- Navazující úkoly: T-276 (společná vrstva, `all`), T-277 (Incus, `linux`), T-278 (Hyper-V, `windows`), T-279 (macOS,
-  otázka 1 o x64 na Apple Silicon), T-280 (Windows 11 Pro v Incusu, `linux`).
+- Navazující úkoly: T-280 (společná vrstva, `all`), T-281 (Incus, `linux`), T-282 (Hyper-V, `windows`), T-283 (macOS,
+  otázka 1 o x64 na Apple Silicon), T-284 (Windows 11 Pro v Incusu, `linux`).
 - VM s Windows 11 Pro (`layerpeek-w1`, prototyp `make-windows-vm.sh`) vyzkoušená 2026-11-30 na anglickém ISO 25H2
   (build 26300): instalace se dvěma ručními zásahy (výběr země v OOBE, firewall pro SSH; obojí opravené ve skriptech),
   `dotnet build` 0 varování, `dotnet test` v přihlášeném sezení bez elevace 12 429 testů s jen dvěma alokačními
-  selháními, alokační testy zvlášť 58/0. Podrobně v `docs/test-vms.md` („Zkouška W1“); instalace bez zásahu → T-280.
+  selháními, alokační testy zvlášť 58/0. Podrobně v `docs/test-vms.md` („Zkouška W1“); instalace bez zásahu → T-284.
   Prototyp `windows-build-and-test.sh` spouští testy jako naplánovanou úlohu v přihlášeném sezení (sezení SSH nemá
   úložiště přihlašovacích údajů).
-- Zbývá: rozhodnutí o macOS (T-279 otázka 1), případné další VM podle uživatele; teprve pak výběr nástroje pro macOS a
+- Zbývá: rozhodnutí o macOS (T-283 otázka 1), případné další VM podle uživatele; teprve pak výběr nástroje pro macOS a
   uzavření. Na přání uživatele 2026-11-30 (večer) mergnuté do `feature/linux-support` už v tomto stavu, aby šlo ráno
-  zkusit Hyper-V (T-278) z naklonovaného repozitáře.
+  zkusit Hyper-V (T-282) z naklonovaného repozitáře.
 - Licence nástrojů: Incus Apache-2.0, cdrtools (`mkisofs`) GPL-2.0/CDDL, 7-Zip LGPL-2.1+, virt-viewer GPL-2.0+, QEMU/`qemu-img` GPL-2.0, Lima a
   UTM Apache-2.0, virtio-win GPL-2.0/BSD; Hyper-V je součást Windows. Nic z toho se s aplikací nedistribuuje.

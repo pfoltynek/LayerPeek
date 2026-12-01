@@ -13,7 +13,7 @@ internal sealed class FakeUserNotificationCenter(string bundleIdentifier = "io.g
 
     public string BundleIdentifier { get; } = bundleIdentifier;
 
-    /// <summary>Which system the fake plays (T-259: the Linux notification server logs other texts).</summary>
+    /// <summary>Which system the fake plays (T-258: the Linux notification server logs other texts).</summary>
     public NotificationSystem System { get; init; } = NotificationSystem.MacOS;
 
     /// <summary>The answer of <see cref="RequestAuthorizationAsync"/> (changeable between notifications).</summary>

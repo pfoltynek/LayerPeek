@@ -47,7 +47,7 @@ internal static class UserManual
 
     /// <summary>
     /// The anchor of the section "2.3 Linux" (T-269), the same slug in every manual: it explains the tray icon on GNOME
-    /// (the AppIndicator extension) and KDE, linked from the window shown when the desktop has no tray (T-256).
+    /// (the AppIndicator extension) and KDE, linked from the window shown when the desktop has no tray (T-260).
     /// </summary>
     internal const string LinuxChapterAnchor = "23-linux";
 

@@ -1,22 +1,22 @@
 ---
-id: T-267
+id: T-265
 title: CI – Linux v GitHub Actions (minimum Ubuntu 24.04 a edge Arch: build, testy, AOT publish `linux-x64`)
 status: done
 owner: qa-reviewer
 priority: P2
 platform: linux
-depends_on: [T-253, T-255, T-264]
+depends_on: [T-255, T-260, T-255]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-267 otázka 2, runner):** **několik linuxových úloh** (matice): **minimum** =
+> **Rozhodnutí uživatele 2026-11-28 (T-265 otázka 2, runner):** **několik linuxových úloh** (matice): **minimum** =
 > Ubuntu 24.04 (kontejner `ubuntu:24.04` nebo runner `ubuntu-24.04`; původně 22.04, změněno stejného dne po vypuštění
-> Ubuntu 22.04 – T-253) a **edge** = Arch
+> Ubuntu 22.04 – T-255) a **edge** = Arch
 > (kontejner `archlinux:latest`).
 
-> **Rozhodnutí uživatele 2026-11-28 (T-267 otázka 1):** linuxové úlohy jsou nejdřív informativní, po stabilizaci se stanou
+> **Rozhodnutí uživatele 2026-11-28 (T-265 otázka 1):** linuxové úlohy jsou nejdřív informativní, po stabilizaci se stanou
 > součástí povinné kontroly `CI result`.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-264 otázka 1, T-255 otázka 2):** buildy v kontejneru Ubuntu 24.04 i na CI, kde to
+> **Rozhodnutí uživatele 2026-11-28 (T-255 otázka 1, T-260 otázka 2):** buildy v kontejneru Ubuntu 24.04 i na CI, kde to
 > jde; referenční snímky UI Linuxu vznikají na obrazu CI a lokálně ve stejném obrazu.
 
 ## Cíl
@@ -25,14 +25,14 @@ slouží jen úlohám `changes` a `result`. Linux má mít stejné hlídání re
 2.39) i na nejnovější (Arch).
 
 ## Rozsah
-- Úloha **linux-minimum**: v buildovacím obrazu z T-253 (Ubuntu 24.04; přednostně stejný obraz jako lokálně, sestavený
+- Úloha **linux-minimum**: v buildovacím obrazu z T-255 (Ubuntu 24.04; přednostně stejný obraz jako lokálně, sestavený
   z definice v repozitáři, nebo `ubuntu:24.04` + stejné kroky přípravy) – restore, build, `dotnet test` (včetně snímků
-  `Snapshots/linux/` z T-255), AOT publish `linux-x64` s kontrolou glibc ≤ 2.39 (T-264), nahrání výsledků testů a rozdílů
+  `Snapshots/linux/` z T-260), AOT publish `linux-x64` s kontrolou glibc ≤ 2.39 (T-255), nahrání výsledků testů a rozdílů
   snímků jako u ostatních OS.
 - Úloha **linux-edge**: kontejner `archlinux:latest` – restore, build, `dotnet test` (snímky Linuxu se tu porovnávají jen
   pokud jsou s obrazem Arch shodné; jinak se přeskakují s důvodem – snímky jsou vázané na obraz minimum), AOT publish
   (artefakt se nevydává, jen kontrola, že build na nejnovějších nástrojích projde).
-- Cache FFmpeg (klíč s `build/linux/build-ffmpeg.sh` a obrazem; T-262).
+- Cache FFmpeg (klíč s `build/linux/build-ffmpeg.sh` a obrazem; T-256).
 - Úlohy jsou informativní (`continue-on-error` nebo mimo `needs` úlohy `result`); připravit jednoduché přepnutí na povinné
   a podmínku „stabilní“ (např. N po sobě jdoucích zelených běhů na `develop`) zapsat do poznámek.
 - Zařazení do klasifikace změn (`changes`), doba běhu a souběh testů (zkušenosti T-245 až T-247) do poznámek.
@@ -41,7 +41,7 @@ slouží jen úlohám `changes` a `result`. Linux má mít stejné hlídání re
 - [x] Úlohy linux-minimum (Ubuntu 24.04) a linux-edge (Arch) projdou na `develop` (build, testy, AOT publish) bez
       varování – ověřeno lokálně stejným příkazem jako v CI (rozhodnutí uživatele 2026-11-29); běh na GitHubu po sloučení
       do `develop` → přesunuto do T-270
-- [x] Snímky UI Linuxu na úloze minimum odpovídají sadě vygenerované lokálně ve stejném obrazu (T-255)
+- [x] Snímky UI Linuxu na úloze minimum odpovídají sadě vygenerované lokálně ve stejném obrazu (T-260)
 - [x] Selhání testu na Linuxu je vidět ve výsledku CI s nahranými výsledky / rozdíly snímků
 - [x] Linuxové úlohy zatím neblokují `CI result`; přepnutí na povinné popsané
 - [x] `docs/` popis CI (pokud existuje) doplněn
@@ -69,7 +69,7 @@ Hotovo 2026-11-29 na M5 (CachyOS), ověřeno lokálně (Podman) stejným příka
   `LAYERPEEK_CONTAINER_NUGET_DIR` / `LAYERPEEK_CONTAINER_BUILD_CACHE_DIR` pro složky cache runneru (`actions/cache`,
   klíč FFmpeg obsahuje `Containerfile`).
 - Obraz Arch potřeboval `machine-id` pro klienty D-Bus (holý obraz ho nemá; testy `LogindMonitorTests` jinak selhaly).
-- Lokální běh nalezl chybu z T-266: `XdgAutostartTests` volal Debug-only `AppEnvironment.ForTests`, takže Release build
+- Lokální běh nalezl chybu z T-259: `XdgAutostartTests` volal Debug-only `AppEnvironment.ForTests`, takže Release build
   testů (krok CI na všech OS) neprošel; test testovacího režimu je teď v `#if DEBUG`.
 - Výsledky: minimum 11 811 + 58 (alokační) testů, 0 selhalo, glibc nejvýš 2.38; edge (Arch, glibc 2.44) 11 812 + 58,
   0 selhalo, **referenční snímky UI Linuxu prošly i na Arch** (sada se tam nepřeskakuje). Doba lokálně (16 vláken, teplé

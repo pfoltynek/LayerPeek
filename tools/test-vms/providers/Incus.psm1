@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Provider of the test VMs for Linux hosts: Incus VMs (T-277, docs/test-vms.md, interface "Rozhraní poskytovatele").
+    Provider of the test VMs for Linux hosts: Incus VMs (T-281, docs/test-vms.md, interface "Rozhraní poskytovatele").
 .DESCRIPTION
     Images images:<distribution>/cloud with cloud-init and the Incus agent: commands and files through the agent
-    (incus exec, incus file push/pull), no SSH and no network into the VM needed. Lessons of the T-272 trial: long
+    (incus exec, incus file push/pull), no SSH and no network into the VM needed. Lessons of the T-276 trial: long
     commands run in their own systemd unit (systemd-run), not in the cgroup of incus-agent (an OOM in the tests otherwise
     kills the agent and the connection); uid/gid of the user from 'id' in the VM (on Ubuntu the group of 'tester' is not
     1001); 'incus stop' with a timeout, then --force (Kubuntu 24.04 did not power off within 5 minutes); 10 GiB of memory.
@@ -190,7 +190,7 @@ function Remove-TestVmInstance {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Windows guests (T-280; docs/test-vms.md, "Host Windows 11")
+# Windows guests (T-284; docs/test-vms.md, "Host Windows 11")
 # ---------------------------------------------------------------------------------------------------------------------
 
 function Get-IncusPool {

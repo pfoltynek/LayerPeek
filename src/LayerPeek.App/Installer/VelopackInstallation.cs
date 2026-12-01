@@ -8,7 +8,7 @@ namespace LayerPeek.App.Installer;
 /// <item>macOS (T-058): <c>&lt;any&gt;.app/Contents/MacOS/LayerPeek</c> with <c>UpdateMac</c> and <c>sq.version</c> next to it
 /// (<c>OsxVelopackLocator</c>): every <c>.app</c> of <c>vpk</c>, from the <c>.dmg</c>, the <c>.tar.gz</c> or
 /// <c>Portable.zip</c> alike (a macOS installation is always "portable").</item>
-/// <item>Linux (T-265): the AppImage of <c>vpk</c>, mounted by its runtime: <c>&lt;mount&gt;/usr/bin/LayerPeek</c> with
+/// <item>Linux (T-264): the AppImage of <c>vpk</c>, mounted by its runtime: <c>&lt;mount&gt;/usr/bin/LayerPeek</c> with
 /// <c>UpdateNix</c> and <c>sq.version</c> next to it, and <c>APPIMAGE</c> naming the existing <c>.AppImage</c> file
 /// (<c>LinuxVelopackLocator</c>).</item>
 /// </list>
@@ -61,7 +61,7 @@ internal static class VelopackInstallation
         : OperatingSystem.IsLinux() && IsInstalledLinux(executablePath, Environment.GetEnvironmentVariable(AppImageVariable), fileExists);
 
     /// <summary>
-    /// Linux (T-265): <paramref name="executablePath"/> is <c>usr/bin/LayerPeek</c> of a mounted AppImage of <c>vpk</c>
+    /// Linux (T-264): <paramref name="executablePath"/> is <c>usr/bin/LayerPeek</c> of a mounted AppImage of <c>vpk</c>
     /// (<c>UpdateNix</c> and <c>sq.version</c> next to it) and <paramref name="appImage"/> (<c>APPIMAGE</c>) names an
     /// existing file. A copy extracted with <c>--appimage-extract</c> has no <c>APPIMAGE</c> and is not installed.
     /// </summary>

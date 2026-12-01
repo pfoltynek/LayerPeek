@@ -2,7 +2,7 @@ using LayerPeek.Core.Settings;
 
 namespace LayerPeek.Core.Tests.Settings;
 
-/// <summary>T-254: the XDG base directories and the videos folder of xdg-user-dirs, from given inputs only.</summary>
+/// <summary>T-255: the XDG base directories and the videos folder of xdg-user-dirs, from given inputs only.</summary>
 public sealed class XdgDirectoriesTests
 {
     private static readonly string Home = Path.Combine(Path.GetTempPath(), "home", "maker");

@@ -79,7 +79,7 @@ public sealed class WindowsDisplayActivityServiceTests
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), WindowsOnly);
 
-        // T-252: console or Remote Desktop depends on how the tests run; only that Windows answers is checked.
+        // T-273: console or Remote Desktop depends on how the tests run; only that Windows answers is checked.
         Assert.NotNull(WindowsDisplayActivityService.QueryRemoteSession());
     }
 

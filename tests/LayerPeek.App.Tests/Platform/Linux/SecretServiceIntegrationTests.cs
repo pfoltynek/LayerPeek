@@ -8,7 +8,7 @@ using LayerPeek.App.Tests.Tray;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// The real Secret Service of the session (T-258), only with <see cref="SwitchVariable"/> = <c>1</c> (CI and the build
+/// The real Secret Service of the session (T-257), only with <see cref="SwitchVariable"/> = <c>1</c> (CI and the build
 /// container have no session bus): by default every item goes into the <c>session</c> collection of GNOME Keyring, which
 /// lives in memory and is gone at logout, never into the user's login keyring. Items use a prefix of their own run and
 /// are deleted again. A manual check of another implementation sets <see cref="DestinationVariable"/> (e.g.

@@ -17,7 +17,7 @@ internal enum TrayHostState
     NoSessionBus,
 }
 
-/// <summary>Asks whether tray icons can be shown now (T-256).</summary>
+/// <summary>Asks whether tray icons can be shown now (T-260).</summary>
 internal interface ITrayHostProbe : IDisposable
 {
     /// <summary>The current state; never throws (errors count as <see cref="TrayHostState.Missing"/>).</summary>
@@ -25,7 +25,7 @@ internal interface ITrayHostProbe : IDisposable
 }
 
 /// <summary>
-/// The StatusNotifierItem host on the session bus (T-256): Avalonia exports the tray icon to
+/// The StatusNotifierItem host on the session bus (T-260): Avalonia exports the tray icon to
 /// <c>org.kde.StatusNotifierWatcher</c> (KDE Plasma; GNOME with the AppIndicator extension), and an icon is visible only
 /// while that watcher has a host (property <c>IsStatusNotifierHostRegistered</c>). Without one Avalonia shows nothing on
 /// Wayland and an XEmbed icon on X11, which current panels do not show either.

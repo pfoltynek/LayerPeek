@@ -583,7 +583,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     }
 
     /// <summary>
-    /// Linux (T-256): "Use X11 (XWayland) instead of Wayland" on the General tab; applies after a restart (the backend is
+    /// Linux (T-260): "Use X11 (XWayland) instead of Wayland" on the General tab; applies after a restart (the backend is
     /// chosen before the UI starts, <c>LinuxWindowingBackend</c>).
     /// </summary>
     public bool UseX11
@@ -622,7 +622,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     /// </summary>
     internal bool UsesMacTerms { get; init; }
 
-    /// <summary>Linux (T-266): "Start after login" and the reason "only from the AppImage".</summary>
+    /// <summary>Linux (T-259): "Start after login" and the reason "only from the AppImage".</summary>
     internal bool UsesLinuxTerms { get; init; }
 
     /// <summary>
@@ -731,7 +731,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     /// <summary>Passwords can be saved on this OS (false where no secret store exists, see <see cref="PasswordPolicy"/>).</summary>
     public bool IsPasswordSupported => Policy.IsSupported;
 
-    /// <summary>Linux without a keyring (T-258): passwords last only until the app quits.</summary>
+    /// <summary>Linux without a keyring (T-257): passwords last only until the app quits.</summary>
     public bool IsPasswordMemoryOnly => Policy.IsMemoryOnly;
 
     /// <summary>

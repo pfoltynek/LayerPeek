@@ -1,4 +1,4 @@
-AppImage runtime (Linux, T-265)
+AppImage runtime (Linux, T-264)
 
 The LayerPeek AppImage starts with the AppImage type 2 runtime of AppImage/type2-runtime, commit
 3d17002ee2a519a288e28aeb7bc41af5f5adaf4e, as packed by Velopack (vpk 1.2.161). The runtime statically links libfuse 3.15.0

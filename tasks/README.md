@@ -22,8 +22,8 @@ Přesun mezi složkami vždy přes `git mv`, aby zůstala historie. Hodnota `sta
   - `all` – nezávislé na platformě (Core, klienti PrusaLink/Prusa Connect, sdílené Avalonia UI fungující na obou OS); implementuje se a ověřuje na OS, na kterém se právě vyvíjí
   - `windows` – kód nebo ověření specifické pro Windows; implementuje se jen na Windows
   - `macos` – kód nebo ověření specifické pro macOS; **implementuje je uživatel později, až bude pracovat na Macu**. Žádný úkol `all` ani `windows` na úkolu `macos` nezávisí.
-  - `linux` – kód nebo ověření specifické pro Linux (rozhodnutí uživatele 2026-11-28, rozpad podpory Linuxu T-253 až
-    T-271); implementuje a ověřuje se jen na Linuxu. Žádný úkol `all`, `windows` ani `macos` na úkolu `linux` nezávisí.
+  - `linux` – kód nebo ověření specifické pro Linux (rozhodnutí uživatele 2026-11-28, rozpad podpory Linuxu T-255 až
+    T-275); implementuje a ověřuje se jen na Linuxu. Žádný úkol `all`, `windows` ani `macos` na úkolu `linux` nezávisí.
     Sdílené úkoly `all` se smí implementovat i na Linuxu.
 - `depends_on` – seznam ID, které musí být v `done/`; úkoly `macos` závisí na svém sdíleném / Windows protějšku
 - `## Otevřené otázky` – co musí rozhodnout uživatel. Úkol s nezodpovězenou otázkou, která blokuje implementaci, se neimplementuje.
@@ -78,9 +78,9 @@ desktopové prostředí, Wayland/X11, skutečná tiskárna, AppImage a aktualiza
 **T-270 „Linux – ruční ověření“** stejným způsobem jako do T-125 („→ přesunuto do T-270“); zvláštní úkol pro instalátor
 se nezakládá. V T-270 je kanonická ověřovací matice podporovaných distribucí a prostředí (Ubuntu/Kubuntu LTS 24.04 a 26.04
 a nejnovější ne-LTS, Debian stable, Arch/CachyOS; GNOME i KDE Plasma 5.27+ / 6). Automatické kontroly přináší `tools/linux-verify.ps1`
-(T-271, postup v `docs/linux-manual-testing.md`). Přesunout nejde nedokončená práce ani kritérium blokované otevřenou otázkou.
+(T-275, postup v `docs/linux-manual-testing.md`). Přesunout nejde nedokončená práce ani kritérium blokované otevřenou otázkou.
 
-- **Pravidlo odškrtávání kontrol `linux.X` (T-271, obdoba `mac.X`):** bod T-270, u kterého je uvedená kontrola
+- **Pravidlo odškrtávání kontrol `linux.X` (T-275, obdoba `mac.X`):** bod T-270, u kterého je uvedená kontrola
   `tools/linux-verify.ps1` (`linux.X`), se pro řádek matice odškrtne, když je kontrola `PASS` (u kontrol typu Manual
   `MANUAL`) ve zprávě `pwsh tools/linux-verify.ps1` na commitu, který obsahuje ověřovaný kód; řádek matice
   (M1–M5 × GNOME/KDE × Wayland/X11) bere bod z řádku „Matrix row (T-270)“ téže zprávy. Bod, který platí pro několik
@@ -94,7 +94,7 @@ a nejnovější ne-LTS, Debian stable, Arch/CachyOS; GNOME i KDE Plasma 5.27+ / 
 - Po dokončení úkolu se větev sloučí do `develop` (`git merge --no-ff`) a smaže.
 - Výjimka pro port na Linux (rozhodnutí uživatele 2026-11-28): úkoly `platform: linux` mají větev z integrační větve
   `feature/linux-support` a slučují se zpět do ní (`--no-ff`). Do `feature/linux-support` se pravidelně slučuje
-  `develop`; do `develop` se sloučí najednou, až bude hotové celé rozpracování T-253 až T-271 (teprve pak první vydání
+  `develop`; do `develop` se sloučí najednou, až bude hotové celé rozpracování T-254 až T-270 a T-274 až T-284 (teprve pak první vydání
   pro Linux).
 - `main` obsahuje jen vydané verze. Dostává se do něj pouze sloučením větve `release/X.Y.Z` nebo `hotfix/X.Y.Z` a každé vydání má tag `vX.Y.Z`.
 - Do `main` ani do `develop` se přímo necommituje.
@@ -265,8 +265,8 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-249 | Malý náhled kamery – profily snímkové frekvence Úsporný 10 fps a Vyvážený 15 fps (dosud 5 / 10) | all | core-dev | P2 | T-185 |
 | T-250 | Znovu posoudit napojení na Prusa Connect (cloud i Prusa Connect Local) – průzkum a návrh | all | architect | P2 | T-170 |
 | T-251 | Malý náhled kamery – štítek se skutečným a nastaveným fps v levém horním rohu (volitelný) | all | ui-dev | P2 | T-185 |
-| T-272 | Linux – virtuální stroje pro ruční ověření (matice T-270) na hostitelích Linux, Windows i macOS – průzkum a návrh | all | qa-reviewer | P2 | T-253 |
-| T-276 | Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test) (hotovo) | all | qa-reviewer | P3 | T-272 |
+| T-276 | Linux – virtuální stroje pro ruční ověření (matice T-270) na hostitelích Linux, Windows i macOS – průzkum a návrh | all | qa-reviewer | P2 | T-255 |
+| T-280 | Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test) (hotovo) | all | qa-reviewer | P3 | T-276 |
 | T-075 | Podpora projektu (GitHub Sponsors, Ko-fi) a financování podpisových certifikátů (blokováno 2026-11-22) | all | architect | P3 | – |
 
 ### Windows (`windows`)
@@ -313,9 +313,9 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-232 | Windows – aktualizace nativních závislostí a nástrojů (FFmpeg, MSVC/Windows SDK, Playwright/Edge, runner CI) | windows | qa-reviewer | P2 | T-202 |
 | T-234 | Pole hesla – UI Automation hlásí IsPassword = False a délku hesla (Avalonia 12.1.6) (hotovo; koncept upstream issue, macOS v T-127) | windows | ui-dev | P3 | T-054 |
 | T-236 | CI – křížový build win-arm64 (Native AOT publish + kontrola architektury, bez spuštění) (hotovo) | windows | qa-reviewer | P3 | T-225, T-226 |
-| T-252 | Okno kamery ve vzdálené relaci (RDP) zůstane na „Connecting to the camera…“ – stav konzolového displeje se ignoruje (hotovo) | windows | ui-dev | P2 | T-186 |
-| T-273 | Windows – plná kontrola větve `feature/linux-support` před sloučením do develop (až po T-253 až T-272) | windows | qa-reviewer | P2 | – |
-| T-278 | Testovací VM – poskytovatel Hyper-V (hostitel Windows) (hotovo) | windows | qa-reviewer | P3 | T-276 |
+| T-273 | Okno kamery ve vzdálené relaci (RDP) zůstane na „Connecting to the camera…“ – stav konzolového displeje se ignoruje (hotovo) | windows | ui-dev | P2 | T-186 |
+| T-277 | Windows – plná kontrola větve `feature/linux-support` před sloučením do develop (až po ostatních úkolech linuxové série) | windows | qa-reviewer | P2 | – |
+| T-282 | Testovací VM – poskytovatel Hyper-V (hostitel Windows) (hotovo) | windows | qa-reviewer | P3 | T-280 |
 
 ### macOS (`macos`) – jen na Macu, později
 
@@ -372,38 +372,38 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, pak macOS, nakonec L
 | T-240 | macOS – ⌘⇧[ s českým rozložením klávesnice nepřepne na předchozí záložku Nastavení (T-100 otázka 1) (hotovo) | macos | ui-dev | P2 | T-100, T-216 |
 | T-241 | macOS – menu ikony v Docku nevypisuje okna aplikace (Nastavení, okno kamery) (T-102) (hotovo) | macos | ui-dev | P3 | T-102, T-215 |
 | T-243 | macOS – panel „Exportovat timelapse do JPEG…“ dovolí vybrat i jiný soubor než .mp4 (⌘⇧G) (T-165 / T-213) (hotovo) | macos | ui-dev | P3 | T-165, T-213 |
-| T-274 | macOS – plná kontrola větve `feature/linux-support` před sloučením do develop (až po T-253 až T-272) | macos | qa-reviewer | P2 | – |
-| T-279 | Testovací VM – poskytovatel pro macOS (Apple Silicon; UTM nebo Lima, x64 nebo arm64) | macos | qa-reviewer | P3 | T-276 |
+| T-278 | macOS – plná kontrola větve `feature/linux-support` před sloučením do develop (až po ostatních úkolech linuxové série) | macos | qa-reviewer | P2 | – |
+| T-283 | Testovací VM – poskytovatel pro macOS (Apple Silicon; UTM nebo Lima, x64 nebo arm64) | macos | qa-reviewer | P3 | T-280 |
 
 ### Linux (`linux`) – jen na Linuxu
 
 Rozpad podpory Linuxu (architekt 2026-11-28, rozhodnutí uživatele 2026-11-28). První vydání pro Linux vyjde až po
-dokončení celého rozpadu. Navržené pořadí: základ vývoje a buildovací kontejner Ubuntu 24.04 T-253 → T-254, T-255 →
-backend Wayland a tray T-256 → tajné údaje T-258, jediná instance T-257, okna T-260 → notifikace T-259, displej T-261;
-kamera T-262 (→ T-263) → AOT T-264 → AppImage T-265 → autostart T-266 → dokumentace T-269; CI T-267, E2E T-268;
-ruční ověření T-270 a skript T-271.
+dokončení celého rozpadu. Navržené pořadí: základ vývoje a buildovací kontejner Ubuntu 24.04 T-255 → T-255, T-260 →
+backend Wayland a tray T-260 → tajné údaje T-257, jediná instance T-261, okna T-260 → notifikace T-258, displej T-262;
+kamera T-256 (→ T-263) → AOT T-255 → AppImage T-266 → autostart T-259 → dokumentace T-269; CI T-265, E2E T-274;
+ruční ověření T-270 a skript T-275.
 
 | ID | Název | Platforma | Owner | Priorita | Závisí na |
 |---|---|---|---|---|---|
-| T-253 | Linux – základ vývoje (platforma `linux`, prerekvizity, build a testy na Linuxu) (hotovo) | linux | qa-reviewer | P2 | – |
-| T-254 | Linux – umístění nastavení, dat, logů a mezipaměti (XDG Base Directory) (hotovo) | linux | core-dev | P2 | T-253 |
-| T-255 | Linux – písmo Inter a referenční snímky UI testů (`Snapshots/linux/`) z buildovacího kontejneru (hotovo) | linux | ui-designer + ui-dev | P2 | T-253 |
-| T-256 | Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem) (hotovo) | linux | ui-dev | P2 | T-253 |
-| T-257 | Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky) (hotovo) | linux | core-dev | P2 | T-253, T-254 |
-| T-258 | Linux – úložiště tajných údajů (Secret Service / klíčenka sezení) (hotovo) | linux | core-dev | P2 | T-253 |
-| T-259 | Linux – notifikace (Desktop Notifications přes D-Bus) (hotovo) | linux | ui-dev | P2 | T-256, T-258 |
-| T-260 | Linux – pomocná okna a okno kamery na Waylandu a X11 (popředí, monitory, vždy navrchu, celá obrazovka, DPI, odkazy) (hotovo) | linux | ui-dev | P2 | T-256 |
-| T-261 | Linux – zamčení obrazovky a probuzení ze spánku (systemd-logind) (hotovo) | linux | ui-dev | P3 | T-256, T-258 |
-| T-262 | Linux – kamera přes FFmpeg (vlastní minimální LGPL build pro `linux-x64`) (hotovo) | linux | core-dev | P2 | T-253 |
-| T-263 | Linux – hardwarové dekódování kamery – měření softwaru a podklad pro rozhodnutí o VA-API (hotovo) | linux | core-dev | P3 | T-262 |
-| T-264 | Linux – Native AOT publish `linux-x64` v kontejneru Ubuntu 24.04 (glibc 2.39, AOT smoke test) (hotovo) | linux | qa-reviewer | P2 | T-253, T-262 |
-| T-265 | Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases) (hotovo) | linux | qa-reviewer + ui-dev | P2 | T-264 |
-| T-266 | Linux – spuštění po přihlášení (XDG Autostart) (hotovo) | linux | ui-dev | P2 | T-256, T-265 |
-| T-267 | CI – Linux v GitHub Actions (minimum Ubuntu 24.04 a edge Arch: build, testy, AOT publish `linux-x64`) (hotovo) | linux | qa-reviewer | P2 | T-253, T-255, T-264 |
-| T-268 | Linux – E2E testy a vývojářské skripty (pwsh, Pester, Playwright) (hotovo) | linux | qa-reviewer | P3 | T-253 |
-| T-269 | Linux – uživatelská dokumentace (README, příručky ve všech jazycích, CHANGELOG, snímky) (hotovo) | linux | ui-dev | P2 | T-254, T-256, T-258, T-259, T-260, T-262, T-265, T-266 |
-| T-270 | Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání) | linux | qa-reviewer | P2 | T-253 |
-| T-271 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) (hotovo) | linux | qa-reviewer | P2 | T-270, T-265, T-266 |
-| T-275 | Linux – nahlásit upstream chyby StatusNotifierItem v Avalonii 12.1.6 (proměnlivé Id, premultiplikovaná ikona) | linux | ui-dev | P3 | T-256 |
-| T-277 | Testovací VM – poskytovatel Incus (hostitel Linux) a stroje pro celou matici T-270 (hotovo) | linux | qa-reviewer | P3 | T-276, T-271 |
-| T-280 | Testovací VM – host Windows 11 Pro v Incusu na Linuxu, bezobslužná instalace, build a testy (hotovo) | linux | qa-reviewer | P3 | T-276 |
+| T-255 | Linux – základ vývoje (platforma `linux`, prerekvizity, build a testy na Linuxu) (hotovo) | linux | qa-reviewer | P2 | – |
+| T-255 | Linux – umístění nastavení, dat, logů a mezipaměti (XDG Base Directory) (hotovo) | linux | core-dev | P2 | T-255 |
+| T-260 | Linux – písmo Inter a referenční snímky UI testů (`Snapshots/linux/`) z buildovacího kontejneru (hotovo) | linux | ui-designer + ui-dev | P2 | T-255 |
+| T-260 | Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem) (hotovo) | linux | ui-dev | P2 | T-255 |
+| T-261 | Linux – jediná instance aplikace (Unix socket s kontrolou protistrany a složky) (hotovo) | linux | core-dev | P2 | T-255, T-255 |
+| T-257 | Linux – úložiště tajných údajů (Secret Service / klíčenka sezení) (hotovo) | linux | core-dev | P2 | T-255 |
+| T-258 | Linux – notifikace (Desktop Notifications přes D-Bus) (hotovo) | linux | ui-dev | P2 | T-260, T-257 |
+| T-260 | Linux – pomocná okna a okno kamery na Waylandu a X11 (popředí, monitory, vždy navrchu, celá obrazovka, DPI, odkazy) (hotovo) | linux | ui-dev | P2 | T-260 |
+| T-262 | Linux – zamčení obrazovky a probuzení ze spánku (systemd-logind) (hotovo) | linux | ui-dev | P3 | T-260, T-257 |
+| T-256 | Linux – kamera přes FFmpeg (vlastní minimální LGPL build pro `linux-x64`) (hotovo) | linux | core-dev | P2 | T-255 |
+| T-263 | Linux – hardwarové dekódování kamery – měření softwaru a podklad pro rozhodnutí o VA-API (hotovo) | linux | core-dev | P3 | T-256 |
+| T-255 | Linux – Native AOT publish `linux-x64` v kontejneru Ubuntu 24.04 (glibc 2.39, AOT smoke test) (hotovo) | linux | qa-reviewer | P2 | T-255, T-256 |
+| T-266 | Linux – AppImage přes Velopack (instalace, aktualizace, vydání `linux-x64` v GitHub Releases) (hotovo) | linux | qa-reviewer + ui-dev | P2 | T-255 |
+| T-259 | Linux – spuštění po přihlášení (XDG Autostart) (hotovo) | linux | ui-dev | P2 | T-260, T-266 |
+| T-265 | CI – Linux v GitHub Actions (minimum Ubuntu 24.04 a edge Arch: build, testy, AOT publish `linux-x64`) (hotovo) | linux | qa-reviewer | P2 | T-255, T-260, T-255 |
+| T-274 | Linux – E2E testy a vývojářské skripty (pwsh, Pester, Playwright) (hotovo) | linux | qa-reviewer | P3 | T-255 |
+| T-269 | Linux – uživatelská dokumentace (README, příručky ve všech jazycích, CHANGELOG, snímky) (hotovo) | linux | ui-dev | P2 | T-255, T-260, T-257, T-258, T-260, T-256, T-266, T-259 |
+| T-270 | Linux – ruční ověření (sběrný úkol: matice distribucí a prostředí, Wayland/X11, tiskárna, AppImage, vydání) | linux | qa-reviewer | P2 | T-255 |
+| T-275 | Linux ověření – skript `tools/linux-verify.ps1` (kontroly vázané na body T-270, zpráva v `artifacts/verify/`) (hotovo) | linux | qa-reviewer | P2 | T-270, T-266, T-259 |
+| T-279 | Linux – nahlásit upstream chyby StatusNotifierItem v Avalonii 12.1.6 (proměnlivé Id, premultiplikovaná ikona) | linux | ui-dev | P3 | T-260 |
+| T-281 | Testovací VM – poskytovatel Incus (hostitel Linux) a stroje pro celou matici T-270 (hotovo) | linux | qa-reviewer | P3 | T-280, T-275 |
+| T-284 | Testovací VM – host Windows 11 Pro v Incusu na Linuxu, bezobslužná instalace, build a testy (hotovo) | linux | qa-reviewer | P3 | T-280 |

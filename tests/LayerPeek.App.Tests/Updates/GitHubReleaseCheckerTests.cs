@@ -115,7 +115,7 @@ public sealed class GitHubReleaseCheckerTests
     [Fact]
     public void LinuxIsOfferedOnlyTheReleasesWithItsChecksumFile()
     {
-        // T-265: releases of Windows and macOS only (all until the first Linux release) are never offered on Linux.
+        // T-264: releases of Windows and macOS only (all until the first Linux release) are never offered on Linux.
         Assert.Null(GitHubReleaseChecker.Newest([Release("v1.2.0", ReleaseOs.Windows, ReleaseOs.MacOS)], includePrereleases: false, ReleaseOs.Linux));
         Assert.Equal(
             "1.1.0",

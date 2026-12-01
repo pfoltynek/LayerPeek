@@ -1,27 +1,27 @@
 ---
-id: T-258
+id: T-257
 title: Linux – úložiště tajných údajů (Secret Service / klíčenka sezení)
 status: done
 owner: core-dev
 priority: P2
 platform: linux
-depends_on: [T-253]
+depends_on: [T-255]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 1):** Secret Service API přímo přes D-Bus s knihovnou
+> **Rozhodnutí uživatele 2026-11-28 (T-257 otázka 1):** Secret Service API přímo přes D-Bus s knihovnou
 > `Tmds.DBus.Protocol` (MIT); AOT/trim kompatibilitu a přímou referenci (centrální správa balíčků) je nutné ověřit. Stejná
-> knihovna D-Bus platí pro T-259 a T-261.
+> knihovna D-Bus platí pro T-258 a T-262.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 2, upřesněno týž den):** bez služby Secret Service se heslo drží
+> **Rozhodnutí uživatele 2026-11-28 (T-257 otázka 2, upřesněno týž den):** bez služby Secret Service se heslo drží
 > **jen v paměti** po dobu běhu aplikace (po každém spuštění se zadá znovu) a okno Nastavení vysvětlí proč a poradí, jak
 > klíčenku doinstalovat (GNOME Keyring, KWallet, KeePassXC). Nikdy nic na disk: žádný soubor, ani šifrovaný, ani .NET
 > User Secrets nebo Data Protection API (na Linuxu bez klíčenky ukládají klíč nechráněný vedle dat).
 
-> **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 3):** popisek položky v klíčence „LayerPeek – <tiskárna>“ jako na
+> **Rozhodnutí uživatele 2026-11-28 (T-257 otázka 3):** popisek položky v klíčence „LayerPeek – <tiskárna>“ jako na
 > ostatních OS.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-258 otázka 1 architekta, KWallet):** bez nativního rozhraní KWallet
-> (`org.kde.KWallet`), jen Secret Service. Po vypuštění Ubuntu 22.04 (T-253) je otázka KDE Frameworks ≥ 5.97 převážně
+> **Rozhodnutí uživatele 2026-11-28 (T-257 otázka 1 architekta, KWallet):** bez nativního rozhraní KWallet
+> (`org.kde.KWallet`), jen Secret Service. Po vypuštění Ubuntu 22.04 (T-255) je otázka KDE Frameworks ≥ 5.97 převážně
 > bezpředmětná (Kubuntu 24.04 má Frameworks 5.115); ověřit v tomto úkolu, že Secret Service přes KWallet funguje na
 > Kubuntu 24.04 i na Plasma 6.
 
@@ -42,7 +42,7 @@ nepodporovaná.
 - Knihovna: `Tmds.DBus.Protocol` jako přímá `PackageReference` (verze v `Directory.Packages.props`, shodná s verzí
   tranzitivní z `Avalonia.FreeDesktop`, dnes 0.94.1, aby v grafu nebyly dvě); ověřit AOT/trim (publish bez varování) a
   licenci MIT, zapsat do poznámek a `ThirdPartyLicenses`. Sdílená vrstva pro připojení k session bus v
-  `Platform/Linux/` (použijí ji T-259 a T-261).
+  `Platform/Linux/` (použijí ji T-258 a T-262).
 - Šifrovaná relace Secret Service `dh-ietf1024-sha256-aes128-cbc-pkcs7` (plaintext jen pokud ji služba nepodporuje –
   zapsat do logu bez údajů); protokol: https://specifications.freedesktop.org/secret-service-spec/latest/.
 - Atributy položky: služba = prefix aplikace, účet = klíč; popisek „LayerPeek – <tiskárna>“ jako na ostatních OS
@@ -120,7 +120,7 @@ nepodporovaná.
 
   Výchozí kolekce na stroji: GNOME Keyring `login`, KWallet `kdewallet`. Uložení v přihlašovací klíčence, restart,
   odhlášení, Seahorse / KWalletManager a ostatní řádky matice → T-270 (uživatel ruční test teď odmítl).
-- **Licence a AOT:** `Tmds.DBus.Protocol` 0.94.1 – MIT (nuspec, repozitář tmds/Tmds.DBus), přímá reference už z T-256,
+- **Licence a AOT:** `Tmds.DBus.Protocol` 0.94.1 – MIT (nuspec, repozitář tmds/Tmds.DBus), přímá reference už z T-260,
   v grafu jediná verze 0.94.1 (`dotnet list package --include-transitive`), položka v `ThirdPartyLicenses` existuje.
   `dotnet publish -r linux-x64 -c Release`: 0 varování.
 - **Testy:** `SecretServiceCryptoTests` (referenční vektor, výměna oběma směry, neplatný klíč služby, IV),

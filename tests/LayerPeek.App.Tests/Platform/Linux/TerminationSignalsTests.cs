@@ -6,7 +6,7 @@ using LayerPeek.App.Tests.Tray;
 namespace LayerPeek.App.Tests.Platform.Linux;
 
 /// <summary>
-/// Linux (T-257): the first termination signal quits like the Quit item (the default termination is cancelled); a second
+/// Linux (T-261): the first termination signal quits like the Quit item (the default termination is cancelled); a second
 /// one while quitting ends the process at once.
 /// </summary>
 public sealed class TerminationSignalsTests

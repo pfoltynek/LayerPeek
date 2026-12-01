@@ -811,7 +811,7 @@ Describe 'Plan and resume detection (pure)' {
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'Gitflow steps and resume detection (throw-away repositories)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'gf'
@@ -1044,7 +1044,7 @@ Describe 'Gitflow steps and resume detection (throw-away repositories)' -Skip:$I
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'scripts/release.ps1 (throw-away clone)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'rs'
@@ -1195,7 +1195,7 @@ Describe 'scripts/release.ps1 (throw-away clone)' -Skip:$IsLinux {
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'Existing release branch and the check before the tag (throw-away repositories)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'rb'
@@ -1292,7 +1292,7 @@ Describe 'Existing release branch and the check before the tag (throw-away repos
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'scripts/release.ps1 end to end (stand-in build, fake GitHub)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'ok'
@@ -1380,7 +1380,7 @@ exit 0
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'scripts/release.ps1 on two machines, either OS first (stand-in builds, fake GitHub, T-200)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'machines'
@@ -1603,7 +1603,7 @@ exit 0
     }
 }
 
-# Linux releases nothing until T-265 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
+# Linux releases nothing until T-266 (release.ps1 and release-upload.ps1 refuse it, Assert-ReleaseHostOs).
 Describe 'release-upload.ps1 and release-publish.ps1 with immutable releases (stand-in builds, fake GitHub, T-200)' -Skip:$IsLinux {
     BeforeAll {
         $null = Use-GhLog 'two'

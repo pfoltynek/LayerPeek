@@ -33,7 +33,7 @@ public class AppDataPathsTests
         string directory = AppDataPaths.GetDefaultSettingsDirectory();
 
         Assert.True(Path.IsPathFullyQualified(directory));
-        // T-254: on Linux settings.json goes to $XDG_CONFIG_HOME/LayerPeek, the other data to $XDG_DATA_HOME/LayerPeek.
+        // T-255: on Linux settings.json goes to $XDG_CONFIG_HOME/LayerPeek, the other data to $XDG_DATA_HOME/LayerPeek.
         Assert.Equal(OperatingSystem.IsLinux() ? Linux(XdgDirectories.ConfigHome) : AppDataPaths.GetDefaultDirectory(), directory);
     }
 

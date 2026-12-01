@@ -1,21 +1,21 @@
 ---
-id: T-276
+id: T-280
 title: Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test)
 status: done
 owner: qa-reviewer
 priority: P3
 platform: all
-depends_on: [T-272]
+depends_on: [T-276]
 ---
 
-> **Rozhodnutí uživatele 2026-11-30 (T-272):** na Linuxu Incus, na Windows Hyper-V; vytvoření stroje je vlastní pro
+> **Rozhodnutí uživatele 2026-11-30 (T-276):** na Linuxu Incus, na Windows Hyper-V; vytvoření stroje je vlastní pro
 > každý hypervisor, instalace prerekvizit a „git clone → build → test“ je společná vrstva, kterou později použije
 > i poskytovatel pro macOS.
 
 ## Cíl
 Společná část nástroje pro testovací virtuální stroje s Linuxem podle návrhu v [docs/test-vms.md](../../docs/test-vms.md):
 sdílený popis matice T-270, skripty v hostu a orchestrace na hostiteli, nezávislá na hypervisoru. Poskytovatelé
-(Incus T-277, Hyper-V T-278, macOS T-279) implementují jen rozhraní z dokumentu.
+(Incus T-281, Hyper-V T-282, macOS T-283) implementují jen rozhraní z dokumentu.
 
 ## Rozsah
 - `tools/test-vms/matrix.json` podle návrhu (řádky M1–M5, image pro Incus a cloud image pro ostatní, desktopy a jejich
@@ -24,7 +24,7 @@ sdílený popis matice T-270, skripty v hostu a orchestrace na hostiteli, nezáv
   `docs/prerequisites.md`, uživatel s autologinem do zvoleného sezení, .NET SDK podle `global.json` pro uživatele,
   `pwsh` a Pester (pro `linux-verify.ps1` a testy skriptů), prohlížeč pro E2E podle `prerequisites.md` (Chromium
   distribuce; na Ubuntu jen snap, tam volba `--with-chrome` pro Google Chrome z `.deb`); přepnutí sezení na hotovém
-  stroji (`--session` bez reinstalace). Výchozí bod je prototyp z T-272 v `tools/test-vms/guest/` (zkouška a poučení
+  stroji (`--session` bez reinstalace). Výchozí bod je prototyp z T-276 v `tools/test-vms/guest/` (zkouška a poučení
   v `docs/test-vms.md`: paměť 10 GiB, dlouhé příkazy přes `systemd-run`, uid/gid přes `id`).
 - `tools/test-vms/guest/build-and-test.sh` (uživatel): clone nebo fetch z `git bundle`, `dotnet build`, `dotnet test`,
   výsledek a log zpět na hostitele.
@@ -42,7 +42,7 @@ sdílený popis matice T-270, skripty v hostu a orchestrace na hostiteli, nezáv
 - [x] Pester testy s falešným poskytovatelem procházejí na Linuxu, Windows i macOS (CI) (Linux a Windows ověřené;
   macOS → přesunuto do T-127)
 - [x] Žádné heslo ani klíč v repozitáři, v příkazové řádce procesu ani v logu (test)
-- [x] Celý průchod s jedním skutečným poskytovatelem → ověří T-277 (Incus) (→ přesunuto do T-277)
+- [x] Celý průchod s jedním skutečným poskytovatelem → ověří T-281 (Incus) (→ přesunuto do T-281)
 - [x] `dotnet build` a `dotnet test` bez chyb a varování
 
 ## Otevřené otázky
@@ -53,7 +53,7 @@ sdílený popis matice T-270, skripty v hostu a orchestrace na hostiteli, nezáv
   `create` / `session` / `build` / `verify` / `copy-appimage` / `list`, volání poskytovatele jen přes rozhraní;
   `Import-TestVmProvider` odmítne modul bez některé funkce) a `tools/test-vms/test-vms.ps1` (příkazy `check`, `list`,
   `create`, `session`, `build`, `verify`, `copy-appimage`, `console`, `snapshot`, `restore`, `stop`, `start`, `delete`).
-- Skripty v hostu (`guest/`) dokončené z prototypu T-272: `provision.sh` navíc PowerShell 7.6.10 jako dotnet tool
+- Skripty v hostu (`guest/`) dokončené z prototypu T-276: `provision.sh` navíc PowerShell 7.6.10 jako dotnet tool
   s runtime .NET 10 a Pester (jako `docs/prerequisites.md`), Chromium distribuce (Debian, Arch) nebo s `--with-chrome`
   Google Chrome na Ubuntu, `--switch-session`; `build-and-test.sh` testuje jako CI (alokační testy T-220 zvlášť);
   nový `run-in-session.sh` (prostředí grafického sezení z `systemctl --user show-environment`) pro `verify`.

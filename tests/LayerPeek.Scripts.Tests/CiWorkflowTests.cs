@@ -253,7 +253,7 @@ public sealed partial class CiWorkflowTests
     }
 
     /// <summary>
-    /// T-267 (user decisions 2026-11-28 and 2026-11-29): the Linux jobs minimum (Ubuntu 24.04) and edge (Arch) build the
+    /// T-265 (user decisions 2026-11-28 and 2026-11-29): the Linux jobs minimum (Ubuntu 24.04) and edge (Arch) build the
     /// image of the repository in every run and run build/linux/ci.sh through build/linux/container.sh, exactly as a
     /// developer does; they are informative (continue-on-error, not waited for by "CI result"), keep the FFmpeg cache per image
     /// (the Containerfile in the key) and upload the test results and failed snapshots.

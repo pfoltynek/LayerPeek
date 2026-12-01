@@ -7,14 +7,14 @@
     Native AOT does not compile across operating systems: Windows RIDs are built on Windows, macOS RIDs on a Mac, Linux
     RIDs on Linux. The version comes from <Version> in the root Directory.Build.props.
 
-    Linux (T-264, user decision 2026-11-28): build, tests and the Native AOT publish run in the build container (Ubuntu
+    Linux (T-255, user decision 2026-11-28): build, tests and the Native AOT publish run in the build container (Ubuntu
     24.04, glibc 2.39; build/linux/container.sh with Podman or Docker), the publish folder is exported back into
-    artifacts/, checked to need no glibc newer than 2.39 (objdump -T) and smoke-tested on this machine. T-265: the step
+    artifacts/, checked to need no glibc newer than 2.39 (objdump -T) and smoke-tested on this machine. T-266: the step
     'appimage' packs it in the container (build/linux/pack-appimage.sh: LayerPeek.AppDir with the .desktop files and icons
     of build/linux/appimage, vpk pack) into LayerPeek-<version>-linux-x64.AppImage, the Velopack package and the update
     feed of the channel linux-x64, checks the AppImage (Get-LinuxAppDirProblems), and the feed is signed like the others;
     'ffmpeg-source' packs ffmpeg-source-<version>-linux.tar.xz. linux-x64 is not uploadable until the first Linux release
-    (after T-253 to T-271, user decision 2026-11-28).
+    (after T-254 to T-270 and T-274 to T-284, user decision 2026-11-28).
 
     Output (artifacts/ is gitignored), recreated on every run for the version:
         artifacts/release/<version>/publish/<rid>/   Native AOT publish folder
@@ -248,7 +248,7 @@ $packagingSteps = @(
             $feed
         }
     },
-    # T-265: the AppImage of Linux (Velopack, user decision 2026-11-28: the only Linux format). Packed in the build container
+    # T-266: the AppImage of Linux (Velopack, user decision 2026-11-28: the only Linux format). Packed in the build container
     # from the publish folder it built (the files of build/linux/appimage come in with the working copy), exported into
     # artifacts/release/<version>/velopack-<rid>, checked (extracted with its own runtime) and copied into dist like the
     # packages of the other OS: the AppImage renamed per version, the package and the feed under Velopack's names.
@@ -275,7 +275,7 @@ $packagingSteps = @(
             $copied
         }
     },
-    # T-265 (user decision 2026-11-29, LGPL of libfuse): the source of the AppImage runtime and of libfuse, after the
+    # T-266 (user decision 2026-11-29, LGPL of libfuse): the source of the AppImage runtime and of libfuse, after the
     # runtime of the AppImage was checked against the pins (commit, libfuse version, vpk version).
     [pscustomobject]@{
         Name   = 'appimage-runtime-source'
@@ -397,7 +397,7 @@ function Complete-BuildOutput {
     # replaces the pending record of T-197); then the summary.
     param([Parameter(Mandatory)] [System.Collections.IDictionary] $BuildInfo, [Parameter(Mandatory)] [string] $ReleaseDirectory)
     $distDir = Join-Path $ReleaseDirectory 'dist'
-    # Linux packages nothing yet (T-265): no files, no checksum file.
+    # Linux packages nothing yet (T-266): no files, no checksum file.
     $names = @($BuildInfo.Files | ForEach-Object Name)
     if ($names.Count -gt 0) {
         $null = Write-Sha256Sums -Directory $distDir -FileName $BuildInfo.ChecksumFile -Files $names
@@ -420,7 +420,7 @@ function Complete-BuildOutput {
     if ($BuildInfo.Dirty) { Write-Host 'Built from a dirty working tree: release-upload.ps1 will refuse this output.' -ForegroundColor Yellow }
     if ($BuildInfo.FeedSignature.Status -ceq 'skipped') { Write-Host 'Built with -SkipFeedSignature: the update feed is not signed and release-upload.ps1 will refuse this output.' -ForegroundColor Yellow }
     if ($BuildInfo.Os -eq 'linux') {
-        Write-Host "Publish folder: $(Join-Path $ReleaseDirectory 'publish'). Linux is not packaged or uploaded yet (T-265)." -ForegroundColor Green
+        Write-Host "Publish folder: $(Join-Path $ReleaseDirectory 'publish'). Linux is not packaged or uploaded yet (T-266)." -ForegroundColor Green
         return
     }
     Write-Host 'Next step: pwsh scripts/release-upload.ps1 -DryRun' -ForegroundColor Green
@@ -523,7 +523,7 @@ try {
 
     # T-199: the pinned FFmpeg source of this OS (cached, verified) before the long build, for the 'ffmpeg-source' step.
     $ffmpegSource = Get-FFmpegSourceInputs -RepoRoot $repoRoot -Os $hostOs
-    # T-265: the source of the AppImage runtime and of its libfuse (LGPL), attached to every Linux release.
+    # T-266: the source of the AppImage runtime and of its libfuse (LGPL), attached to every Linux release.
     $appImageRuntimeSource = if ($hostOs -eq 'linux') { @(Get-AppImageRuntimeSourceInputs) } else { $null }
 
     # Fails before the long build when the AOT toolchain of a requested RID is missing (shared with scripts/release.ps1).
@@ -551,7 +551,7 @@ try {
 
     # -warnaserror: any MSBuild warning (including trim/AOT warnings of the ILC step) stops the release.
     if ($hostOs -eq 'linux') {
-        # T-264: everything in the build container (glibc 2.39); the publish folders come back through --export.
+        # T-255: everything in the build container (glibc 2.39); the publish folders come back through --export.
         # Not $command: Invoke-Native's own parameter of that name would hide it inside the script block.
         foreach ($containerStep in @(Get-LinuxContainerBuildCommands -Version $version -Runtimes $runtimes)) {
             $containerArguments = @($containerStep.Arguments)
@@ -583,7 +583,7 @@ try {
             Write-Host "Architecture: $($architecture.Files.Count) PE file(s), all $($architecture.Expected)."
         }
         if ($hostOs -eq 'linux') {
-            # T-264: the executable and every bundled .so run on Ubuntu 24.04 (glibc 2.39), the oldest supported Linux.
+            # T-255: the executable and every bundled .so run on Ubuntu 24.04 (glibc 2.39), the oldest supported Linux.
             $glibc = Get-GlibcRequirementProblems -Directory $publishDir
             if ($glibc.Problems.Count -gt 0) { throw "The $rid publish folder needs a newer glibc than the oldest supported Linux: $($glibc.Problems -join ' ')" }
             Write-Host "glibc: $($glibc.Files) file(s), the newest needed is $($glibc.Newest) (at most 2.39)."

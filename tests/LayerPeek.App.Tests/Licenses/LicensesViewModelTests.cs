@@ -156,7 +156,7 @@ public sealed class LicensesViewModelTests : IDisposable
     [Fact]
     public void FFmpegOnLinuxDescribesTheBuildFromTheOfficialSource()
     {
-        // T-262: the Linux libraries are built from the official source tarball by build/linux/build-ffmpeg.sh.
+        // T-256: the Linux libraries are built from the official source tarball by build/linux/build-ffmpeg.sh.
         LicensesViewModel viewModel = Create(platform: ThirdPartyLicenses.FFmpegBuildPlatform.Linux);
 
         viewModel.OpenFFmpegBuildScriptsCommand.Execute(null);

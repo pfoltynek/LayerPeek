@@ -555,8 +555,8 @@ libva 2.24). Rozhodnutí uživatele 2026-11-28: na Linuxu zatím jen software, o
 
 ### Postup
 
-- **Aplikace:** Debug build (JIT; Native AOT na Linuxu je až T-264, práci dělá stejně nativní FFmpeg), knihovny FFmpeg
-  z `build/linux/build-ffmpeg.sh` (T-262, software, `thread_count = 1`). Izolovaný testovací režim
+- **Aplikace:** Debug build (JIT; Native AOT na Linuxu je až T-255, práci dělá stejně nativní FFmpeg), knihovny FFmpeg
+  z `build/linux/build-ffmpeg.sh` (T-256, software, `thread_count = 1`). Izolovaný testovací režim
   (`LAYERPEEK_TEST_DATA_DIR` ve scratchpadu, přípona instance), profil uživatele netknutý. Okna kamery se otevírala
   položkou „Show camera“ v menu ikony přes DBusMenu, režim okna (normální / malý náhled) z `camera-windows.json`.
 - **Simulátor:** dvě instance `tools/PrusaSimulator` (`idle`, `--fps 25`), každá se svou kamerou: klip 1280 × 720
@@ -591,7 +591,7 @@ libva 2.24). Rozhodnutí uživatele 2026-11-28: na Linuxu zatím jen software, o
 
 ### Orientační srovnání se VA-API (systémový FFmpeg)
 
-Build T-262 VA-API nemá, proto orientačně systémovým `ffmpeg` 9.1 (Arch, `--enable-vaapi`) na stejných klipech:
+Build T-256 VA-API nemá, proto orientačně systémovým `ffmpeg` 9.1 (Arch, `--enable-vaapi`) na stejných klipech:
 1 vlákno dekodéru, tempo 25 snímků/s (`-re`), 20 s, CPU procesu z `getrusage`, 2 kola. Převod na 960 × 540 BGRA
 (`scale` + `format=bgra`, swscale bilinear) odpovídá normálnímu oknu aplikace.
 
@@ -611,10 +611,10 @@ Build T-262 VA-API nemá, proto orientačně systémovým `ffmpeg` 9.1 (Arch, `-
   a −6 až −8 bodů (1080p) na kameru, tj. −35 až −55 % CPU náhledu; jediný scénář, kde by VA-API pomohlo.
 - **Paměť:** +40–50 MB na proces (uživatelská část ovladače Mesa, libva, pool povrchů dekodéru); mez návrhu (T-192) je
   ≤ 40 MB na stream.
-- **Zmenšení v GPU** by potřebovalo `libavfilter` (build T-262 ho vypíná) a vlastní cestu snímku; výsledek je
+- **Zmenšení v GPU** by potřebovalo `libavfilter` (build T-256 ho vypíná) a vlastní cestu snímku; výsledek je
   nestabilní a nijak výrazně lepší.
 - Čísla jsou z jiného buildu (systémový FFmpeg 9.1, gcc, jiné volby), proto jen orientačně; měřit by se muselo znovu
-  s buildem T-262 + `--enable-vaapi` a v aplikaci (`av_hwframe_map` místo kopie, T-203).
+  s buildem T-256 + `--enable-vaapi` a v aplikaci (`av_hwframe_map` místo kopie, T-203).
 
 ### Co by VA-API znamenalo (podklad pro rozhodnutí)
 
@@ -622,10 +622,10 @@ Build T-262 VA-API nemá, proto orientačně systémovým `ffmpeg` 9.1 (Arch, `-
   (MIT). FFmpeg s `--enable-vaapi` zůstává LGPL 3 (VA-API není `--enable-gpl` ani `--enable-nonfree`). Licenčně v pořádku.
 - **Build a závislosti:** `--enable-vaapi` (+ `vaapi_drm`; `vaapi_x11` vypnout) potřebuje při buildu hlavičky libva
   (`libva-dev` v kontejneru Ubuntu 24.04) a **`libavutil.so` pak má `NEEDED libva.so.2` a `libva-drm.so.2`** – FFmpeg
-  libva nenačítá dynamicky (`dlopen`), na rozdíl od NVDEC (`ffnvcodec`). Porušuje to zásadu T-202 / T-262 „bez externích
+  libva nenačítá dynamicky (`dlopen`), na rozdíl od NVDEC (`ffnvcodec`). Porušuje to zásadu T-202 / T-256 „bez externích
   knihoven, jen glibc“ (kontrola NEEDED v `build-ffmpeg.sh`) a **bez libva v systému by nešla načíst ani softwarová
   kamera**. Možnosti:
-  1. libva přibalit do AppImage (T-265, ~250 kB, MIT). Riziko: libva hledá ovladače ve složce zakompilované při buildu
+  1. libva přibalit do AppImage (T-266, ~250 kB, MIT). Riziko: libva hledá ovladače ve složce zakompilované při buildu
      (Ubuntu/Debian `/usr/lib/x86_64-linux-gnu/dri`, Arch `/usr/lib/dri`, Fedora `/usr/lib64/dri`), takže aplikace by
      musela nastavit `LIBVA_DRIVERS_PATH` se seznamem složek; a přibalená libva musí být **novější** než ovladače
      systému (ovladač exportuje `__vaDriverInit_1_<verze>` a libva hledá jen od své verze dolů) – tedy libva vlastním
@@ -649,7 +649,7 @@ Build T-262 VA-API nemá, proto orientačně systémovým `ffmpeg` 9.1 (Arch, `-
 - **Bezpečnost (T-050):** data řezů z nedůvěryhodné kamery by zpracoval i ovladač GPU v procesu aplikace (Mesa / iHD
   běží v uživatelském prostoru procesu, na rozdíl od `VTDecoderXPCService` na macOS).
 - **Odhad práce (bez rozhodnutí o variantě 1–3):** build a balení 1,5–3 dny (libva v kontejneru nebo vlastní build,
-  úprava kontroly NEEDED a licencí, `LIBVA_DRIVERS_PATH`, AppImage T-265), Camera.FFmpeg 0,5–1 den (`AV_HWDEVICE_TYPE_VAAPI`
+  úprava kontroly NEEDED a licencí, `LIBVA_DRIVERS_PATH`, AppImage T-266), Camera.FFmpeg 0,5–1 den (`AV_HWDEVICE_TYPE_VAAPI`
   na render node `/dev/dri/renderD128`, mapování vs. kopie jako T-206, přepínač `vaapi`, testy jako
   `HardwareDecodingDeviceTests`), měření a ověření na M1–M5 s Intel / AMD / NVIDIA 1–2 dny. Celkem ~3–6 dní plus ruční
   ověření na hardwaru, který tu není (Intel, NVIDIA).

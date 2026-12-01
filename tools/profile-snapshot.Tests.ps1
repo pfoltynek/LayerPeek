@@ -217,7 +217,7 @@ Describe 'System stores (fake outputs)' {
     }
 }
 
-Describe 'Linux places (T-268)' {
+Describe 'Linux places (T-274)' {
     It 'takes an absolute XDG variable and ignores a relative or empty one' {
         $homeDir = '/home/maker'
         Get-XdgBaseDirectory -Variable 'XDG_DATA_HOME' -HomeDirectory $homeDir -GetVariable { '/data' } | Should -Be '/data'
@@ -258,7 +258,7 @@ Describe 'Linux places (T-268)' {
     }
 }
 
-Describe 'Secret Service of Linux (fake gdbus, T-268)' {
+Describe 'Secret Service of Linux (fake gdbus, T-274)' {
     BeforeAll {
         # A stand-in for "gdbus call --session <arguments>": the answers by method (and object path), and every call.
         function New-FakeGdbus([hashtable] $Answers) {

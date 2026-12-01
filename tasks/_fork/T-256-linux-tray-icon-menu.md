@@ -1,22 +1,22 @@
 ---
-id: T-256
+id: T-260
 title: Linux – backend Wayland (výchozí) s volbou X11 a ikona s menu v oznamovací oblasti (StatusNotifierItem)
 status: done
 owner: ui-dev
 priority: P2
 platform: linux
-depends_on: [T-253]
+depends_on: [T-255]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-256 otázka 1, prostředí):** oficiálně podporovaná prostředí jsou KDE Plasma a GNOME
-> (s rozšířením AppIndicator); ostatní prostředí se SNI jsou neoficiální. Distribuce podle T-253 otázky 2, matice v T-270.
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 1, prostředí):** oficiálně podporovaná prostředí jsou KDE Plasma a GNOME
+> (s rozšířením AppIndicator); ostatní prostředí se SNI jsou neoficiální. Distribuce podle T-255 otázky 2, matice v T-270.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-256 otázka 2):** bez hostitele StatusNotifierItem aplikace zobrazí zprávu
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 2):** bez hostitele StatusNotifierItem aplikace zobrazí zprávu
 > (proč nemá ikonu, odkaz do příručky – na GNOME rozšíření AppIndicator) a skončí.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-256 otázka 3):** barevná ikona v panelu jako na Windows (`ITrayIconSet`).
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 3):** barevná ikona v panelu jako na Windows (`ITrayIconSet`).
 
-> **Rozhodnutí uživatele 2026-11-28 (T-256 otázka 4, T-260 otázka 2):** **Wayland je primární** – výchozí je nativní
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 4, T-260 otázka 2):** **Wayland je primární** – výchozí je nativní
 > backend Avalonie pro Wayland. Omezení Waylandu se přijímají a dokumentují (pozice oken se nenastavuje ani neukládá,
 > T-260; „vždy navrchu“ malého náhledu přes zdokumentované pravidlo okna KWin). XWayland/X11 je nabídnutý jako volba
 > s plnými funkcemi oken. Experimentální protokol `xx-pip-v1` / `xdg-pip` se jen sleduje, neimplementuje. Licence a AOT
@@ -26,7 +26,7 @@ depends_on: [T-253]
 > s omezením „vždy navrchu“ malého náhledu jen přes ručně vytvořené pravidlo okna KWin (T-260). Oficiální prostředí jsou
 > KDE Plasma (5.27+ / 6) a GNOME.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-256 otázka 1, forma volby X11/XWayland):** **nastavení na záložce Obecné okna
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 1, forma volby X11/XWayland):** **nastavení na záložce Obecné okna
 > Nastavení** (platí po restartu) **a** nouzová cesta přepínačem příkazové řádky `--x11` (případně proměnnou prostředí)
 > pro případ, že aplikace na Waylandu nenastartuje. Nové texty UI jdou do všech jazyků `Strings.*.resx`.
 
@@ -60,7 +60,7 @@ chování je nutné ověřit na obou. Dokumentace: https://docs.avaloniaui.net/d
 - **Tray** – ověřit a zapsat do poznámek na matici z T-270 (oba backendy): zobrazení ikony, překreslení při změně stavu
   a průběhu, levý / prostřední / pravý klik (SNI `Activate` vs. menu), podmenu tiskáren, zaškrtávací a zakázané položky,
   obrázky tiskáren v menu (T-116 obdoba; DBusMenu `icon-data`), akcelerátory (`MenuAccessKeys`), tooltip, ikona po
-  restartu panelu (Plasma / gnome-shell) a při startu dřív, než panel zaregistruje hostitele SNI (autostart, T-266).
+  restartu panelu (Plasma / gnome-shell) a při startu dřív, než panel zaregistruje hostitele SNI (autostart, T-259).
 - `TrayHost`: velikost ikon v menu na Linuxu (`PrinterMenuIconSize`, dnes jen `Windows(...)` a `MacOS(...)` na
   `TrayHost.cs:321`) – metrika podle škálování obrazovky.
 - Sada ikon: barevná jako Windows (`TrayIconSets` na Linuxu = Windows sada), kontrola čitelnosti na světlém i tmavém panelu.
@@ -107,7 +107,7 @@ chování je nutné ověřit na obou. Dokumentace: https://docs.avaloniaui.net/d
   panelu aplikace nezná).
 - **Bez hostitele SNI:** `StatusNotifierHostProbe` (přímo `Tmds.DBus.Protocol`: `Properties.Get` vlastnosti
   `IsStatusNotifierHostRegistered` na `org.kde.StatusNotifierWatcher` s `NoAutoStart`) a `TrayHostWait` (dotaz každou
-  sekundu, nejvýš 30 s; bez sběrnice sezení hned). Délka 30 s: autostart (T-266) startuje souběžně s panelem a shelly
+  sekundu, nejvýš 30 s; bez sběrnice sezení hned). Délka 30 s: autostart (T-259) startuje souběžně s panelem a shelly
   hostitele registrují do několika sekund po přihlášení; 30 s dává rezervu pomalému přihlášení a uživatel, který aplikaci
   spustil ručně na prostředí bez hostitele, se dozví proč do půl minuty. `App.CheckTrayHost` běží po startu služeb
   (aplikace mezitím normálně monitoruje); bez hostitele otevře `TrayUnavailableWindow` (texty `TrayUnavailable*` ve všech
@@ -139,12 +139,12 @@ chování je nutné ověřit na obou. Dokumentace: https://docs.avaloniaui.net/d
   tiskáren mají velikost ikon menu a jsou ostré, podmenu a oddělovače sedí; akcelerátory Plasma podtrhává až po Alt.
   Šipka podmenu se dotýkala popisku s průběhem, který se měnil při otevřeném menu (Plasma po otevření šířku menu
   nepřepočítá) – ověřit v T-270.
-- **Chyby Avalonie** (nahlásit upstream → T-275): `Id` a `Title` položky SNI = text tooltipu (mění se se stavem, Plasma
+- **Chyby Avalonie** (nahlásit upstream → T-279): `Id` a `Title` položky SNI = text tooltipu (mění se se stavem, Plasma
   si podle `Id` pamatuje nastavení položky), `ToolTip` prázdný; pixely `IconPixmap` premultiplikované (tmavší hrany).
   Levé kliknutí na ikonu nedělá nic (Avalonia hlásí `ItemIsMenu=false` a aplikace `TrayIcon.Clicked` nepoužívá, stejně
   jako na Windows); menu je na pravém tlačítku.
 - **Pro další úkoly:** T-260 (tlačítka minimalizace / maximalizace v titulku na Waylandu přes `CanMinimize="False"`, app-id
-  `LayerPeek`), T-265 (`LayerPeek.desktop` kvůli app-id), T-269 (příručka: volba X11, `--x11`, `LAYERPEEK_X11`, GNOME
+  `LayerPeek`), T-266 (`LayerPeek.desktop` kvůli app-id), T-269 (příručka: volba X11, `--x11`, `LAYERPEEK_X11`, GNOME
   AppIndicator, kotva kapitoly pro okno bez ikony) – poznámky zapsané v těch úkolech.
 - **Testy:** `LinuxWindowingTests`, `TrayHostWaitTests` (FakeTimeProvider), `SettingsUseX11Tests`,
   `JsonSettingsStoreTests` (uložení `useX11`, `ReadUseX11` pro neplatné soubory), `AppSettingsTests`,

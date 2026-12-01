@@ -8,7 +8,7 @@ using LayerPeek.App.Resources;
 namespace LayerPeek.App.Windows;
 
 /// <summary>
-/// Linux (T-265, T-266): the offer of the first start from the AppImage: the entry in the application menu and the start after
+/// Linux (T-264, T-259): the offer of the first start from the AppImage: the entry in the application menu and the start after
 /// login, both checked. "Apply" calls <see cref="AddToMenu"/> and <see cref="EnableAutostart"/> for the checked options and
 /// closes; "Not now" and closing only close. Without <see cref="EnableAutostart"/> (no autostart in this run) its check box is
 /// hidden. The caller records the offer either way.

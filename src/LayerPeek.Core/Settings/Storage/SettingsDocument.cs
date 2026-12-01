@@ -30,7 +30,7 @@ internal sealed class SettingsDocument
     public bool? DebugLogging { get; set; }
 
     /// <summary>
-    /// X11 instead of Wayland on Linux (T-256); written only when on, missing (older files, the default) = Wayland. Also
+    /// X11 instead of Wayland on Linux (T-260); written only when on, missing (older files, the default) = Wayland. Also
     /// read on its own before the UI starts (<see cref="JsonSettingsStore.ReadUseX11"/>): keep the name.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

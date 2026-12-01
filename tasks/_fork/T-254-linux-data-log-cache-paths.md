@@ -1,14 +1,14 @@
 ---
-id: T-254
+id: T-255
 title: Linux – umístění nastavení, dat, logů a mezipaměti (XDG Base Directory)
 status: done
 owner: core-dev
 priority: P2
 platform: linux
-depends_on: [T-253]
+depends_on: [T-255]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-254 otázka 1):** plné rozložení XDG – nastavení `$XDG_CONFIG_HOME/LayerPeek`
+> **Rozhodnutí uživatele 2026-11-28 (T-255 otázka 1):** plné rozložení XDG – nastavení `$XDG_CONFIG_HOME/LayerPeek`
 > (`~/.config`), data `$XDG_DATA_HOME/LayerPeek` (`~/.local/share`), mezipaměť `$XDG_CACHE_HOME/LayerPeek` (`~/.cache`),
 > logy `$XDG_STATE_HOME/LayerPeek/logs` (`~/.local/state`). Bez migrace (na Linuxu zatím nejsou uživatelé).
 
@@ -29,7 +29,7 @@ mezipaměť v `~/.local/share/LayerPeek/cache`. Specifikace: https://specificati
   rozhraní v Core, zapsat návrh do poznámek a držet ho za `AppDataPaths`/`AppEnvironment` (žádná logika OS mimo ně).
 - Zkontrolovat ostatní místa, která skládají cesty podle OS: složka nahrávek kamery
   (`Core/Cameras/Recording/CameraRecordingFolders.cs`, `ICameraRecordingStorage.cs` – skrytí složky tečkou, volné místo na
-  svazku), `AppEnvironment` (testovací datová složka), `LogFile` (název mutexu). Socket jediné instance řeší T-257
+  svazku), `AppEnvironment` (testovací datová složka), `LogFile` (název mutexu). Socket jediné instance řeší T-261
   (`$XDG_RUNTIME_DIR`). Výchozí složka nahrávek (`CameraRecordingFolders`, rozhodnutí uživatele 2026-11-03) je mimo
   Windows/macOS „složka videí uživatele nebo `~/Videos`“ přes `SpecialFolder.MyVideos`; ověřit, že na Linuxu respektuje
   `XDG_VIDEOS_DIR` z `~/.config/user-dirs.dirs` (lokalizovaný název, např. „Videa“), a pokrýt testem.
@@ -41,11 +41,11 @@ mezipaměť v `~/.local/share/LayerPeek/cache`. Specifikace: https://specificati
       hodnoty pokryté testy
 - [x] Výchozí složka nahrávek na Linuxu odpovídá `XDG_VIDEOS_DIR` (náhrada `~/Videos`), pokryto testem
 - [x] Windows a macOS cesty beze změny (stávající testy procházejí) (kód Windows/macOS beze změny; běh testů na nich →
-      přesunuto do T-273 a T-274)
+      přesunuto do T-277 a T-278)
 - [x] Testovací režim (`LAYERPEEK_TEST_DATA_DIR`) na Linuxu nesahá do skutečných složek uživatele
 - [x] `docs/architecture.md` popisuje linuxové cesty
 - [x] `dotnet build` a `dotnet test` bez chyb a varování (Linux, hostitel i kontejner: build 0/0; 11 648 testů,
-      jediná selhání 156 chybějících snímků `Snapshots/linux/` z T-255)
+      jediná selhání 156 chybějících snímků `Snapshots/linux/` z T-260)
 
 ## Otevřené otázky
 - (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
@@ -67,15 +67,15 @@ mezipaměť v `~/.local/share/LayerPeek/cache`. Specifikace: https://specificati
   lokalizovaný název), jinak `~/Videos`; testovatelná `LinuxDefaultRoot(userDirs, home)`. Vlastní čtení místo
   `SpecialFolder.MyVideos`, které na Linuxu vrací prázdnou cestu, když složka zatím neexistuje.
 - Bez změny: `ICameraRecordingStorage` (skrytí značky tečkou funguje na Linuxu jako na macOS, volné místo podle nejbližší
-  existující složky), název mutexu logu (`LogFile`), socket jediné instance (T-257 ho přesune do `$XDG_RUNTIME_DIR`;
+  existující složky), název mutexu logu (`LogFile`), socket jediné instance (T-261 ho přesune do `$XDG_RUNTIME_DIR`;
   dnes v datové složce, na Linuxu tedy nově v `~/.local/share/LayerPeek`).
 - Bez migrace (rozhodnutí uživatele): dosavadní linuxová umístění (`~/.config/LayerPeek` pro vše, logy a mezipaměť
   v `~/.local/share/LayerPeek`) nikdo nepoužíval.
 - Testy: `XdgDirectoriesTests` (nový), linuxové větve a výchozí/relativní hodnoty v `AppDataPathsTests`, složka videí
   v `CameraRecordingFoldersTests`, `SettingsDirectory` v `AppEnvironmentTests`; čisté funkce běží na všech OS.
 - Windows a macOS: cesty se nemění (`GetDefaultSettingsDirectory` = `GetDefaultDirectory`); ověření stávajících testů na
-  těch OS → T-273 / T-274.
+  těch OS → T-277 / T-278.
 - Podklad pro příručku (T-269): nastavení `~/.config/LayerPeek/settings.json`, data `~/.local/share/LayerPeek`, logy
   `~/.local/state/LayerPeek/logs`, mezipaměť `~/.cache/LayerPeek`, nahrávky ve složce Videa (podle `user-dirs.dirs`)
   `/LayerPeek`; proměnné `XDG_*` je přesměrují.
-- Uzavřeno 2026-11-28: ověření na Windows a macOS přesunuto do T-273 a T-274.
+- Uzavřeno 2026-11-28: ověření na Windows a macOS přesunuto do T-277 a T-278.

@@ -1,4 +1,4 @@
-# The edge build container of CI (T-267, user decision 2026-11-28): archlinux:latest, the newest tools and libraries
+# The edge build container of CI (T-265, user decision 2026-11-28): archlinux:latest, the newest tools and libraries
 # (glibc, clang, ICU) as on a rolling distribution. It checks that build, tests and the Native AOT publish pass there; its
 # binaries are never released (releases come from the Ubuntu 24.04 image of build/linux/Containerfile, glibc 2.39).
 # The same tools and the same build user as that image; build and run it with build/linux/container.sh --distro arch.
@@ -9,8 +9,8 @@ ARG DOTNET_SDK_VERSION
 # The packages of the Ubuntu image under their Arch names (build/linux/Containerfile):
 # - ca-certificates, curl, git, rsync: dotnet-install.sh, NuGet, the copy of the working copy
 # - icu, zlib, clang, lld: .NET runtime and Native AOT; binutils: readelf / objdump (FFmpeg build, glibc check)
-# - fontconfig: SkiaSharp of the UI tests; make, nasm, pkgconf, diffutils, xz: the FFmpeg build (T-262)
-# - tzdata, dbus (dbus-daemon of the D-Bus tests, T-261), squashfs-tools (vpk pack, T-265)
+# - fontconfig: SkiaSharp of the UI tests; make, nasm, pkgconf, diffutils, xz: the FFmpeg build (T-256)
+# - tzdata, dbus (dbus-daemon of the D-Bus tests, T-262), squashfs-tools (vpk pack, T-266)
 # The machine id the D-Bus clients read (/var/lib/dbus/machine-id): systemd writes it on a real system, the Ubuntu image
 # gets it with its dbus package; the bare Arch image has none.
 RUN pacman -Syu --noconfirm --needed \

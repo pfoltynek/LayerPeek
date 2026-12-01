@@ -11,7 +11,7 @@ using LayerPeek.Core.Settings;
 namespace LayerPeek.App.UiTests.Windows;
 
 /// <summary>
-/// Linux (T-256, user decision 2026-11-28): the window that explains a desktop without tray icons. In every language it is
+/// Linux (T-260, user decision 2026-11-28): the window that explains a desktop without tray icons. In every language it is
 /// within the smallest supported screen (T-033: 780 × 508) with no button text cut; "Open the manual" keeps it open, Quit
 /// closes it (the app quits when it is closed).
 /// </summary>

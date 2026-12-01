@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// Waits for a host of tray icons at the start (T-256, user decision 2026-11-28: without one the app explains why it has no
-/// icon and quits). The app may start before the panel registers its host: an XDG autostart entry (T-266) starts together
+/// Waits for a host of tray icons at the start (T-260, user decision 2026-11-28: without one the app explains why it has no
+/// icon and quits). The app may start before the panel registers its host: an XDG autostart entry (T-259) starts together
 /// with Plasma's or GNOME's shell, and a panel restart leaves no host for a moment. So a missing host is asked again every
 /// <see cref="PollInterval"/> for up to <see cref="MaxWait"/>: the shells register within a few seconds of the login, and 30 s
 /// leave room for a slow login (a cold disk, many autostart entries) while a user who started the app by hand on a desktop

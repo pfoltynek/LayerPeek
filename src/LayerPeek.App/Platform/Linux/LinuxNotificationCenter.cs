@@ -9,7 +9,7 @@ using Tmds.DBus.Protocol;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// The notification server of the desktop (T-259, user decision 2026-11-28: <c>org.freedesktop.Notifications</c>, no portal)
+/// The notification server of the desktop (T-258, user decision 2026-11-28: <c>org.freedesktop.Notifications</c>, no portal)
 /// as the <see cref="IUserNotificationCenter"/> of <see cref="UserNotificationService"/>, which builds the same texts as on
 /// macOS and Windows. Specification: https://specifications.freedesktop.org/notification-spec/latest/.
 /// <list type="bullet">
@@ -18,7 +18,7 @@ namespace LayerPeek.App.Platform.Linux;
 /// Servers send the signals only to the process that is still running: a click after the app ended does nothing.</item>
 /// <item>An attachment is shown as the hint <c>image-path</c> (a file URI; the server reads the file, which
 /// <see cref="AlarmNotificationImages"/> keeps for a while); the sound as <c>sound-name</c> /
-/// <c>suppress-sound</c>; <c>desktop-entry</c> names the desktop file of the app (T-265), whose icon the server shows.</item>
+/// <c>suppress-sound</c>; <c>desktop-entry</c> names the desktop file of the app (T-264), whose icon the server shows.</item>
 /// <item>A notification with the identifier of an earlier one replaces it (<c>replaces_id</c>); <see cref="Remove"/>
 /// closes it.</item>
 /// <item>There is no permission: notifications are "allowed" whenever a server owns the name or the bus can start one,

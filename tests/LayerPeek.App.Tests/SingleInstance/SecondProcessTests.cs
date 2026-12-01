@@ -16,7 +16,7 @@ namespace LayerPeek.App.Tests.SingleInstance;
 /// own data folder, so its log goes there and never into the user's log folder, T-074). Should it ever become the primary
 /// instance, the Debug-only forward-only switch makes it exit at once instead of starting the app, so nothing else (tray
 /// icon, settings, Start menu shortcut) is touched. On Windows the names are kernel objects that vanish with the
-/// processes. On macOS (T-053) and Linux (T-257) the lock file and socket go to the test data folder, with a long data folder to the private
+/// processes. On macOS (T-053) and Linux (T-261) the lock file and socket go to the test data folder, with a long data folder to the private
 /// socket folder in the temp folder; the short reserved temp folder of the assembly is that temp folder (the started exe
 /// gets it as its <c>TMPDIR</c>), so all of it stays inside it (socket paths are limited to 103 bytes), removed after each test and after a crashed run.
 /// </summary>
@@ -76,7 +76,7 @@ public sealed class SecondProcessTests
     [UnsupportedOSPlatform("windows")]
     public async Task SecondStartOfTheMacOrLinuxAppForwardsActivateAndExitsWithZero(bool longDataFolder)
     {
-        // macOS (T-053) and Linux (T-257, where the test mode keeps the lock and socket in the test folder like macOS).
+        // macOS (T-053) and Linux (T-261, where the test mode keeps the lock and socket in the test folder like macOS).
         Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsLinux(), "The two-process test of the Unix socket transport.");
         uint userId = FakeUnixCredentials.RealOrNull!.EffectiveUserId;
         string exe = AppExe();

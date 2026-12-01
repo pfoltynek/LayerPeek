@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Pester 5+ tests of tools/linux-verify.ps1 (T-271): the pure Linux helpers of tools/VerifyTools.psm1 (every OS) and the
+    Pester 5+ tests of tools/linux-verify.ps1 (T-275): the pure Linux helpers of tools/VerifyTools.psm1 (every OS) and the
     main part of the script with stand-in checks (Linux): interactive answers through standard input, -Unattended, the
     verification install kept between runs, an interruption in the middle of a run and -RestoreOnly.
 
@@ -73,21 +73,21 @@ function Write-File([string] $Path, [string] $Text) {
 }
 
 $checks = @(
-    New-VerifyCheck -Id 'linux.fake-auto' -Kind Auto -Title 'stand-in auto' -Closes 'T-271 stand-in' -Action {
+    New-VerifyCheck -Id 'linux.fake-auto' -Kind Auto -Title 'stand-in auto' -Closes 'T-275 stand-in' -Action {
         param($c)
         Write-Ran 'linux.fake-auto'
         $null = Save-VerifyEvidence -Context $c -Name 'auto.txt' -Content 'stand-in evidence'
         New-VerifyResult PASS 'stand-in auto ran'
     }
-    New-VerifyCheck -Id 'linux.fake-permission' -Kind Permission -Permission 'a stand-in permission' -Title 'stand-in permission' -Closes 'T-271 stand-in' -Action {
+    New-VerifyCheck -Id 'linux.fake-permission' -Kind Permission -Permission 'a stand-in permission' -Title 'stand-in permission' -Closes 'T-275 stand-in' -Action {
         Write-Ran 'linux.fake-permission'
         New-VerifyResult PASS 'stand-in permission ran'
     }
-    New-VerifyCheck -Id 'linux.fake-declined' -Kind Permission -Permission 'a stand-in to decline' -Title 'stand-in declined' -Closes 'T-271 stand-in' -Action {
+    New-VerifyCheck -Id 'linux.fake-declined' -Kind Permission -Permission 'a stand-in to decline' -Title 'stand-in declined' -Closes 'T-275 stand-in' -Action {
         Write-Ran 'linux.fake-declined'
         New-VerifyResult PASS 'must not run'
     }
-    New-VerifyCheck -Id 'linux.fake-install' -Kind Permission -Permission 'a stand-in install into the sandbox' -Title 'stand-in install' -Closes 'T-271 stand-in' -Action {
+    New-VerifyCheck -Id 'linux.fake-install' -Kind Permission -Permission 'a stand-in install into the sandbox' -Title 'stand-in install' -Closes 'T-275 stand-in' -Action {
         Write-Ran 'linux.fake-install'
         $paths = Get-LinuxInstallPaths
         Backup-LinuxInstall
@@ -102,17 +102,17 @@ $checks = @(
         [System.IO.File]::AppendAllText((Join-Path $script:Sandbox 'keyring.txt'), "/org/freedesktop/secrets/collection/login/99`n")
         New-VerifyResult PASS 'stand-in installed'
     }
-    New-VerifyCheck -Id 'linux.fake-manual' -Kind Manual -Title 'stand-in manual' -Closes 'T-271 stand-in' -Action {
+    New-VerifyCheck -Id 'linux.fake-manual' -Kind Manual -Title 'stand-in manual' -Closes 'T-275 stand-in' -Action {
         param($c)
         Write-Ran 'linux.fake-manual'
         if (Confirm-VerifyStep $c 'Did the stand-in tray icon appear?') { return New-VerifyResult MANUAL 'stand-in icon seen' }
         New-VerifyResult FAIL 'no stand-in icon (user).'
     }
-    New-VerifyCheck -Id 'linux.fake-interrupt' -Kind Auto -Title 'stand-in interruption (the terminal is closed)' -Closes 'T-271 stand-in' -Action {
+    New-VerifyCheck -Id 'linux.fake-interrupt' -Kind Auto -Title 'stand-in interruption (the terminal is closed)' -Closes 'T-275 stand-in' -Action {
         Write-Ran 'linux.fake-interrupt'
         Stop-Process -Id $PID -Force
     }
-    New-VerifyCheck -Id 'linux.fake-uninstall' -Kind Permission -Permission 'removing the stand-in install' -Title 'stand-in uninstall' -Closes 'T-271 stand-in' -Action {
+    New-VerifyCheck -Id 'linux.fake-uninstall' -Kind Permission -Permission 'removing the stand-in install' -Title 'stand-in uninstall' -Closes 'T-275 stand-in' -Action {
         param($c)
         Write-Ran 'linux.fake-uninstall'
         $left = @(Get-LeftEntries)
@@ -214,7 +214,7 @@ Describe 'Linux environment and matrix row (pure)' {
     }
 }
 
-Describe 'Desktop entries of the AppImage (pure, T-265/T-266)' {
+Describe 'Desktop entries of the AppImage (pure, T-266/T-259)' {
     BeforeAll {
         $script:AppImage = '/home/maker/Applications/LayerPeek-verify/LayerPeek-1.2.3-linux-x64.AppImage'
         function New-Entry([string] $AppImage, [string[]] $Extra = @()) {

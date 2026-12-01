@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Packs the Linux release (T-265) in the build container (build/linux/container.sh, called by scripts/release-build.ps1):
+# Packs the Linux release (T-266) in the build container (build/linux/container.sh, called by scripts/release-build.ps1):
 # builds LayerPeek.AppDir from the Native AOT publish folder and the files of build/linux/appimage, then vpk pack makes
 # the AppImage, the Velopack package and the update feed of the channel <rid> in <output folder> (must not exist).
 #
@@ -12,7 +12,7 @@
 # vpk adds its updater UpdateNix and the manifest sq.version (Velopack's Linux locator wants the executable in usr/bin);
 # usr/share/applications with LayerPeek.desktop and the hidden LayerPeek.MiniPreview.desktop (app-id of the mini
 # preview, T-260) and usr/share/icons/hicolor with the PNGs of build/linux/render-icons.sh and the SVG of the app icon.
-# The application menu integration of the app (T-265) copies the two .desktop files and the icons from there.
+# The application menu integration of the app (T-266) copies the two .desktop files and the icons from there.
 set -euo pipefail
 
 if [ "$#" -ne 7 ]; then
@@ -48,7 +48,7 @@ cp "$assets/icons/hicolor/256x256/apps/LayerPeek.png" "$appdir/LayerPeek.png"
 ln -s LayerPeek.png "$appdir/.DirIcon"
 cat > "$appdir/AppRun" <<'APPRUN'
 #!/bin/sh
-# Starts the app of this AppImage (T-265); $APPIMAGE and $APPDIR come from the AppImage runtime.
+# Starts the app of this AppImage (T-266); $APPIMAGE and $APPDIR come from the AppImage runtime.
 HERE="$(dirname "$(readlink -f "$0")")"
 exec "$HERE/usr/bin/LayerPeek" "$@"
 APPRUN

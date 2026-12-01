@@ -128,7 +128,7 @@ public sealed class DisplayActivityTrackerTests
     [Fact]
     public void RemoteSessionIgnoresTheConsoleDisplay()
     {
-        // T-252: Remote Desktop reports the console display as off; the user looks at the remote client's screen.
+        // T-273: Remote Desktop reports the console display as off; the user looks at the remote client's screen.
         _tracker.SetRemoteSession(true);
         _tracker.SetConsoleDisplayState(DisplayActivityTracker.DisplayOff);
 

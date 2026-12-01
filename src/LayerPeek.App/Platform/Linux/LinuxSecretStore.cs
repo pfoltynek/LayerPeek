@@ -8,7 +8,7 @@ using LayerPeek.Core.Secrets;
 namespace LayerPeek.App.Platform.Linux;
 
 /// <summary>
-/// <see cref="ISecretStore"/> on Linux (T-258): the Secret Service of the session (GNOME Keyring, KWallet, KeePassXC) over
+/// <see cref="ISecretStore"/> on Linux (T-257): the Secret Service of the session (GNOME Keyring, KWallet, KeePassXC) over
 /// D-Bus (<see cref="SecretServiceClient"/>), the same contract as the Windows Credential Manager (T-002) and the macOS
 /// Keychain (T-021): strict UTF-8, at most <see cref="MaxSecretBytes"/>, case-insensitive keys (stored in invariant upper
 /// case like the Keychain accounts), argument errors at once, service failures as <see cref="SecretStoreException"/>

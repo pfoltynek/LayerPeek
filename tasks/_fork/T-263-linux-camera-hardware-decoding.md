@@ -5,7 +5,7 @@ status: done
 owner: core-dev
 priority: P3
 platform: linux
-depends_on: [T-262]
+depends_on: [T-256]
 ---
 
 > **Rozhodnutí uživatele 2026-11-28 (T-263 otázka 1):** na Linuxu zatím jen softwarové dekódování („Automaticky“ =
@@ -20,7 +20,7 @@ T-125 / D3D11VA T-206) – Linux tedy dekóduje softwarově.
 ## Rozsah
 - Změřit na Linuxu (simulátor + skutečná kamera tiskárny, rozlišení 1080p a více oken) CPU a paměť softwarového dekódování
   stejnou metodikou jako T-205 (macOS) / T-206 (Windows).
-- Podklad pro rozhodnutí o VA-API (bez implementace): co by znamenalo `--enable-vaapi` v buildu T-262 (dynamické
+- Podklad pro rozhodnutí o VA-API (bez implementace): co by znamenalo `--enable-vaapi` v buildu T-256 (dynamické
   načítání `libva` – licence MIT, dopad na zásadu „bez externích knihoven“ z T-202), podpora ovladačů (Intel/AMD, NVIDIA
   přes `nvidia-vaapi-driver`) na distribucích matice z T-270, odhad práce. Doporučení architekta/agenta do poznámek.
 - `HardwareDecoderSelection`: pokrýt testem, že Linux při „Automaticky“ dekóduje softwarově (dnes větev „jinde“);
@@ -48,7 +48,7 @@ Hotovo 2026-11-29 na M5 (CachyOS, jádro 7.3, KDE Plasma 6 Wayland; AMD Ryzen 7 
 libva 2.24). Celé tabulky, postup a podklad: `docs/hw-decoding.md`, oddíl „Linux – měření a podklad pro VA-API (T-263)“;
 krátce `docs/architecture.md` (oddíl „Hardwarové dekódování kamery“, bod Linux).
 
-**Měření (aplikace Debug v izolovaném testovacím režimu, FFmpeg T-262, dva simulátory 720p / 1080p, 25 fps, 15 s
+**Měření (aplikace Debug v izolovaném testovacím režimu, FFmpeg T-256, dva simulátory 720p / 1080p, 25 fps, 15 s
 zahřátí, 30 s měření, 2 kola; CPU v % jednoho jádra, paměť ze `smaps_rollup`)**
 
 | Scénář | CPU aplikace | private MB | RSS MB |
@@ -71,7 +71,7 @@ zahřátí, 30 s měření, 2 kola; CPU v % jednoho jádra, paměť ze `smaps_ro
 
 **Podklad pro VA-API (podrobně v `docs/hw-decoding.md`):** licence v pořádku (libva, Mesa, intel-media-driver,
 nvidia-vaapi-driver MIT / BSD; FFmpeg zůstává LGPL 3). Hlavní překážka: `--enable-vaapi` dá `libavutil` závislost
-`NEEDED libva.so.2` + `libva-drm.so.2` (FFmpeg libva nenačítá přes `dlopen`), což porušuje zásadu T-202 / T-262 „jen
+`NEEDED libva.so.2` + `libva-drm.so.2` (FFmpeg libva nenačítá přes `dlopen`), což porušuje zásadu T-202 / T-256 „jen
 glibc“ a bez libva by nešla ani softwarová kamera; přibalená libva musí být novější než ovladače systému a potřebuje
 `LIBVA_DRIVERS_PATH` (složky ovladačů se mezi distribucemi liší). Ovladače: AMD Mesa všude (mimo Fedoru / openSUSE),
 Intel `intel-media-driver` (na Archu doinstalovat), NVIDIA jen komunitní `nvidia-vaapi-driver`. Odhad ~3–6 dní plus

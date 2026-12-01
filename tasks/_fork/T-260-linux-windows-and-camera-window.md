@@ -5,16 +5,16 @@ status: done
 owner: ui-dev
 priority: P2
 platform: linux
-depends_on: [T-256]
+depends_on: [T-260]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-256 otázka 4, T-260 otázka 2):** Wayland je primární (nativní backend Avalonie,
-> T-256). Omezení Waylandu se přijímají a dokumentují: **pozice oken se na Waylandu nenastavuje ani neukládá** (okna
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 4, T-260 otázka 2):** Wayland je primární (nativní backend Avalonie,
+> T-260). Omezení Waylandu se přijímají a dokumentují: **pozice oken se na Waylandu nenastavuje ani neukládá** (okna
 > kamery, umístění malého náhledu, umístění v režimu rozložení). „Vždy navrchu“ malého náhledu na Waylandu zajistí
 > zdokumentované **pravidlo okna KWin**; malý náhled proto dostane stabilní, rozpoznatelný titulek a app-id a, pokud to
 > Avalonia podporuje, tag přes `xdg-toplevel-tag-v1` (wayland-protocols 1.43, KWin 6.7) – podporu ověřit, jinak zapsat.
 > Experimentální `xx-pip-v1` / `xdg-pip` se jen sleduje (poznámka v dokumentaci a v tomto úkolu), neimplementuje.
-> XWayland/X11 (volba z T-256) má plné funkce oken. Pro srovnání: Firefox PiP na KDE Wayland zůstává navrchu přes pravidlo
+> XWayland/X11 (volba z T-260) má plné funkce oken. Pro srovnání: Firefox PiP na KDE Wayland zůstává navrchu přes pravidlo
 > okna KWin nebo experimentální `xx-pip-v1` v KWinu (vypnuté, `KWIN_WAYLAND_SUPPORT_XX_PIP_V1=1`).
 
 > **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 1):** monitor se identifikuje podle EDID (výrobce, model, sériové
@@ -71,17 +71,17 @@ jako na Windows a macOS; na Waylandu s přijatými a zdokumentovanými odchylkam
       → přesunuto do T-270
 - [x] Okno otevřené z menu se dostane do popředí, nebo alespoň na pracovní plochu s upozorněním prostředí (zdokumentováno)
       – KWin 6.8 Wayland i X11 ověřeno; GNOME a Plasma 5.27 → přesunuto do T-270
-- [x] Otevření webu tiskárny, složky logů a nahrávky funguje přes výchozí aplikace prostředí – web ověřen v T-259
+- [x] Otevření webu tiskárny, složky logů a nahrávky funguje přes výchozí aplikace prostředí – web ověřen v T-258
       (`xdg-open`, KDE); složky, nahrávky a GNOME → přesunuto do T-270
 - [x] Testy pro linuxové větve (`ScreenCatalog` s EDID a náhradou, launcher, „bez pozice“ na Waylandu), bez reflexe
 - [x] `docs/architecture.md` – řádky „Vytažení okna do popředí“ a „Okno kamery – monitor…“ doplněny o Linux, omezení
       Waylandu a sledování `xx-pip-v1` zapsané
 - [x] `dotnet build` a `dotnet test` bez chyb a varování
 
-> **Poznámka z T-256 (2026-11-29):** na KDE Plasma 6.8.3 (Wayland, výchozí dekorace serveru) má okno s `CanMinimize` /
+> **Poznámka z T-260 (2026-11-29):** na KDE Plasma 6.8.3 (Wayland, výchozí dekorace serveru) má okno s `CanMinimize` /
 > `CanMaximize="False"` (okno „nemá ikonu“ `TrayUnavailableWindow`, stejně nastavené O aplikaci) v titulku přesto tlačítka
 > minimalizace a maximalizace; ověřit na obou backendech a u pomocných oken. App-id oken na Waylandu je výchozí
-> `WaylandPlatformOptions.AppId` = název vstupního sestavení `LayerPeek` (pravidla KWin a soubor `.desktop` z T-265 na něj
+> `WaylandPlatformOptions.AppId` = název vstupního sestavení `LayerPeek` (pravidla KWin a soubor `.desktop` z T-266 na něj
 > navazují); do té doby má okno obecnou ikonu Waylandu.
 
 ## Otevřené otázky
@@ -102,7 +102,7 @@ Plasma 6.8.3, tři monitory DP-1 / HDMI-A-1 / eDP-1):**
 | Přesun / změna velikosti tažením (malý náhled) | `BeginMoveDrag` / `BeginResizeDrag` fungují | ano |
 | Vytažení do popředí | `Activate` nic → `LinuxWindowActivator` okno skryje a ukáže (KWin: navrch s fokusem, ověřeno) | `_NET_ACTIVE_WINDOW` |
 | Tlačítka min./max. (`CanMinimize`, `CanMaximize`) | ignorována (dekorace serveru má vždy obě) | maximalizace skrytá, minimalizace zůstává (KWin) |
-| Ikona okna (`Icon`) | nic; ikona z `.desktop` podle app-id (T-265) | `_NET_WM_ICON` |
+| Ikona okna (`Icon`) | nic; ikona z `.desktop` podle app-id (T-266) | `_NET_WM_ICON` |
 | Dialogy souborů | portál FileChooser (rodič přes `xdg-foreign-v2`), jinak dialog Avalonie | portál, GTK, dialog Avalonie |
 | DPI | škálování po okně (`wp_fractional_scale`), `Screen.Scaling` = 1 | `Screen.Scaling` podle XRandR / `Xft.dpi` |
 

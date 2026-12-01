@@ -1,5 +1,5 @@
 {
-  "$comment": "Verification matrix of T-270 for the test VMs (T-272, docs/test-vms.md). Keep the rows in sync with the table in T-270. One VM per row and desktop (layerpeek-<row>-<desktop>); its session is switched with provision.sh --session. A session a distribution does not have is left out. Image sources: 'incus' for the Incus provider (Linux hosts), 'cloudImage.x64' for Hyper-V (Windows hosts, converted to VHDX) and the macOS provider with x64 emulation, 'cloudImage.arm64' for the macOS provider with an arm64 guest (T-279 question 1).",
+  "$comment": "Verification matrix of T-270 for the test VMs (T-276, docs/test-vms.md). Keep the rows in sync with the table in T-270. One VM per row and desktop (layerpeek-<row>-<desktop>); its session is switched with provision.sh --session. A session a distribution does not have is left out. Image sources: 'incus' for the Incus provider (Linux hosts), 'cloudImage.x64' for Hyper-V (Windows hosts, converted to VHDX) and the macOS provider with x64 emulation, 'cloudImage.arm64' for the macOS provider with an arm64 guest (T-283 question 1).",
   "defaults": { "cpu": 4, "memoryGiB": 10, "diskGiB": 40, "user": "tester" },
   "rows": [
     {
@@ -77,7 +77,7 @@
     {
       "row": "W1",
       "name": "Windows 11 Pro x64",
-      "$comment": "Not a row of T-270: build and tests on Windows (T-273) and manual checks of the app (T-124, T-125) in a VM. User decision 2026-11-30: Windows 11 Pro from the standard ISO of https://www.microsoft.com/software-download/windows11 (downloaded by hand, the links are per session; passed in by path), Microsoft's generic installation key of Pro: installed, not activated.",
+      "$comment": "Not a row of T-270: build and tests on Windows (T-277) and manual checks of the app (T-124, T-125) in a VM. User decision 2026-11-30: Windows 11 Pro from the standard ISO of https://www.microsoft.com/software-download/windows11 (downloaded by hand, the links are per session; passed in by path), Microsoft's generic installation key of Pro: installed, not activated.",
       "imageName": "Windows 11 Pro",
       "genericKey": "VK7JG-NPHTM-C97JM-9MPGT-3V66T",
       "cpu": 8,

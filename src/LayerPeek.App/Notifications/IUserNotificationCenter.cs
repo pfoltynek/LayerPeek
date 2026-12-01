@@ -22,7 +22,7 @@ internal enum NotificationSystem
     /// <summary>macOS User Notifications (T-020).</summary>
     MacOS,
 
-    /// <summary>The notification server of a Linux desktop, <c>org.freedesktop.Notifications</c> (T-259).</summary>
+    /// <summary>The notification server of a Linux desktop, <c>org.freedesktop.Notifications</c> (T-258).</summary>
     Freedesktop,
 }
 
@@ -56,7 +56,7 @@ internal sealed record UserNotificationAction(string Title, string Argument);
 
 /// <summary>
 /// The notification center of the OS for one app identity (macOS: <c>UNUserNotificationCenter</c> of the bundle identifier,
-/// T-020; Linux: the notification server of the desktop, T-259), replaceable by a fake in tests. Thread-safe; the calls may block shortly on the OS, so not on the UI thread.
+/// T-020; Linux: the notification server of the desktop, T-258), replaceable by a fake in tests. Thread-safe; the calls may block shortly on the OS, so not on the UI thread.
 /// </summary>
 internal interface IUserNotificationCenter
 {

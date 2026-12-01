@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LayerPeek.App.Platform.Linux;
 
-/// <summary>The windowing backend of Avalonia on Linux (T-256).</summary>
+/// <summary>The windowing backend of Avalonia on Linux (T-260).</summary>
 internal enum LinuxWindowingBackend
 {
     /// <summary>The native Wayland backend (<c>Avalonia.Wayland</c>), the default (user decision 2026-11-28).</summary>
@@ -37,7 +37,7 @@ internal enum LinuxWindowingReason
 internal readonly record struct LinuxWindowingChoice(LinuxWindowingBackend Backend, LinuxWindowingReason Reason);
 
 /// <summary>
-/// The choice between the native Wayland backend (the default) and X11 / XWayland on Linux (T-256, user decision
+/// The choice between the native Wayland backend (the default) and X11 / XWayland on Linux (T-260, user decision
 /// 2026-11-28). In this order: the switch <see cref="X11Argument"/>, the variable <see cref="X11Variable"/> (both an
 /// emergency way when the app does not start on Wayland; they win over the setting), no Wayland session, the setting
 /// "Use X11" (read before the UI starts, so a change applies after a restart), else Wayland. A Wayland backend that fails to

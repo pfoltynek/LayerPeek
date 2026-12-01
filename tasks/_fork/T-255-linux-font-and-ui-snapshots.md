@@ -1,21 +1,21 @@
 ---
-id: T-255
+id: T-260
 title: Linux – písmo Inter a referenční snímky UI testů (`Snapshots/linux/`) z buildovacího kontejneru
 status: done
 owner: ui-designer + ui-dev
 priority: P2
 platform: linux
-depends_on: [T-253]
+depends_on: [T-255]
 ---
 
-> **Rozhodnutí uživatele 2026-11-28 (T-255 otázka 1):** výchozí písmo oken na Linuxu je přibalené Inter (jako na macOS,
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 1):** výchozí písmo oken na Linuxu je přibalené Inter (jako na macOS,
 > T-223), ne systémové písmo z fontconfig.
 
-> **Rozhodnutí uživatele 2026-11-28 (T-255 otázka 2):** referenční snímky Linuxu vznikají na obrazu CI, jakmile existuje
-> T-267, a lokálně ve stejném obrazu kontejneru (T-253), aby se shodovaly. Na hostitelském systému (CachyOS apod.) se
+> **Rozhodnutí uživatele 2026-11-28 (T-260 otázka 2):** referenční snímky Linuxu vznikají na obrazu CI, jakmile existuje
+> T-265, a lokálně ve stejném obrazu kontejneru (T-255), aby se shodovaly. Na hostitelském systému (CachyOS apod.) se
 > sada negeneruje.
 
-> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-253 otázky 2):** Ubuntu 22.04 se nepodporuje; sdílený buildovací
+> **Rozhodnutí uživatele 2026-11-28 (upřesnění T-255 otázky 2):** Ubuntu 22.04 se nepodporuje; sdílený buildovací
 > kontejner je Ubuntu 24.04 (glibc 2.39). Důvod: standardní podpora 22.04 končí v dubnu 2027 a první vydání pro Linux vyjde
 > až po celém rozpadu.
 
@@ -33,13 +33,13 @@ s `LAYERPEEK_UPDATE_SNAPSHOTS=1`). `Platform/AppFont.UseAppFont` dává Inter je
 - ui-designer: zkontrolovat Nastavení, Diagnostiku, O aplikaci, okno kamery a překryvy ve všech jazycích (nejdelší
   překlady de/fr) – texty se nesmí ořezávat ani překrývat; výsledek do poznámek, případné úpravy rozložení jako
   samostatné úkoly.
-- Vygenerovat `Snapshots/linux/*.png` v buildovacím kontejneru z T-253 (`LAYERPEEK_UPDATE_SNAPSHOTS=1`), každý snímek
+- Vygenerovat `Snapshots/linux/*.png` v buildovacím kontejneru z T-255 (`LAYERPEEK_UPDATE_SNAPSHOTS=1`), každý snímek
   prohlédnout okem a porovnat s Windows a macOS sadou; seznam souborů do poznámek. Zdokumentovat příkaz pro přegenerování
   (v `docs/`, kde je dnes postup pro ostatní OS).
 - Testy snímků mimo kontejner (na hostiteli s jinými záložními písmy / verzí knihoven) se mohou lišit – rozhodnout
   technicky (bez změny produktu), zda se na Linuxu mimo kontejner porovnávají; doporučený postup zapsat do poznámek
   a `docs/`.
-- Až bude T-267 hotový, sadu přegenerovat / potvrdit na obrazu CI (pokud se obraz CI liší od lokálního kontejneru,
+- Až bude T-265 hotový, sadu přegenerovat / potvrdit na obrazu CI (pokud se obraz CI liší od lokálního kontejneru,
   sjednotit je).
 
 ## Akceptační kritéria
@@ -50,7 +50,7 @@ s `LAYERPEEK_UPDATE_SNAPSHOTS=1`). `Platform/AppFont.UseAppFont` dává Inter je
 - [x] Opakovaný běh snímkových testů v kontejneru je stabilní (3 běhy po sobě bez rozdílu)
 - [x] Postup přegenerování snímků Linuxu zdokumentovaný
 - [x] `dotnet build` a `dotnet test` bez chyb a varování (Linux, hostitel i kontejner: 11 648 testů, 0 selhání;
-      Windows a macOS v plné kontrole větve T-273 / T-274)
+      Windows a macOS v plné kontrole větve T-277 / T-278)
 
 ## Otevřené otázky
 - (žádné – rozhodnuto 2026-11-28, viz rozhodnutí pod hlavičkou)
@@ -72,15 +72,15 @@ s `LAYERPEEK_UPDATE_SNAPSHOTS=1`). `Platform/AppFont.UseAppFont` dává Inter je
 - **Kontrola rozložení (ui-designer):** prošly všechny lokalizované snímky (25: de, fr, it, pl, es, cs) a celá sada
   přes porovnání se sadou Windows: žádný text se neořezává ani nepřekrývá mimo zamýšlené výpustky (`…`), které jsou
   stejné jako na Windows; rozložení je s Windows shodné, takže platí dosavadní kontroly nejdelších překladů (T-033).
-  Pozn. pro T-259: snímky „notifikace vypnuté“ (`settings-general-turned-off-de`, `settings-general-test-sent-fr`)
+  Pozn. pro T-258: snímky „notifikace vypnuté“ (`settings-general-turned-off-de`, `settings-general-test-sent-fr`)
   ukazují text „… in Windows ausgeschaltet“ / „… dans Windows“ – stav vynucený testem; na Linuxu se varování podle
-  rozhodnutí skryje (T-259), pak se snímky přegenerují.
+  rozhodnutí skryje (T-258), pak se snímky přegenerují.
 - **Stabilita:** 3 běhy `dotnet test --project tests/LayerPeek.App.UiTests` v kontejneru po sobě: 1 676 prošlo,
   0 selhalo, 107 přeskočeno, pokaždé stejně.
 - **Mimo kontejner:** stejná sada prošla beze změny i na hostiteli CachyOS (1 676 / 0) – testy kreslí jen přibalené Inter
   a SkiaSharp nese vlastní rasterizér. Technické rozhodnutí: snímky se na Linuxu porovnávají i mimo kontejner (žádné
   přeskakování); generují se jen v kontejneru, a kdyby se na jiném hostiteli lišily, rozhoduje běh v kontejneru
   (zapsáno v `docs/prerequisites.md`). Obdoba `rendered-on.txt` pro Linux zatím není potřeba.
-- **CI (T-267):** až bude linuxový job, sadu na jeho obrazu potvrdit (stejný `build/linux/Containerfile`).
+- **CI (T-265):** až bude linuxový job, sadu na jeho obrazu potvrdit (stejný `build/linux/Containerfile`).
 - **Výsledek 2026-11-28:** `dotnet build` 0 chyb / 0 varování; `dotnet test` 11 648 testů, 10 608 prošlo, 0 selhalo,
   1 040 přeskočeno – na hostiteli CachyOS i v kontejneru Ubuntu 24.04.

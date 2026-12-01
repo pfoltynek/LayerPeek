@@ -30,7 +30,7 @@ internal sealed record PasswordPolicy(bool IsSupported, int MaxBytes)
     private Func<bool>? _isMemoryOnly;
 
     /// <summary>
-    /// Linux without a Secret Service (T-258): passwords are kept in memory only, until the app quits; the settings window
+    /// Linux without a Secret Service (T-257): passwords are kept in memory only, until the app quits; the settings window
     /// explains it. Read live: the store knows it a moment after the start.
     /// </summary>
     public bool IsMemoryOnly => _isMemoryOnly?.Invoke() ?? false;

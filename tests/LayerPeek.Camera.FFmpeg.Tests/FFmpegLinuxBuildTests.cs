@@ -6,7 +6,7 @@ using FFmpeg.AutoGen.Abstractions;
 namespace LayerPeek.Camera.FFmpeg.Tests;
 
 /// <summary>
-/// T-262: the Linux libraries built from the official source by build/linux/build-ffmpeg.sh (user decision 2026-11-28:
+/// T-256: the Linux libraries built from the official source by build/linux/build-ffmpeg.sh (user decision 2026-11-28:
 /// always this own build, never the FFmpeg of the distribution): the four libraries LayerPeek loads, LGPL 3 without any
 /// external library or hardware decoder (T-263 comes later), loaded only from the application folder, and built in the
 /// Ubuntu 24.04 container for glibc 2.39 or older.
@@ -70,7 +70,7 @@ public sealed partial class FFmpegLinuxBuildTests
     [FFmpegFact]
     public void TheBuildRecordsItsGlibcRequirementAndTheContainerKeepsIt()
     {
-        // The libraries of releases and CI come from the Ubuntu 24.04 build container (glibc 2.39, T-253); a build on a
+        // The libraries of releases and CI come from the Ubuntu 24.04 build container (glibc 2.39, T-255); a build on a
         // newer host may need a newer glibc and is for development only (its own cache folder, build/FFmpeg.targets).
         Assert.SkipUnless(OperatingSystem.IsLinux(), LinuxOnly);
         string build = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "FFmpeg-BUILD.txt"));

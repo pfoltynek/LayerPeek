@@ -214,7 +214,7 @@ internal static partial class AppServices
         // Debug switch of T-067 toasts of the test app with a shortcut of its own.
         // macOS (T-020): the notification center Program.Main opened for exactly the allowed bundle, or none.
         IUserNotificationCenter? userNotifications = !windows && OperatingSystem.IsMacOS() ? macNotifications ?? (OperatingSystem.IsMacOS() ? MacUserNotificationCenter.Shared : null) : null;
-        // Linux (T-259): the notification server of the desktop; a click goes to the router like a toast's (any thread). The
+        // Linux (T-258): the notification server of the desktop; a click goes to the router like a toast's (any thread). The
         // test mode shows none, unless its Debug switch of T-067 asks for real notifications.
         bool linuxNotifications = !windows && OperatingSystem.IsLinux() && ShowsLinuxNotifications(env);
         services.AddSingleton(static sp =>
@@ -286,7 +286,7 @@ internal static partial class AppServices
         services.AddSingleton(static _ => new RemovedCameraCredentials());
         // T-151: the camera window of a switched-off printer closes and opens again once it is back (T-150 state machine);
         // the resume after sleep starts its delays again. The app attaches the camera windows once the UI runs.
-        // T-261 (Linux): one systemd-logind client for both the resume and the screen lock.
+        // T-262 (Linux): one systemd-logind client for both the resume and the screen lock.
         services.AddSingleton(static sp => new LogindMonitor(sp.GetRequiredService<ILogger<LogindMonitor>>()));
         services.AddSingleton(static sp => CreateSystemResumeEvents(sp));
         // T-186: camera windows pause while the session is locked or the display is off.
@@ -370,7 +370,7 @@ internal static partial class AppServices
         // Start after logon (T-017), switched in the settings window: Windows only; the test mode's shortcut lives in its data
         // folder. Creating it touches nothing.
         // macOS (T-019): "Open at Login", the Login Item of SMAppService; the test mode's is a stand-in file in its data folder.
-        // Linux (T-266): the entry in ~/.config/autostart, only for the AppImage; the test mode's is in its data folder.
+        // Linux (T-259): the entry in ~/.config/autostart, only for the AppImage; the test mode's is in its data folder.
         services.AddSingleton(sp => !windows && OperatingSystem.IsMacOS()
             ? CreateMacAutostart(env, sp.GetRequiredService<ILogger<LoginItemAutostart>>())
             : !windows && OperatingSystem.IsLinux()
@@ -387,7 +387,7 @@ internal static partial class AppServices
     }
 
     /// <summary>The OS notification settings of the settings window (T-020 macOS, T-101 Windows), or none.</summary>
-    /// <summary>Linux (T-259): real notifications outside the test mode, and in it only with the Debug switch of T-067.</summary>
+    /// <summary>Linux (T-258): real notifications outside the test mode, and in it only with the Debug switch of T-067.</summary>
     private static bool ShowsLinuxNotifications(AppEnvironment environment)
     {
         if (!environment.IsIsolated)
@@ -412,7 +412,7 @@ internal static partial class AppServices
 
         if (services.GetRequiredService<INotificationService>() is UserNotificationService { Center: LinuxNotificationCenter linux })
         {
-            // T-259: no state to read and nothing to open; the test notification goes to the server.
+            // T-258: no state to read and nothing to open; the test notification goes to the server.
             return new LinuxNotificationSettings(linux, UiLanguage.CurrentTextCulture, services.GetRequiredService<ILogger<LinuxNotificationSettings>>());
         }
 
@@ -656,7 +656,7 @@ internal static partial class AppServices
     }
 
     /// <summary>
-    /// Start after login on Linux (T-266, user decision 2026-11-28): only the app's own executable gets it, never a test host.
+    /// Start after login on Linux (T-259, user decision 2026-11-28): only the app's own executable gets it, never a test host.
     /// The test mode always offers it with the stand-in folder of its data folder (starting the running executable). In
     /// production only the app running from its AppImage (<see cref="VelopackInstallation.IsInstalledLinux"/>) gets the
     /// entry in <c>~/.config/autostart</c>, starting the <c>.AppImage</c> file; a development build shows the option
@@ -734,7 +734,7 @@ internal static partial class AppServices
     /// <param name="Installer">Velopack's updates of an installation that can update itself; <see langword="null"/> otherwise.</param>
     /// <param name="NeedsMoveToApplications">
     /// A macOS <c>.app</c> of Velopack that runs translocated or from the <c>.dmg</c> (Q8 a), or a Linux AppImage in a folder
-    /// the user cannot write to (T-265): it cannot update itself where it runs.
+    /// the user cannot write to (T-264): it cannot update itself where it runs.
     /// </param>
     internal sealed record UpdateInstallation(AppUpdates? Installer, bool NeedsMoveToApplications);
 
@@ -771,7 +771,7 @@ internal static partial class AppServices
             && Environment.GetEnvironmentVariable(VelopackInstallation.AppImageVariable) is { } appImage
             && VelopackInstallation.IsInstalledLinux(executable, appImage, File.Exists))
         {
-            // T-265: Velopack replaces the .AppImage in its folder; where the user cannot write (a system folder, a read-only
+            // T-264: Velopack replaces the .AppImage in its folder; where the user cannot write (a system folder, a read-only
             // medium) it would ask for root through pkexec or fail, so the app explains to move the file instead and only
             // finds new versions there (like the macOS app outside Applications, Q8 a).
             return Path.GetDirectoryName(appImage) is { } folder && LinuxUnixNative.CanWriteInto(folder)
@@ -1057,14 +1057,14 @@ internal static partial class AppServices
             sp.GetRequiredService<ILogger<CameraMonitorPathUpdater>>()));
     }
 
-    /// <summary>Whether the screen can be seen on this OS (T-186, macOS T-187, Linux T-261: session lock only); always elsewhere.</summary>
+    /// <summary>Whether the screen can be seen on this OS (T-186, macOS T-187, Linux T-262: session lock only); always elsewhere.</summary>
     private static IDisplayActivityService CreateDisplayActivity(IServiceProvider services) =>
         OperatingSystem.IsWindows() ? new WindowsDisplayActivityService()
         : OperatingSystem.IsMacOS() ? new MacDisplayActivityService()
         : OperatingSystem.IsLinux() ? services.GetRequiredService<LogindMonitor>()
         : AlwaysVisibleDisplayActivity.Instance;
 
-    /// <summary>The resume after sleep of this OS (T-151, Linux T-261); none elsewhere.</summary>
+    /// <summary>The resume after sleep of this OS (T-151, Linux T-262); none elsewhere.</summary>
     private static ISystemResumeEvents CreateSystemResumeEvents(IServiceProvider services) =>
         OperatingSystem.IsWindows() ? new WindowsSystemResumeEvents()
         : OperatingSystem.IsMacOS() ? new MacSystemResumeEvents()
@@ -1151,7 +1151,7 @@ internal static partial class AppServices
         }
         else if (displayActivity is LogindMonitor logind)
         {
-            // Linux (T-261): the same connection as the resume events, started by whichever comes first.
+            // Linux (T-262): the same connection as the resume events, started by whichever comes first.
             logind.Start();
         }
 
@@ -1254,9 +1254,9 @@ internal static partial class AppServices
             ImageStartDirectory = environment.IsIsolated ? environment.DataDirectory() : null,
             // macOS (T-019, user decision 2026-10-29): "Open at Login". T-058: the pre-release option on every OS (Q3 a).
             UsesMacTerms = OperatingSystem.IsMacOS(),
-            // T-266: "Start after login" and the reason "only from the AppImage" on Linux.
+            // T-259: "Start after login" and the reason "only from the AppImage" on Linux.
             UsesLinuxTerms = OperatingSystem.IsLinux(),
-            // T-256: the choice between Wayland and X11 exists on Linux only.
+            // T-260: the choice between Wayland and X11 exists on Linux only.
             ShowsUseX11 = OperatingSystem.IsLinux(),
             // T-260: no window positions and no "always on top" on Wayland.
             ShowsWaylandWindowHint = WindowingCapabilities.Current.IsLimited,
@@ -1265,7 +1265,7 @@ internal static partial class AppServices
             // T-058: "Check now" (Q4 a) and the hint to move the macOS app to Applications first (Q8 a).
             CheckForUpdatesNow = services.GetRequiredService<UpdateOffer>().CheckNowAsync,
             ShowsMoveToApplications = OperatingSystem.IsMacOS() && services.GetRequiredService<UpdateOffer>().NeedsMoveToApplications,
-            // T-265: the AppImage lies in a folder the user cannot write to and cannot update itself there.
+            // T-264: the AppImage lies in a folder the user cannot write to and cannot update itself there.
             ShowsMoveAppImage = OperatingSystem.IsLinux() && services.GetRequiredService<UpdateOffer>().NeedsMoveToApplications,
             // T-181: the error of a refused update feed while the refusal is active.
             FeedRejections = services.GetRequiredService<UpdateOffer>(),
@@ -1361,7 +1361,7 @@ internal static partial class AppServices
 
         if (OperatingSystem.IsLinux())
         {
-            // Linux (T-258): the Secret Service of the session in the login keyring; without one, memory only.
+            // Linux (T-257): the Secret Service of the session in the login keyring; without one, memory only.
             return new LinuxSecretStore(
                 new SecretServiceClient("default", loggers.CreateLogger<SecretServiceClient>()),
                 loggers.CreateLogger<LinuxSecretStore>());
