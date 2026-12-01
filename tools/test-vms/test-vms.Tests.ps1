@@ -313,6 +313,13 @@ Describe 'Hyper-V provider (parts without Hyper-V)' {
         $data.MetaData | Should -Match 'local-hostname: layerpeek-m4-kde'
     }
 
+    It 'lets the admin user log in on the console with a password, never over SSH' {
+        $data = & $script:HyperV { New-TestVmCloudInitData -Name 'layerpeek-m1-gnome' -PublicKey 'ssh-ed25519 AAAA test' -Family ubuntu -Password "bcdefghijklnoprstuvx`n" }
+        $data.UserData | Should -Match 'lock_passwd: false'
+        $data.UserData | Should -Match '(?m)^chpasswd:\n  expire: false\n  users:\n    - name: layerpeek\n      password: bcdefghijklnoprstuvx\n      type: text$'
+        $data.UserData | Should -Match 'ssh_pwauth: false'
+    }
+
     It 'quotes a command for sudo systemd-run over ssh' {
         & $script:HyperV { ConvertTo-TestVmCommandLine -Arguments @('bash', '/opt/test-vms/build-and-test.sh', 'a b', "it's") } |
             Should -Be "bash /opt/test-vms/build-and-test.sh 'a b' 'it'\''s'"
