@@ -231,6 +231,40 @@ a Debianu (snapy Ubuntu). Arch s geo-zrcadlem je nejrychlejší.
 
 Okno stroje: `incus console layerpeek-m1-kde --type=vga`.
 
+### Celá matice přes `test-vms.ps1` (2026-12-01, T-277)
+
+Stroje z prototypu smazané a vytvořené znovu příkazem `test-vms.ps1 create` (Ubuntu s `-WithChrome`), dva najednou, pak
+`test-vms.ps1 build -Ref feature/linux-support`. Všechny bez zásahu:
+
+| Stroj | `create` | `build` (build / testy / alokační) | Výsledek testů |
+|---|---|---|---|
+| M1 GNOME | 14 min 28 s | 163 s / 484 s / 21 s | 11 850, 0 selhání, 901 přeskočených; 58 alokačních, 0 selhání |
+| M1 KDE | 12 min 36 s | 153 s / 474 s / 22 s | stejně |
+| M2 GNOME | 11 min 43 s | 162 s / 458 s / 21 s | stejně |
+| M2 KDE | 15 min 6 s | 218 s / 448 s / 20 s | stejně |
+| M3 GNOME | 11 min 52 s | 182 s / 405 s / 18 s | stejně |
+| M3 KDE | 16 min 30 s | 200 s / 440 s / 18 s | stejně |
+| M4 GNOME | 12 min 5 s | 184 s / 421 s / 18 s | stejně |
+| M4 KDE | 13 min 18 s | 181 s / 429 s / 17 s | stejně |
+| M5 GNOME | 3 min 4 s | 158 s / 415 s / 18 s | 11 849 (starší commit), 0 selhání; 58 alokačních, 0 selhání |
+| M5 KDE | 3 min 41 s | 211 s / 521 s / 21 s | 11 850, 0 selhání; 58 alokačních, 0 selhání |
+
+`build` 0 varování všude. Přeskočené testy jsou testy jen pro Windows a macOS; E2E testy prohlížeče běží všude (Ubuntu
+s Google Chrome, Debian a Arch s Chromiem), testy skriptů s `pwsh` a Pesterem také. Svazky Incusu po buildu 6–10 GiB
+(bez snímku `provisioned`).
+
+`verify` (`linux-verify.ps1 -Unattended` v grafickém sezení): M5 GNOME a M4 KDE, všechny automatické kontroly (prostředí,
+FUSE, build, test 11 908 / 0 selhání, AOT smoke, nezměněný profil) prošly, `linux.container` selže (ve stroji není
+Podman ani Docker; kontejner je pro hostitele a CI). První běh našel dvě chyby, opravené:
+- nečinný stroj s GNOME se po 5 min zamkl a GNOME na zamčené obrazovce vypíná rozšíření, takže hostitel trayi zmizel;
+  `provision.sh` vypíná zámek, nečinnost a uspání (GNOME dconf, KDE `/etc/xdg`);
+- `linux-verify.ps1` spuštěný mimo repozitář volal `dotnet test --solution` v režimu VSTest (bez `global.json`
+  v pracovní složce); kontroly teď běží v kořeni repozitáře.
+
+`session -Session x11` na M1 KDE: přihlášení do X11 (`loginctl` Type=x11), hostitel SNI běží; zpět `session` (Wayland).
+Na M4 KDE hlásí `linux.environment` „no notification server“ a Secret Service z `gnome-keyring-daemon` (zapsané do T-270
+k ručnímu ověření).
+
 ## Hyper-V (hostitel Windows, T-278)
 
 Poskytovatel `tools/test-vms/providers/HyperV.psm1` (napsaný 2026-11-30 na Linuxu, **na skutečném Hyper-V zatím
@@ -367,7 +401,7 @@ Desktop v Limě se zobrazí přes `video.display: "vz"` nebo `"cocoa"` (okno na 
 | Úkol | Platforma | Obsah |
 |---|---|---|
 | [T-276](../tasks/done/T-276-test-vms-shared-layer.md) | all | společná vrstva: `matrix.json`, `guest/provision.sh` a `guest/build-and-test.sh` (z prototypu T-272), `TestVms.psm1`, `test-vms.ps1`, Pester s falešným poskytovatelem |
-| [T-277](../tasks/todo/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
+| [T-277](../tasks/done/T-277-test-vms-incus.md) | linux | poskytovatel Incus, všech 10 strojů matice, build, testy a `linux-verify.ps1` v nich |
 | [T-278](../tasks/todo/T-278-test-vms-hyperv.md) | windows | poskytovatel Hyper-V (VHDX z cloud image, seed NoCloud jako VHDX, SSH); vyzkoušet jde i ve Windows 11 ve VM Incusu |
 | [T-279](../tasks/todo/T-279-test-vms-macos.md) | macos | poskytovatel pro macOS podle rozhodnutí o x64 na Apple Silicon |
 | [T-280](../tasks/todo/T-280-test-vms-windows-guest.md) | linux | host Windows 11 Pro v Incusu: bezobslužná instalace, prerekvizity, build a testy, ruční ověření |
