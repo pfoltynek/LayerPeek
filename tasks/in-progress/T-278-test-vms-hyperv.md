@@ -94,3 +94,14 @@ Proto kontrola volného místa na disku se stavovou složkou v `check` (30 GiB) 
 38 GiB) s návodem (Pester).
 Na přání uživatele stejná kontrola i v poskytovateli Incus (úložiště výchozího profilu, `incus storage info --bytes`;
 na tomto hostiteli 533 GiB volných, shodně s `df`); hláška společná v `TestVms.psm1`. Pester 51/51.
+
+M1 KDE 2026-12-01 (po uvolnění místa): `create` prošel (přihlášení do Plasma Wayland), `build` exit 2 (alokační testy
+57 + 1 přeskočený prošly, v hlavním běhu selhaly testy), `verify` stejně jako u GNOME: PASS environment, fuse, build,
+aot-smoke, profile-unchanged; FAIL `linux.container` (bez Podmanu) a `linux.test` (3 testy:
+`UpdateNotificationTests.AClickStartsTheUpdateActionAlsoWhenItCameBeforeTheUi` – podruhé, pokaždé za < 2 s, protože
+`Task.Delay(DuplicateWindow)` se vrátí dřív, než `TimeProvider.System` routeru naměří 2 s;
+`RtspCameraTests.FramesArePacedAtTheFrameRate` – podruhé limit 30 s; `CameraWindowCooldownWidgetUiTests.LayoutModeShowsTheCooldownCard`).
+**Rozhodnutí uživatele 2026-12-01:** testy se kvůli tomu neopravují – trojí vnořená virtualizace (Linux → Windows 11 ve
+VM Incusu → Hyper-V) bude mít s časově citlivými testy problémy vždy. Nové zjištění pro T-270: Kubuntu 24.04 bez Secret
+Service (zapsáno tam). Zbývá M5 (Arch) a podle možností běh na skutečném hostiteli s Hyper-V.
+
