@@ -271,6 +271,7 @@ Pořadí: nejdřív společné úkoly (`all`), pak Windows, macOS a Linux. Úkol
 | T-253 | Okno kamery – automaticky otevřít náhled, když tiskárna začne tisknout (volitelné) | all | architect | P3 | T-252 |
 | T-271 | Nestabilní test EnumerationDoesNotBlockTheCallersThread – limit 500 ms při plném běhu testů nestačí | all | qa-reviewer | P3 | – |
 | T-272 | Nahrávání tisku – rozlišit tisky podle ID úlohy i názvu souboru (jako okno kamery z T-253) | all | core-dev | P3 | T-253 |
+| T-285 | Pester testy `ReleaseOrchestrator.Tests.ps1` – timeout 15 min při plném běhu testů (zrychlit nebo rozdělit) | all | qa-reviewer | P3 | – |
 | T-254 | Linux – plán podpory, rozhodnutí o rozsahu a platformní vrstva (série T-254 až T-270) | all | architect | P2 | – |
 | T-276 | Linux – virtuální stroje pro ruční ověření (matice T-270) na hostitelích Linux, Windows i macOS – průzkum a návrh | all | qa-reviewer | P2 | T-255 |
 | T-280 | Testovací VM – společná vrstva `tools/test-vms` (matice, prerekvizity v hostu, git clone → build → test) (hotovo) | all | qa-reviewer | P3 | T-276 |
