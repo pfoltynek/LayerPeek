@@ -11,10 +11,12 @@ using LayerPeek.App.Installer;
 using LayerPeek.App.Logging;
 using LayerPeek.App.Notifications;
 using LayerPeek.App.Platform;
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.App.SingleInstance;
 using LayerPeek.App.Tray;
 using LayerPeek.App.Windows;
+using LayerPeek.Core.Settings;
 
 namespace LayerPeek.App;
 
@@ -240,7 +242,25 @@ internal static partial class Program
                 }
             }
 
-            return BuildAvaloniaApp(instanceCommands, environment, logging, crashes, early).StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
+            AppBuilder builder = BuildAvaloniaApp(instanceCommands, environment, logging, crashes, early);
+            TerminationSignals? signals = null;
+            if (OperatingSystem.IsLinux())
+            {
+                // T-260: Wayland by default, X11 when asked for (switch, variable, setting) or without a Wayland session.
+                LinuxWindowingChoice backend = LinuxWindowing.Select(args, Environment.GetEnvironmentVariable, () => new JsonSettingsStore(environment.SettingsDirectory()).ReadUseX11());
+                // T-261: SIGTERM / SIGINT / SIGHUP quit like the Quit item, once the UI thread's dispatcher exists.
+                builder = builder.UseLinuxWindowing(backend, log)
+                    .AfterSetup(_ => signals = TerminationSignals.Register(() => Dispatcher.UIThread.Post(QuitForSignal), log));
+            }
+
+            try
+            {
+                return builder.StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
+            }
+            finally
+            {
+                signals?.Dispose();
+            }
         }
         finally
         {
@@ -249,6 +269,19 @@ internal static partial class Program
             {
                 toastActivator?.Dispose();
             }
+        }
+    }
+
+    /// <summary>UI thread, Linux (T-261): a termination signal quits the app like the Quit item of the menu.</summary>
+    private static void QuitForSignal()
+    {
+        if (Avalonia.Application.Current is App app)
+        {
+            app.QuitForSignal();
+        }
+        else if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IControlledApplicationLifetime lifetime)
+        {
+            lifetime.Shutdown();
         }
     }
 

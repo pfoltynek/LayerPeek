@@ -7,6 +7,13 @@
     <!-- The Inter font: default font of the app on macOS (T-223) and the only font of the UI tests (T-031); package MIT,
          font SIL OFL 1.1, embedded resources only (no reflection, AOT/trim compatible). Same version as Avalonia. -->
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <!-- Native Wayland backend of Avalonia, the default on Linux (T-260, user decision 2026-11-28; X11 stays a choice): MIT,
+         depends on NWayland (MIT); trimmable (Avalonia's TrimmingEnable.props), verified with the linux-x64 AOT publish in
+         T-260. Same version as Avalonia. -->
+    <PackageVersion Include="Avalonia.Wayland" Version="12.1.6" />
+    <!-- D-Bus on Linux (T-260: whether a StatusNotifierItem host exists; T-257 Secret Service): MIT, AOT/trim compatible
+         (no reflection; Avalonia.FreeDesktop uses it in AOT apps). Same version as Avalonia.FreeDesktop 12.1.6 depends on. -->
+    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
     <!-- Installer hooks and updates on Windows (T-017); MIT, verified for Native AOT and trimming in T-056 (docs/velopack.md).
          Keep the same version as the vpk tool in .config/dotnet-tools.json (a Pester test compares them). -->
     <PackageVersion Include="Velopack" Version="1.2.161" />

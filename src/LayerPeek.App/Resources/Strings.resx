@@ -932,6 +932,9 @@
   <data name="LicensesFFmpegBuildScripts" xml:space="preserve">
     <value>Build configuration and script (LayerPeek)</value>
   </data>
+  <data name="LicensesFFmpegNoteLinux" xml:space="preserve">
+    <value>FFmpeg is licensed under the GNU LGPL version 3 or later. The application uses an unmodified FFmpeg release, compiled from the official source code as an LGPL build, and links it dynamically: the libraries libavcodec, libavformat, libavutil and libswscale (.so) next to the application may be replaced by a compatible FFmpeg build (the same library versions, e.g. libavcodec.so.63).</value>
+  </data>
   <data name="LicensesFFmpegNoteMacOS" xml:space="preserve">
     <value>FFmpeg is licensed under the GNU LGPL version 3 or later. The application uses an unmodified FFmpeg release, compiled from the official source code as an LGPL build, and links it dynamically: the libraries libavcodec, libavformat, libavutil and libswscale (.dylib) in LayerPeek.app/Contents/MacOS may be replaced by a compatible FFmpeg build (the same library versions, e.g. libavcodec.63.dylib). The application then has to be signed again; an ad-hoc signature is enough.</value>
   </data>
@@ -943,6 +946,9 @@
   </data>
   <data name="LicensesComponentDotNet" xml:space="preserve">
     <value>.NET runtime (Native AOT, compiled into the application)</value>
+  </data>
+  <data name="LicensesComponentNWayland" xml:space="preserve">
+    <value>NWayland (Linux only)</value>
   </data>
   <data name="LicensesComponentTmdsDBus" xml:space="preserve">
     <value>Tmds.DBus.Protocol (Linux only)</value>
@@ -961,6 +967,9 @@
   </data>
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Remember the last position and size</value>
+  </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>On Wayland the desktop places the windows: the monitor and position below are not used and “Always on top” has no effect. A window rule keeps the mini preview on top (see the user manual), or use X11 on the General tab.</value>
   </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>When on, the values below are used only until the window has a remembered position. Save applies changes the next time the window opens, Apply right away.</value>
@@ -2275,5 +2284,106 @@
   <data name="TextBoxSelectAll" xml:space="preserve">
     <value>Select _All</value>
     <comment>T-242: item of the context menu of text fields; enabled when the field has text. "_" marks the access key.</comment>
+  </data>
+  <data name="SettingsUseX11" xml:space="preserve">
+    <value>Use X11 (XWayland) instead of Wayland</value>
+  </data>
+  <data name="SettingsUseX11Hint" xml:space="preserve">
+    <value>Takes effect after a restart. Turn on only when windows do not work properly on Wayland.</value>
+  </data>
+  <data name="TrayUnavailableTitle" xml:space="preserve">
+    <value>LayerPeek has no tray icon</value>
+  </data>
+  <data name="TrayUnavailableMessage" xml:space="preserve">
+    <value>LayerPeek runs in the system tray, but this desktop shows no tray icons (StatusNotifierItem). On GNOME, install and turn on the AppIndicator extension, then start LayerPeek again. The manual explains how.</value>
+  </data>
+  <data name="TrayUnavailableOpenManual" xml:space="preserve">
+    <value>Open the manual</value>
+  </data>
+  <data name="TrayUnavailableQuit" xml:space="preserve">
+    <value>Quit</value>
+  </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>No keyring (Secret Service) is running: the password is kept only until LayerPeek quits. Install GNOME Keyring, KWallet or KeePassXC to save it.</value>
+  </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Move the LayerPeek AppImage into a folder you can write to, for example ~/Applications; then it can update itself.</value>
+    <comment>T-264 (Linux): hint on the Startup and updates tab when the AppImage lies in a folder the user cannot write to and cannot update itself.</comment>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>Set up LayerPeek</value>
+    <comment>T-264, T-259 (Linux AppImage): title and heading of the window that the first start from the AppImage shows (application menu and start after login).</comment>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek runs from the file {0}. Choose what to set up; you can change it later in Settings, Startup and updates.</value>
+    <comment>T-264, T-259: text of the first-start window above its check boxes; {0} is the path of the .AppImage file. Names the settings tab SettingsTabStartupUpdates.</comment>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Add to menu</value>
+    <comment>T-264: the button that adds the entry (first-start window and settings).</comment>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Not now</value>
+    <comment>T-264: the button of the first-start window that closes it without adding the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Application menu</value>
+    <comment>T-264 (Linux AppImage): heading of the section on the Startup and updates tab.</comment>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek is in the application menu.</value>
+    <comment>T-264: state of the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek is not in the application menu.</value>
+    <comment>T-264: state of the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Remove from menu</value>
+    <comment>T-264: the button that removes the entry.</comment>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>The application menu could not be changed completely; the log says why.</value>
+    <comment>T-264: the entry or its icons could not be written or removed.</comment>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Uninstall…</value>
+    <comment>T-264 (Linux AppImage): the button that opens the uninstall window.</comment>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Uninstall LayerPeek</value>
+    <comment>T-264: title and heading of the uninstall window.</comment>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek will be removed from the application menu and will quit. Your settings, data and saved passwords stay; the user manual says how to delete them. Then delete the AppImage file yourself:</value>
+    <comment>T-264: text of the uninstall window; the path of the .AppImage file follows it in a box.</comment>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+    <comment>T-264: opens the folder of the AppImage in the file manager.</comment>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Uninstall and quit</value>
+    <comment>T-264: removes the menu entry and quits.</comment>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (in front of the AppImage, Linux only)</value>
+    <comment>T-264: name of the AppImage runtime in the licences window (must contain 'AppImage runtime').</comment>
+  </data>
+  <data name="SettingsStartAfterLogin" xml:space="preserve">
+    <value>Start after I log in</value>
+    <comment>T-259 (Linux): the autostart option (XDG Autostart).</comment>
+  </data>
+  <data name="SettingsNeedsAppImage" xml:space="preserve">
+    <value>Available only when LayerPeek runs from its AppImage file, not in a development build.</value>
+    <comment>T-259 (Linux): why the autostart option is disabled outside the AppImage.</comment>
+  </data>
+  <data name="AppMenuOfferMenuOption" xml:space="preserve">
+    <value>Add to the application menu (also gives its windows and notifications the LayerPeek icon)</value>
+    <comment>T-259: first-start window, check box of the application menu entry (T-264).</comment>
+  </data>
+  <data name="AppMenuOfferApply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>T-259: first-start window, applies the checked options and closes.</comment>
   </data>
 </root>

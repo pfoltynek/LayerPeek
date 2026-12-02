@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.MacOS;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.Core.Cameras;
@@ -38,7 +39,8 @@ internal sealed class EmptyScreenCatalog : IScreenCatalog
 /// "DELL U2719D", else the GDI device name <c>\\.\DISPLAY1</c>), because Avalonia 12.1.4 reports an empty
 /// <c>DisplayName</c> there; Avalonia's name is used when that fails. Other platforms use Avalonia's <c>DisplayName</c>
 /// (macOS: <c>NSScreen.localizedName</c>, e.g. "Built-in Retina Display" in the system language, identical monitors
-/// numbered "DELL U2723QE (1)", "(2)"). On macOS the device path is the display's persistent UUID
+/// numbered "DELL U2723QE (1)", "(2)"). On Linux (T-260) the name and device path come from the EDID of the output
+/// Avalonia names (<see cref="LinuxMonitorIdentity"/>: "DELL U2719D (DP-1)", <c>edid:DEL-A0F1-…</c>). On macOS the device path is the display's persistent UUID
 /// (<see cref="MacDisplayUuid"/>, T-038), because those names are not stable: the numbering of identical monitors may
 /// change at the next start or reconnect. A monitor without any name is still listed (empty name): the window can be
 /// placed on it, but the settings cannot store it as the chosen monitor. Device paths that two monitors share are
@@ -51,16 +53,21 @@ internal sealed class AvaloniaScreenCatalog : IScreenCatalog
 
     private readonly TopLevel _topLevel;
     private readonly Func<uint, string?> _macDisplayPath;
+    private readonly Func<string, byte[]?> _linuxEdid;
 
     /// <param name="topLevel">The window whose screens are listed.</param>
     /// <param name="macDisplayPath">
     /// The device path of a macOS display by its <c>CGDirectDisplayID</c>; default: <see cref="MacDisplayUuid"/> (only
     /// asked on macOS). Tests supply a fake.
     /// </param>
-    public AvaloniaScreenCatalog(TopLevel topLevel, Func<uint, string?>? macDisplayPath = null)
+    /// <param name="linuxEdid">
+    /// The EDID of a Linux output by its name; default: <see cref="LinuxMonitorIdentity.ReadEdid"/> (only asked on Linux).
+    /// </param>
+    public AvaloniaScreenCatalog(TopLevel topLevel, Func<uint, string?>? macDisplayPath = null, Func<string, byte[]?>? linuxEdid = null)
     {
         _topLevel = topLevel ?? throw new ArgumentNullException(nameof(topLevel));
         _macDisplayPath = macDisplayPath ?? MacDisplayUuidOrNone;
+        _linuxEdid = linuxEdid ?? LinuxMonitorIdentity.ReadEdid;
     }
 
     public IReadOnlyList<CameraScreen> GetScreens()
@@ -134,7 +141,7 @@ internal sealed class AvaloniaScreenCatalog : IScreenCatalog
         return new CameraScreen(name, bounds, ToBounds(screen.WorkingArea), screen.Scaling, screen.IsPrimary, devicePath);
     }
 
-    /// <summary>The name and (Windows, macOS) the device path of the physical monitor (T-035 Q8, T-038).</summary>
+    /// <summary>The name and (Windows, macOS, Linux) the device path of the physical monitor (T-035 Q8, T-038, T-260).</summary>
     private (string Name, string? DevicePath) IdentityOf(Screen screen)
     {
         if (OperatingSystem.IsWindows() && screen.TryGetPlatformHandle() is { Handle: var handle and not 0 })
@@ -150,6 +157,13 @@ internal sealed class AvaloniaScreenCatalog : IScreenCatalog
             {
                 // Not a desktop Windows (no display configuration API): Avalonia's name below.
             }
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            // T-260: Avalonia names the screen by its output (X11 and Wayland); the EDID of that connector identifies it.
+            (string linuxName, string? linuxPath) = LinuxMonitorIdentity.Of(screen.DisplayName, _linuxEdid);
+            return (linuxName, CameraMonitorId.IsValidDevicePath(linuxPath) ? linuxPath : null);
         }
 
         string name = screen.DisplayName ?? string.Empty;

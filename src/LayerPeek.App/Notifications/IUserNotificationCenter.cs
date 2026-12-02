@@ -16,6 +16,16 @@ internal enum NotificationPermission
     Allowed,
 }
 
+/// <summary>Which notification system an <see cref="IUserNotificationCenter"/> is (the texts of the log differ).</summary>
+internal enum NotificationSystem
+{
+    /// <summary>macOS User Notifications (T-020).</summary>
+    MacOS,
+
+    /// <summary>The notification server of a Linux desktop, <c>org.freedesktop.Notifications</c> (T-258).</summary>
+    Freedesktop,
+}
+
 /// <summary>One notification for <see cref="IUserNotificationCenter.Post"/>.</summary>
 /// <param name="Identifier">Unique per notification.</param>
 /// <param name="Title">The printer name.</param>
@@ -46,12 +56,15 @@ internal sealed record UserNotificationAction(string Title, string Argument);
 
 /// <summary>
 /// The notification center of the OS for one app identity (macOS: <c>UNUserNotificationCenter</c> of the bundle identifier,
-/// T-020), replaceable by a fake in tests. Thread-safe; the calls may block shortly on the OS, so not on the UI thread.
+/// T-020; Linux: the notification server of the desktop, T-258), replaceable by a fake in tests. Thread-safe; the calls may block shortly on the OS, so not on the UI thread.
 /// </summary>
 internal interface IUserNotificationCenter
 {
-    /// <summary>The bundle identifier the notifications belong to.</summary>
+    /// <summary>The bundle identifier the notifications belong to (Linux: the name of the desktop entry).</summary>
     string BundleIdentifier { get; }
+
+    /// <summary>Which system this is; macOS unless the implementation says otherwise.</summary>
+    NotificationSystem System => NotificationSystem.MacOS;
 
     /// <summary>
     /// Asks for permission to show alerts with sound; the OS asks the user only the first time, later it answers with the

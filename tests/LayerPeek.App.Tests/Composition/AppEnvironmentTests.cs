@@ -62,6 +62,8 @@ public sealed class AppEnvironmentTests
     {
         Assert.False(AppEnvironment.Production.IsIsolated);
         Assert.Equal(AppDataPaths.GetDefaultDirectory(), AppEnvironment.Production.DataDirectory());
+        // T-255: settings.json apart from the data on Linux (~/.config), in the data folder elsewhere.
+        Assert.Equal(AppDataPaths.GetDefaultSettingsDirectory(), AppEnvironment.Production.SettingsDirectory());
     }
 
     [Fact]
@@ -94,6 +96,8 @@ public sealed class AppEnvironmentTests
 
         Assert.True(environment.IsIsolated);
         Assert.Equal(Path.GetFullPath(folder), environment.DataDirectory());
+        // T-255: the settings too, never the user's ~/.config on Linux.
+        Assert.Equal(Path.GetFullPath(folder), environment.SettingsDirectory());
         // Test windows never group with the user's instance on the taskbar.
         Assert.Equal(AppEnvironment.TestAppUserModelId, environment.AppUserModelId);
         // Nothing is created up front.
@@ -263,6 +267,10 @@ public sealed class AppEnvironmentTests
         [
             (@"AppDataPaths\.GetDefaultDirectory", ["Composition/AppEnvironment.cs"]),
             (@"AppDataPaths\.GetDefaultLogDirectory", ["Composition/AppEnvironment.cs"]),
+            // T-264: the XDG data home of the application menu entry of the AppImage (the test mode has a folder of its own).
+            (@"AppDataPaths\.GetDefaultDesktopDataHome", ["Composition/AppEnvironment.cs"]),
+            // T-259: the autostart folder of Linux (the test mode has a folder of its own).
+            (@"AppDataPaths\.GetDefaultAutostartDirectory", ["Composition/AppEnvironment.cs"]),
             (@"\.CreateDefault\(", []),
             // The Start menu folder of the toast shortcut: only reached through toasts, which the test mode switches off (or, with
             // the Debug switch of T-067, to the test shortcut of its own).

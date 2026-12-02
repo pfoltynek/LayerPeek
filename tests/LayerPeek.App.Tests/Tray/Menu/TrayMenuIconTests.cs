@@ -91,7 +91,8 @@ public sealed class TrayMenuIconTests : IDisposable
         Assert.All(viewModel.PrinterItems[0].Submenu!, static item => Assert.Null(item.Icon));
         Assert.False(TrayMenuOptions.Default.PrinterIcons);
         // Printer icons on Windows (T-039) and macOS (T-116).
-        Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), TrayMenuOptions.ForCurrentPlatform.PrinterIcons);
+        // Every OS: Windows (T-039), macOS (T-116) and Linux (T-260, the icon-data of the DBusMenu).
+        Assert.True(TrayMenuOptions.ForCurrentPlatform.PrinterIcons);
     }
 
     [Fact]

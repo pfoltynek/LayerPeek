@@ -24,7 +24,7 @@
   <a href="https://github.com/pfoltynek/LayerPeek/releases"><img src="https://img.shields.io/github/v/release/pfoltynek/LayerPeek?label=release" alt="Latest release"></a>
   <a href="https://github.com/pfoltynek/LayerPeek/actions/workflows/ci.yml?query=branch%3Adevelop"><img src="https://github.com/pfoltynek/LayerPeek/actions/workflows/ci.yml/badge.svg?branch=develop" alt="CI status (develop)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue.svg" alt="License: GPL-3.0-only"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS%20(Apple%20Silicon)-0078D4.svg" alt="Platform: Windows 10/11 | macOS (Apple Silicon)">
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS%20(Apple%20Silicon)%20%7C%20Linux-0078D4.svg" alt="Platform: Windows 10/11 | macOS (Apple Silicon) | Linux">
   <img src="https://img.shields.io/badge/.NET-11%20Native%20AOT-512BD4.svg" alt=".NET 11 Native AOT">
   <a href="https://github.com/pfoltynek/LayerPeek/stargazers"><img src="https://img.shields.io/github/stars/pfoltynek/LayerPeek?style=social" alt="GitHub stars"></a>
 </p>
@@ -38,7 +38,7 @@
 You start a 9-hour print and go back to work. Is the first layer sticking? Did the spool tangle? How long is left?
 Normally you walk to the printer, or open a browser tab and keep reloading it.
 
-**LayerPeek** puts the answer one glance away. The icon in the Windows notification area or the macOS menu bar shows
+**LayerPeek** puts the answer one glance away. The icon in the Windows notification area, the macOS menu bar or the system tray of your Linux desktop shows
 the state and progress of every printer. A click opens a **live camera window** with the print progress, temperatures
 and the finish time right on the picture. When something happens, a **system notification** tells you right away:
 print finished, printer needs attention, error, printer offline.
@@ -59,7 +59,7 @@ firmware. Your camera picture and print data stay on your network: no cloud serv
   progress, time left and finish time below the picture. Spaghetti or a failed first layer? You see it immediately.
 - **A print farm.** Add as many printers as you have. One icon shows the most important state, every printer has its
   own submenu, camera window and widget layout.
-- **Peace of mind away from the desk.** Native notifications on Windows and macOS for finished, paused and stopped
+- **Peace of mind away from the desk.** Native notifications on Windows, macOS and Linux for finished, paused and stopped
   prints, errors, "needs attention" and printers going offline.
 - **Privacy.** Everything happens on your local network. It works even when your internet is down, and the camera
   picture never goes through somebody else's server.
@@ -76,13 +76,13 @@ firmware. Your camera picture and print data stay on your network: no cloud serv
   without any cloud.
 - 🧩 **Widgets you arrange yourself. Status, times, temperatures with a chart, print name with the G-code preview
   and cool-down, each in three sizes, placed by drag and drop right in the camera window, per printer.
-- 🔔 **You hear about it when it matters.** Native notifications on Windows and macOS, plus a reminder a few minutes
+- 🔔 **You hear about it when it matters.** Native notifications on Windows, macOS and Linux, plus a reminder a few minutes
   before the print ends.
 - 🖨️ **Your whole print farm in one icon.** One combined icon shows the most important state, and each printer has
   its own submenu.
 - 🪶 **Tiny and quiet.** A single native executable (Native AOT), no .NET runtime to install, no main window, no
-  background service. It just lives in the notification area on Windows and in the menu bar on macOS.
-- 🔒 **Safe with your passwords.** Passwords go to the Windows Credential Manager or the macOS Keychain. The PrusaLink
+  background service. It just lives in the notification area on Windows, in the menu bar on macOS and in the system tray on Linux.
+- 🔒 **Safe with your passwords.** Passwords go to the Windows Credential Manager, the macOS Keychain or the Linux keyring (Secret Service). The PrusaLink
   web interface opens already signed in, and your password is never handed to the browser.
 - 🌍 **Speaks your language.** English, Czech, Slovak, German, Spanish, French, Italian and Polish.
 - 💚 **Free and open source** under GPL-3.0. No ads, no subscription, no "pro" version.
@@ -193,7 +193,7 @@ Buddy3D camera recording and simulated printer data), see [docs/readme-screensho
   menu or the record button in the camera window, or **Record prints automatically** on the printer's **Camera**
   sub-tab (off by default), which records every print from its start to a minute after its end, also without an open
   camera window. **Play last recording** and **Open recordings folder** are in the printer's menu.
-- The recordings go to the Videos (Windows) / Movies (macOS) folder under `LayerPeek`, one subfolder per printer, named
+- The recordings go to the Videos (Windows, Linux) / Movies (macOS) folder under `LayerPeek`, one subfolder per printer, named
   after the time and the print. On the **Recording** tab you can change the folder and the total size limit (50 GB by
   default): above it the oldest recordings are deleted, and recording stops below 5 GB of free space.
 - **Dashcam:** **Keep the last minutes (dashcam)** on the printer's **Camera** sub-tab (off by default) keeps the last
@@ -329,7 +329,7 @@ Any Prusa printer with **Buddy firmware 6.x and PrusaLink**:
 | Original Prusa MK3 / MK3S (8-bit firmware) | ❌ the printer has no built-in PrusaLink |
 
 All printers with Buddy firmware 6.x share the same PrusaLink API. Do you run the app with another model? Please
-fill in a short [printer compatibility report](https://github.com/pfoltynek/LayerPeek/issues/new?template=printer_compatibility.yml) (a checklist, one run on Windows or macOS is
+fill in a short [printer compatibility report](https://github.com/pfoltynek/LayerPeek/issues/new?template=printer_compatibility.yml) (a checklist, one run on Windows, macOS or Linux is
 enough), so we can mark it as tested.
 
 The camera is optional. Without it you still get the tray icon, notifications and diagnostics. The camera has to
@@ -341,11 +341,12 @@ cameras.
 | Windows 10 or 11 (x64) | ✅ supported |
 | Windows 11 (ARM64) | ✅ supported |
 | macOS 14 or later (Apple Silicon) | ✅ supported since 0.3.0 (menu bar app) |
+| Linux (x64): KDE Plasma 5.27+ or GNOME with the AppIndicator extension; Ubuntu/Kubuntu 24.04 and 26.04 LTS and the latest Ubuntu, Debian stable, Arch Linux, CachyOS | ✅ supported from the first Linux release (AppImage); Ubuntu 22.04 and Fedora are not supported |
 
 ## Quick start
 
 > [!TIP]
-> The full **[user manual](manuals/en/manual.md)** walks through every feature on Windows and macOS. It is also
+> The full **[user manual](manuals/en/manual.md)** walks through every feature on Windows, macOS and Linux. It is also
 > available in Čeština, Slovenčina, Deutsch, Español, Français, Italiano and Polski: see [all languages](manuals/README.md).
 
 ### 1. Download
@@ -402,6 +403,19 @@ downloaded here: every release on the [Releases](https://github.com/pfoltynek/La
 `ffmpeg-source-X.Y.Z-windows.tar.xz` and `ffmpeg-source-X.Y.Z-macos.tar.xz` (see
 [Third-party components](#third-party-components)).
 
+#### Linux (x64)
+
+- **AppImage** `LayerPeek-X.Y.Z-linux-x64.AppImage`: one file, no installation and no administrator rights. Save it to
+  a folder of your own, for example `~/Applications`, make it executable (`chmod +x`) and start it. The first start
+  offers to add LayerPeek to the application menu and to start it after you log in.
+
+LayerPeek runs on Wayland by default (X11 on request) and lives in the system tray: on KDE Plasma out of the box, on
+GNOME with the AppIndicator extension (on by default on Ubuntu). Passwords go to the keyring of your desktop (Secret
+Service: GNOME Keyring, KWallet or KeePassXC). On Wayland the desktop places the windows, so "always on top" of the mini
+preview needs a window rule on KDE; the [user manual](manuals/en/manual.md#23-linux) explains it, together with FUSE,
+updates and uninstalling. The Linux release attaches its sources as `ffmpeg-source-X.Y.Z-linux.tar.xz` and
+`appimage-runtime-source-X.Y.Z-linux.tar.xz` (the AppImage runtime with libfuse, LGPL-2.1).
+
 ### 2. Enable PrusaLink on the printer
 
 On the printer, open **Settings → Network → PrusaLink**. Check that PrusaLink is enabled and note the **user name**
@@ -409,7 +423,7 @@ On the printer, open **Settings → Network → PrusaLink**. Check that PrusaLin
 
 ### 3. Add the printer
 
-1. A Prusa icon appears in the Windows notification area or the macOS menu bar. On Windows you may need to pin it
+1. A Prusa icon appears in the Windows notification area, the macOS menu bar or the Linux system tray. On Windows you may need to pin it
    from the hidden-icons area (`^`).
 2. Open the tray menu, choose **Add printer…** and fill in:
    - **Name:** any name you like.
@@ -434,28 +448,31 @@ submenu.
   failure detection.
 - **Widgets:** which overlay widgets are shown, their settings (e.g. the nozzle and bed cool-down thresholds of each
   printer), card opacity and layout.
-- **General:** how often the printers are polled, the language and detailed logging.
+- **General:** how often the printers are polled, the language and detailed logging; on Linux also X11 (XWayland)
+  instead of Wayland.
 - **Camera:** settings for all cameras: the frame rate of the mini preview (Economy 10 fps, Balanced 15 fps by default,
   Smooth with every frame, or a custom limit of 1–30 fps), the frame rate label in the mini preview (on by default) and
-  hardware decoding (**Automatic** by default, or **Off**; on Windows the processor decodes in both modes for now).
+  hardware decoding (**Automatic** by default, or **Off**; on Windows and Linux the processor decodes in both modes for now).
 - **Startup and updates:** start LayerPeek after you sign in to Windows (on by default: the installer switches it on;
   only the installed version).
   On macOS: **Open at Login** (off by default; only for LayerPeek.app copied out of the disk image, e.g. to Applications).
   If you turned LayerPeek off in System Settings → General → Login Items, only you can allow it there again; the
-  settings window offers a button that opens that page. **Check for updates automatically** (on by default: shortly
+  settings window offers a button that opens that page. On Linux: **Start after I log in**, the application menu entry
+  and **Uninstall…** (only when LayerPeek runs from its AppImage). **Check for updates automatically** (on by default: shortly
   after the start and then once a day LayerPeek asks GitHub for a new version), whether updates offer pre-release
   versions, and **Check now**. A new version shows up as an item in the tray / menu bar menu and once as a
   notification: the installed Windows version and LayerPeek.app on macOS download it, quit and start the new version;
   the ZIP version opens the release page. On macOS the app updates itself only from a permanent place such as
-  Applications, not straight from the disk image or Downloads.
+  Applications, not straight from the disk image or Downloads; on Linux the AppImage replaces itself, only in a folder
+  you can write to.
 
 ### Where data is stored
 
-| What | Where (Windows) | Where (macOS) |
-|---|---|---|
-| Settings | `%APPDATA%\LayerPeek\settings.json` | `~/Library/Application Support/LayerPeek/settings.json` |
-| Passwords | Windows Credential Manager | login Keychain |
-| Logs | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` |
+| What | Where (Windows) | Where (macOS) | Where (Linux) |
+|---|---|---|---|
+| Settings | `%APPDATA%\LayerPeek\settings.json` | `~/Library/Application Support/LayerPeek/settings.json` | `~/.config/LayerPeek/settings.json` |
+| Passwords | Windows Credential Manager | login Keychain | keyring (Secret Service) |
+| Logs | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` | `~/.local/state/LayerPeek/logs` |
 
 The temperature history is kept only in memory and is never written to disk. What the update check remembers (when it
 last checked, the newest version it found) is in `update-state.json` next to the settings. The app makes no connections
@@ -495,11 +512,11 @@ No. It asks for the state every few seconds (configurable), the same way the Pru
 - Git.
 - For a **Native AOT publish** only: on Windows the Visual Studio Build Tools with the *Desktop development with
   C++* workload (for Windows ARM64 also the component *MSVC ARM64/ARM64EC build tools*), on macOS the Xcode Command Line
-  Tools.
+  Tools, on Linux `clang` and `lld` (release builds come from an Ubuntu 24.04 build container, `build/linux/container.sh`).
 - The first build downloads the official FFmpeg source (~12 MB, verified by SHA-256) and compiles a minimal LGPL
   build of the camera libraries from it, once: on Windows with [MSYS2](https://www.msys2.org/) and MinGW-w64
   (`winget install MSYS2.MSYS2`, then the packages `make diffutils mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm`; a few
-  minutes), on macOS with the Xcode Command Line Tools (about a minute). Without the toolchain the build stops at once
+  minutes), on macOS with the Xcode Command Line Tools (about a minute), on Linux with `clang`, `make` and `nasm`. Without the toolchain the build stops at once
   with instructions; `dotnet build -p:LayerPeekFFmpegEnabled=false` builds without the camera libraries.
 
 See [docs/prerequisites.md](docs/prerequisites.md) for details (in Czech).
@@ -524,10 +541,11 @@ for development (in Czech).
 dotnet publish src/LayerPeek.App -c Release -r win-x64     # on Windows
 dotnet publish src/LayerPeek.App -c Release -r win-arm64   # on Windows x64, for Windows on ARM64
 dotnet publish src/LayerPeek.App -c Release -r osx-arm64   # on macOS
+dotnet publish src/LayerPeek.App -c Release -r linux-x64   # on Linux
 ```
 
-AOT code can't be cross-compiled between operating systems: build Windows binaries on Windows and macOS binaries on
-macOS. The Windows ARM64 build is cross-compiled on Windows x64 (its camera libraries with
+AOT code can't be cross-compiled between operating systems: build Windows binaries on Windows, macOS binaries on
+macOS and Linux binaries on Linux. The Windows ARM64 build is cross-compiled on Windows x64 (its camera libraries with
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), downloaded on the first such build); it cannot be started there.
 
 ### Making a release
@@ -614,7 +632,9 @@ The app bundles the native **FFmpeg** libraries, which are licensed under the LG
 can be replaced. The FFmpeg license text ships with the app as `FFmpeg-LICENSE.txt`. All third-party components,
 their versions and full license texts are listed in the app under **About → Third-party licences…**. Every release
 attaches the exact FFmpeg source the libraries were built from, with the build scripts and the configure line
-(`ffmpeg-source-<version>-windows.tar.xz`, `ffmpeg-source-<version>-macos.tar.xz`).
+(`ffmpeg-source-<version>-windows.tar.xz`, `ffmpeg-source-<version>-macos.tar.xz`, `ffmpeg-source-<version>-linux.tar.xz`).
+The Linux AppImage starts through the AppImage runtime, which contains libfuse (LGPL-2.1); its exact source comes as
+`appimage-runtime-source-<version>-linux.tar.xz`.
 
 ---
 

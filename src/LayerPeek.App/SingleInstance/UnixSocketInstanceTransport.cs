@@ -5,18 +5,18 @@ using System.Net.Sockets;
 namespace LayerPeek.App.SingleInstance;
 
 /// <summary>
-/// macOS (T-043, verified on a Mac in T-018/T-019): the lock is a lock file held open with <see cref="FileShare.None"/>
+/// macOS (T-043, verified on a Mac in T-018/T-019) and Linux (T-261): the lock is a lock file held open with <see cref="FileShare.None"/>
 /// (an exclusive <c>flock</c> in .NET on Unix, released by the OS when the process ends, so a crash leaves nothing
 /// locked); the channel is a Unix domain socket in the user's own folder. The lock file stays on disk; the socket file is
 /// removed when the listener stops, and a stale one (after a crash) is replaced by the next primary instance, which holds
 /// the lock. Unix domain sockets also exist on Windows 10+, so the logic is tested there too.
 /// <para>
-/// With <see cref="IUnixCredentials"/> (macOS, T-053, finding L2) the socket is trusted only in a folder of this user: before
+/// With <see cref="IUnixCredentials"/> (macOS T-053, finding L2; Linux T-261) the socket is trusted only in a folder of this user: before
 /// the lock is taken and before listening, the socket's folder must be a real folder (not a symbolic link) owned by the
 /// effective user and not writable by anybody else; a private folder (the fallback in the temp folder) must be exactly
 /// <c>0700</c>. Otherwise the guard is off (<see cref="InstanceLockUnavailableException"/>, the app runs unguarded). The
 /// listener closes connections from another user without reading them (<see cref="InstancePeerRefusedException"/>).
-/// Without credentials (Windows, Linux) none of this is checked.
+/// Without credentials (Windows, where the tests run this transport too) none of this is checked.
 /// </para>
 /// </summary>
 internal sealed class UnixSocketInstanceTransport : IInstanceTransport

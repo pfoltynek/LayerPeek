@@ -20,8 +20,9 @@ public sealed class TestAutostartCleanupTests : IDisposable
     {
         string loginItem = AppEnvironment.TestLoginItemPathIn(_data);
         string startup = AppEnvironment.ForTests(_data).AutostartShortcutPath();
+        string xdg = Path.Combine(AppEnvironment.ForTests(_data).AutostartDirectory(), "LayerPeek.desktop");
         string other = Path.Combine(_data, "settings.json");
-        foreach (string file in new[] { loginItem, startup, other })
+        foreach (string file in new[] { loginItem, startup, xdg, other })
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, "x");
@@ -34,8 +35,9 @@ public sealed class TestAutostartCleanupTests : IDisposable
         Assert.Equal(string.Empty, error.ToString());
         Assert.False(File.Exists(loginItem));
         Assert.False(File.Exists(startup));
+        Assert.False(File.Exists(xdg));
         Assert.True(File.Exists(other));
-        Assert.Equal([loginItem, startup], TestAutostartCleanup.StandIns(_data));
+        Assert.Equal([loginItem, startup, xdg], TestAutostartCleanup.StandIns(_data));
     }
 
     [Fact]

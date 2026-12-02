@@ -77,7 +77,7 @@ Podklad: `docs/velopack.md` (T-056). Velopack pro Windows je přijatý (rozhodnu
   - ~~„Nabízet předběžné verze“ v nenainstalované verzi~~ → také neaktivní, se stejným důvodem jako autostart (společný text `SettingsNeedsInstallation` v obecném znění), důvod i jako HelpText (rozhodnuto 2026-10-24).
   - ~~Hláška `SettingsSavedAutostartFailed`~~ → s úvodem „Nastavení je uloženo.“ jako ostatní hlášky po uložení (rozhodnuto 2026-10-24).
   - ~~Návrhy designéra N1–N7~~ → přijaty všechny (rozhodnuto 2026-10-24).
-  - ~~Název a viditelnost záložky na macOS~~ → řeší T-019 (položka doplněna do `tasks/todo/T-019-macos-packaging-autostart.md`), teď beze změny kódu (rozhodnuto 2026-10-24).
+  - ~~Název a viditelnost záložky na macOS~~ → řeší T-019 (položka doplněna do `tasks/done/T-019-macos-packaging-autostart.md`), teď beze změny kódu (rozhodnuto 2026-10-24).
   - ~~Volba předběžných verzí před T-058~~ → zůstává viditelná (rozhodnuto 2026-10-24).
   - ~~Varování komponent během hooku~~ → jen se zapíšou do logu Velopacku, hook selže jen při skutečně selhaném kroku (rozhodnuto 2026-10-24).
   - ~~Přepis zástupce~~ → u existujícího zástupce měnit jen AUMID a `ToastActivatorCLSID` (popis, ikona a další vlastnosti Velopacku zůstanou), s testem (rozhodnuto 2026-10-24).

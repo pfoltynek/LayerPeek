@@ -76,4 +76,5 @@ Ke každému vydání patří `.deb` a `.rpm` pro `x86_64` i `aarch64`, které n
 4. ~~Název balíčku a binárky~~ → `layerpeek` (rozhodnuto 2026-11-29).
 
 ## Poznámky k implementaci
-(vyplní agent po dokončení)
+
+2026-12-01 (fork, přečíslování na sérii upstreamu): Fork balíčky `.deb` / `.rpm` ani AUR nemá; balení je otevřená otázka v T-254 otázka 6. Původní úkoly forku: –. Odchylky od plánu jsou otevřené otázky v T-254.

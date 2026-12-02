@@ -4,8 +4,17 @@
     archives, the signed update feed and SHA256 checksums. Uploads nothing (see scripts/release-upload.ps1).
 
 .DESCRIPTION
-    Native AOT does not compile across operating systems: Windows RIDs are built on Windows, macOS RIDs on a Mac.
-    The version comes from <Version> in the root Directory.Build.props.
+    Native AOT does not compile across operating systems: Windows RIDs are built on Windows, macOS RIDs on a Mac, Linux
+    RIDs on Linux. The version comes from <Version> in the root Directory.Build.props.
+
+    Linux (T-255, user decision 2026-11-28): build, tests and the Native AOT publish run in the build container (Ubuntu
+    24.04, glibc 2.39; build/linux/container.sh with Podman or Docker), the publish folder is exported back into
+    artifacts/, checked to need no glibc newer than 2.39 (objdump -T) and smoke-tested on this machine. T-266: the step
+    'appimage' packs it in the container (build/linux/pack-appimage.sh: LayerPeek.AppDir with the .desktop files and icons
+    of build/linux/appimage, vpk pack) into LayerPeek-<version>-linux-x64.AppImage, the Velopack package and the update
+    feed of the channel linux-x64, checks the AppImage (Get-LinuxAppDirProblems), and the feed is signed like the others;
+    'ffmpeg-source' packs ffmpeg-source-<version>-linux.tar.xz. linux-x64 is not uploadable until the first Linux release
+    (after T-254 to T-270 and T-274 to T-284, user decision 2026-11-28).
 
     Output (artifacts/ is gitignored), recreated on every run for the version:
         artifacts/release/<version>/publish/<rid>/   Native AOT publish folder
@@ -58,7 +67,8 @@
     -FeedSigningKey / LAYERPEEK_FEED_SIGNING_KEY and -FeedSigningKeyPassword; the password is asked for once.
 
 .PARAMETER Runtime
-    RIDs to build. Default: the default RIDs of this OS (Windows: win-x64 and win-arm64, macOS: osx-arm64). RIDs of
+    RIDs to build. Default: the default RIDs of this OS (Windows: win-x64 and win-arm64, macOS: osx-arm64, Linux:
+    linux-x64). RIDs of
     another OS and unknown RIDs are refused. win-arm64 (T-226) is cross-compiled on Windows x64 and checked to be ARM64
     (exe and DLLs); its smoke test runs only on an ARM64 device (on x64 it is recorded as not verified by running). It
     is uploaded with win-x64 (user decision 2026-11-16), so the upload build is the default build
@@ -88,6 +98,7 @@
     pwsh scripts/release-build.ps1 -FeedSigningKey E:\layerpeek-feed-key.pem
     pwsh scripts/release-build.ps1 -SkipFeedSignature
     pwsh scripts/release-build.ps1 -Runtime win-arm64 -SkipFeedSignature
+    pwsh scripts/release-build.ps1 -SkipFeedSignature                      # Linux: linux-x64 in the build container
     pwsh scripts/release-build.ps1 -SignOnly -FeedSigningKey /Volumes/LP-KEY/layerpeek-feed-key.pem
 #>
 #Requires -Version 7.2
@@ -109,6 +120,7 @@ $repoRoot = Resolve-PhysicalPath (Join-Path $PSScriptRoot '..')
 $solution = Join-Path $repoRoot 'LayerPeek.slnx'
 $appProject = Join-Path $repoRoot 'src' 'LayerPeek.App' 'LayerPeek.App.csproj'
 $smokeScript = Join-Path $PSScriptRoot 'aot-smoke.ps1'
+$containerScript = Join-Path $repoRoot 'build' 'linux' 'container.sh'
 
 # Packaging steps, run for every RID in this order. Each step gets a context object (Version, Runtime, Os,
 # PublishDirectory, OutputDirectory), creates its files directly in OutputDirectory (dist/) and returns their paths.
@@ -236,13 +248,62 @@ $packagingSteps = @(
             $feed
         }
     },
+    # T-266: the AppImage of Linux (Velopack, user decision 2026-11-28: the only Linux format). Packed in the build container
+    # from the publish folder it built (the files of build/linux/appimage come in with the working copy), exported into
+    # artifacts/release/<version>/velopack-<rid>, checked (extracted with its own runtime) and copied into dist like the
+    # packages of the other OS: the AppImage renamed per version, the package and the feed under Velopack's names.
+    [pscustomobject]@{
+        Name   = 'appimage'
+        Os     = @('linux')
+        Invoke = {
+            param($Context)
+            $notes = Get-ChangelogSection -Path (Join-Path $repoRoot 'CHANGELOG.md') -Version $Context.Version -AllowUndated
+            $packArguments = @(Get-LinuxAppImagePackArguments -Version $Context.Version -Runtime $Context.Runtime -ReleaseNotes ($notes + "`n"))
+            # Its console output must not become a returned path.
+            Invoke-Native "vpk pack $($Context.Runtime) (AppImage, build container)" { & bash $containerScript @packArguments | Out-Host }
+            $velopack = Join-Path (Split-Path -Parent $Context.OutputDirectory) "velopack-$($Context.Runtime)"
+            $copied = @(Copy-VelopackOutput -VelopackDirectory $velopack -OutputDirectory $Context.OutputDirectory -Version $Context.Version -Runtime $Context.Runtime)
+            $appImage = Join-Path $Context.OutputDirectory (Get-LinuxAppImageFileName -Version $Context.Version -Runtime $Context.Runtime)
+            $extracted = Join-Path $velopack 'extracted'
+            try {
+                $appDir = Expand-LinuxAppImage -AppImagePath $appImage -Destination $extracted
+                $problems = @(Get-LinuxAppDirProblems -AppDir $appDir -Version $Context.Version -Runtime $Context.Runtime -RepoRoot $repoRoot)
+                if ($problems.Count -gt 0) { throw ($problems -join ' ') }
+                Write-Host 'AppImage: usr/bin with UpdateNix and sq.version, both .desktop files, icons 16-512 px and SVG, no debug symbols.'
+            }
+            finally { Remove-Item -LiteralPath $velopack -Recurse -Force -ErrorAction SilentlyContinue }
+            $copied
+        }
+    },
+    # T-266 (user decision 2026-11-29, LGPL of libfuse): the source of the AppImage runtime and of libfuse, after the
+    # runtime of the AppImage was checked against the pins (commit, libfuse version, vpk version).
+    [pscustomobject]@{
+        Name   = 'appimage-runtime-source'
+        Os     = @('linux')
+        Invoke = {
+            param($Context)
+            $appImage = Join-Path $Context.OutputDirectory (Get-LinuxAppImageFileName -Version $Context.Version -Runtime $Context.Runtime)
+            $offset = [long] "$(& $appImage --appimage-offset)".Trim()
+            $runtime = [byte[]]::new($offset)
+            $stream = [System.IO.File]::OpenRead($appImage)
+            try { $stream.ReadExactly($runtime, 0, $runtime.Length) } finally { $stream.Dispose() }
+            $versionOutput = "$(& $appImage --appimage-version 2>&1)"
+            $vpk = (Get-Content -LiteralPath (Join-Path $repoRoot '.config' 'dotnet-tools.json') -Raw | ConvertFrom-Json -AsHashtable).tools.vpk.version
+            $problems = @(Get-AppImageRuntimeProblems -VersionOutput $versionOutput -RuntimeBytes $runtime -VpkVersion $vpk)
+            if ($problems.Count -gt 0) { throw ($problems -join ' ') }
+            Write-Host "AppImage runtime: type2-runtime $((Get-AppImageRuntimeSettings).Commit.Substring(0, 7)) with libfuse $((Get-AppImageRuntimeSettings).LibfuseVersion), as pinned."
+            New-AppImageRuntimeSourceArchive -Files $appImageRuntimeSource -AppVersion $Context.Version `
+                -Destination (Join-Path $Context.OutputDirectory (Get-AppImageRuntimeSourceFileName -Version $Context.Version)) `
+                -WorkDirectory (Join-Path (Split-Path -Parent $Context.OutputDirectory) 'appimage-runtime-source')
+        }
+    },
     # T-199 (LGPL, https://ffmpeg.org/legal.html): the exact source of the FFmpeg libraries of this OS with how they were
     # built, verified before the build (Get-FFmpegSourceInputs below). One file per OS for all its RIDs (T-225, user
     # decision 2026-11-12: Windows win-x64 and win-arm64 build the same tarball with the same script): packed once, with
     # the last RID of the run, when every publish folder exists, its README naming the configure line of each.
     [pscustomobject]@{
         Name   = 'ffmpeg-source'
-        Os     = @('windows', 'macos')
+        Os     = @('windows', 'macos', 'linux')
         Invoke = {
             param($Context)
             if ($Context.Runtime -cne $Context.Runtimes[-1]) { return }
@@ -336,9 +397,14 @@ function Complete-BuildOutput {
     # replaces the pending record of T-197); then the summary.
     param([Parameter(Mandatory)] [System.Collections.IDictionary] $BuildInfo, [Parameter(Mandatory)] [string] $ReleaseDirectory)
     $distDir = Join-Path $ReleaseDirectory 'dist'
-    $null = Write-Sha256Sums -Directory $distDir -FileName $BuildInfo.ChecksumFile -Files @($BuildInfo.Files | ForEach-Object Name)
-    $sumsProblems = @(Get-Sha256SumsProblems (Join-Path $distDir $BuildInfo.ChecksumFile))
-    if ($sumsProblems.Count -gt 0) { throw "Checksum verification failed: $($sumsProblems -join ' ')" }
+    # Linux packages nothing yet (T-266): no files, no checksum file.
+    $names = @($BuildInfo.Files | ForEach-Object Name)
+    if ($names.Count -gt 0) {
+        $null = Write-Sha256Sums -Directory $distDir -FileName $BuildInfo.ChecksumFile -Files $names
+        $sumsProblems = @(Get-Sha256SumsProblems (Join-Path $distDir $BuildInfo.ChecksumFile))
+        if ($sumsProblems.Count -gt 0) { throw "Checksum verification failed: $($sumsProblems -join ' ')" }
+        $names += $BuildInfo.ChecksumFile
+    }
 
     # Re-checked at the end: a change during the build also makes it unreleasable.
     $BuildInfo.Dirty = $BuildInfo.Dirty -or @(Get-GitStatusLines $repoRoot).Count -gt 0 -or (Get-GitHead $repoRoot) -ne $BuildInfo.Commit
@@ -346,13 +412,17 @@ function Complete-BuildOutput {
 
     Write-Host ''
     Write-Host "Release files in $($distDir):" -ForegroundColor Green
-    foreach ($name in @($BuildInfo.Files | ForEach-Object Name) + $BuildInfo.ChecksumFile) {
+    foreach ($name in $names) {
         $length = (Get-Item -LiteralPath (Join-Path $distDir $name)).Length
         Write-Host ("  {0,-48} {1,10:N1} MB" -f $name, ($length / 1MB))
     }
     foreach ($entry in @($BuildInfo.Smoke.GetEnumerator())) { Write-Host "  AOT smoke test $($entry.Key): $($entry.Value)" }
     if ($BuildInfo.Dirty) { Write-Host 'Built from a dirty working tree: release-upload.ps1 will refuse this output.' -ForegroundColor Yellow }
     if ($BuildInfo.FeedSignature.Status -ceq 'skipped') { Write-Host 'Built with -SkipFeedSignature: the update feed is not signed and release-upload.ps1 will refuse this output.' -ForegroundColor Yellow }
+    if ($BuildInfo.Os -eq 'linux') {
+        Write-Host "Publish folder: $(Join-Path $ReleaseDirectory 'publish'). Linux is not packaged or uploaded yet (T-266)." -ForegroundColor Green
+        return
+    }
     Write-Host 'Next step: pwsh scripts/release-upload.ps1 -DryRun' -ForegroundColor Green
 }
 
@@ -452,14 +522,17 @@ try {
     $feedSigning = Get-FeedSigning
 
     # T-199: the pinned FFmpeg source of this OS (cached, verified) before the long build, for the 'ffmpeg-source' step.
-    $ffmpegSource = if ($hostOs -in 'windows', 'macos') { Get-FFmpegSourceInputs -RepoRoot $repoRoot -Os $hostOs } else { $null }
+    $ffmpegSource = Get-FFmpegSourceInputs -RepoRoot $repoRoot -Os $hostOs
+    # T-266: the source of the AppImage runtime and of its libfuse (LGPL), attached to every Linux release.
+    $appImageRuntimeSource = if ($hostOs -eq 'linux') { @(Get-AppImageRuntimeSourceInputs) } else { $null }
 
     # Fails before the long build when the AOT toolchain of a requested RID is missing (shared with scripts/release.ps1).
     $toolchainProblems = @(Get-NativeToolchainProblems -Runtimes $runtimes -HostOs $hostOs)
     if ($toolchainProblems.Count -gt 0) { throw ($toolchainProblems -join ' ') }
     # The Velopack steps (T-017 Windows installer, T-058 macOS app): vpk pinned in .config/dotnet-tools.json, the same version
     # as the NuGet package.
-    if ($hostOs -in 'windows', 'macos') {
+    # Linux runs vpk in the build container (build/linux/pack-appimage.sh restores it there).
+    if ($hostOs -in 'windows', 'macos', 'linux') {
         $velopackProblems = @(Get-VelopackVersionProblems -PackagesPropsPath (Join-Path $repoRoot 'Directory.Packages.props') -ToolManifestPath (Join-Path $repoRoot '.config' 'dotnet-tools.json'))
         if ($velopackProblems.Count -gt 0) { throw ($velopackProblems -join ' ') }
         Push-Location $repoRoot
@@ -477,13 +550,25 @@ try {
     $null = New-Item -ItemType Directory -Path $publishRoot, $distDir
 
     # -warnaserror: any MSBuild warning (including trim/AOT warnings of the ILC step) stops the release.
-    Invoke-Native 'dotnet build (Release)' { dotnet build $solution -c Release -warnaserror }
-    Invoke-Native 'dotnet test (Release)' { dotnet test --solution $solution -c Release --no-build }
+    if ($hostOs -eq 'linux') {
+        # T-255: everything in the build container (glibc 2.39); the publish folders come back through --export.
+        # Not $command: Invoke-Native's own parameter of that name would hide it inside the script block.
+        foreach ($containerStep in @(Get-LinuxContainerBuildCommands -Version $version -Runtimes $runtimes)) {
+            $containerArguments = @($containerStep.Arguments)
+            Invoke-Native $containerStep.Description { & bash $containerScript @containerArguments }
+        }
+    }
+    else {
+        Invoke-Native 'dotnet build (Release)' { dotnet build $solution -c Release -warnaserror }
+        Invoke-Native 'dotnet test (Release)' { dotnet test --solution $solution -c Release --no-build }
+    }
 
     $smoke = [ordered]@{}
     foreach ($rid in $runtimes) {
         $publishDir = Join-Path $publishRoot $rid
-        Invoke-Native "dotnet publish $rid (Native AOT)" { dotnet publish $appProject -c Release -r $rid -o $publishDir -warnaserror }
+        if ($hostOs -ne 'linux') {
+            Invoke-Native "dotnet publish $rid (Native AOT)" { dotnet publish $appProject -c Release -r $rid -o $publishDir -warnaserror }
+        }
 
         $exe = Join-Path $publishDir ($hostOs -eq 'windows' ? 'LayerPeek.exe' : 'LayerPeek')
         if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Published executable not found: $exe" }
@@ -496,6 +581,12 @@ try {
             $architecture = Get-PublishArchitectureCheck -Directory $publishDir -Runtime $rid
             if ($architecture.Problems.Count -gt 0) { throw "The $rid publish folder has files of another architecture: $($architecture.Problems -join ' ')" }
             Write-Host "Architecture: $($architecture.Files.Count) PE file(s), all $($architecture.Expected)."
+        }
+        if ($hostOs -eq 'linux') {
+            # T-255: the executable and every bundled .so run on Ubuntu 24.04 (glibc 2.39), the oldest supported Linux.
+            $glibc = Get-GlibcRequirementProblems -Directory $publishDir
+            if ($glibc.Problems.Count -gt 0) { throw "The $rid publish folder needs a newer glibc than the oldest supported Linux: $($glibc.Problems -join ' ')" }
+            Write-Host "glibc: $($glibc.Files) file(s), the newest needed is $($glibc.Newest) (at most 2.39)."
         }
 
         if (Test-RuntimeRunnable -Runtime $rid -HostOs $hostOs -HostArchitecture $hostArchitecture) {

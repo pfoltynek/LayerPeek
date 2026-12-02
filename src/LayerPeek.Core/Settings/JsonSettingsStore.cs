@@ -9,7 +9,7 @@ using LayerPeek.Core.Settings.Storage;
 namespace LayerPeek.Core.Settings;
 
 /// <summary>
-/// Stores <see cref="AppSettings"/> as <c>settings.json</c> in a directory (by default <see cref="AppDataPaths.GetDefaultDirectory"/>).
+/// Stores <see cref="AppSettings"/> as <c>settings.json</c> in a directory (by default <see cref="AppDataPaths.GetDefaultSettingsDirectory"/>).
 /// Thread-safe; saves are atomic (write to a temporary file, then replace).
 /// While another process holds the file open (antivirus, backup, an editor), reading it and replacing it are retried a
 /// few times with short, growing delays (<see cref="RetryDelays"/>); other errors are not retried.
@@ -44,8 +44,51 @@ public sealed class JsonSettingsStore : ISettingsStore, IDisposable
     /// <summary>Full path of the settings file.</summary>
     public string FilePath { get; }
 
-    /// <summary>Creates a store in the default per-user application data directory.</summary>
-    public static JsonSettingsStore CreateDefault() => new(AppDataPaths.GetDefaultDirectory());
+    /// <summary>Creates a store in the default per-user settings directory (<see cref="AppDataPaths.GetDefaultSettingsDirectory"/>).</summary>
+    public static JsonSettingsStore CreateDefault() => new(AppDataPaths.GetDefaultSettingsDirectory());
+
+    /// <summary>
+    /// <see cref="AppSettings.UseX11"/> of the file, read synchronously and on its own (T-260): the windowing backend of
+    /// Linux is chosen before the UI starts, long before the settings are loaded. <see langword="false"/> (Wayland, the
+    /// default) when there is no file, it cannot be read, is too large or is not valid JSON, or the value is not
+    /// <see langword="true"/>; never throws for a bad file.
+    /// </summary>
+    public bool ReadUseX11()
+    {
+        try
+        {
+            using FileStream? stream = OpenForReading(useAsync: false);
+            if (stream is null || stream.Length > MaxFileSizeBytes)
+            {
+                return false;
+            }
+
+            using JsonDocument document = JsonDocument.Parse(stream, new JsonDocumentOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,
+            });
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+
+            // Case-insensitive like the full load (SettingsJsonContext: PropertyNameCaseInsensitive).
+            foreach (JsonProperty property in document.RootElement.EnumerateObject())
+            {
+                if (string.Equals(property.Name, nameof(SettingsDocument.UseX11), StringComparison.OrdinalIgnoreCase))
+                {
+                    return property.Value.ValueKind == JsonValueKind.True;
+                }
+            }
+
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return false;
+        }
+    }
 
     public async Task<SettingsLoadResult> LoadAsync(CancellationToken cancellationToken)
     {

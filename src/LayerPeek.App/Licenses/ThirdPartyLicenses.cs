@@ -66,6 +66,8 @@ internal static class ThirdPartyLicenses
                 new("Avalonia.Win32", "12.1.6"),
                 new("Avalonia.Native", "12.1.6"),
                 new("Avalonia.X11", "12.1.6"),
+                // The Wayland backend, the default on Linux (T-260).
+                new("Avalonia.Wayland", "12.1.6"),
                 new("Avalonia.FreeDesktop", "12.1.6"),
                 new("Avalonia.FreeDesktop.AtSpi", "12.1.6"),
                 new("Avalonia.Remote.Protocol", "12.1.6"),
@@ -124,6 +126,7 @@ internal static class ThirdPartyLicenses
                 new("Microsoft.AspNetCore.App.Runtime.win-x64", null),
                 new("Microsoft.AspNetCore.App.Runtime.win-arm64", null),
                 new("Microsoft.AspNetCore.App.Runtime.osx-arm64", null),
+                new("Microsoft.AspNetCore.App.Runtime.linux-x64", null),
             ],
             [ResourcePrefix + "aspnetcore-license.txt", ResourcePrefix + "aspnetcore-third-party-notices.txt"],
             nameof(Strings.LicensesComponentAspNetCore)),
@@ -138,6 +141,8 @@ internal static class ThirdPartyLicenses
                 // The compiler of the win-arm64 target; the host compiler of a cross-compile on x64 stays win-x64 (T-224).
                 new("runtime.win-arm64.Microsoft.DotNet.ILCompiler", null),
                 new("runtime.osx-arm64.Microsoft.DotNet.ILCompiler", null),
+                // linux-x64 (T-255): the RID of the Linux release (T-255), also the host compiler of every build on Linux.
+                new("runtime.linux-x64.Microsoft.DotNet.ILCompiler", null),
             ],
             [ResourcePrefix + "mit-microsoft.txt", ResourcePrefix + "dotnet-third-party-notices.txt"],
             nameof(Strings.LicensesComponentDotNet)),
@@ -155,6 +160,15 @@ internal static class ThirdPartyLicenses
             new Uri("https://github.com/kekekeks/MicroCom"),
             [new("MicroCom.Runtime", "0.11.6")],
             [ResourcePrefix + "mit-microcom.txt"]),
+        // Wayland client bindings of Avalonia.Wayland (T-260), generated from the MIT-licensed Wayland protocol files.
+        new(
+            "NWayland",
+            "0.11.0",
+            "MIT",
+            new Uri("https://github.com/kekekeks/NWayland"),
+            [new("NWayland", "0.11.0")],
+            [ResourcePrefix + "mit-nwayland.txt"],
+            nameof(Strings.LicensesComponentNWayland)),
         new(
             "Tmds.DBus.Protocol",
             "0.94.1",
@@ -171,6 +185,21 @@ internal static class ThirdPartyLicenses
             new Uri("https://github.com/velopack/velopack"),
             [new("Velopack", "1.2.161")],
             [ResourcePrefix + "mit-velopack.txt"]),
+        // Linux only (T-264, user decision 2026-11-29): the AppImage runtime that vpk puts in front of the LayerPeek AppImage
+        // (AppImage/type2-runtime, commit 3d17002, MIT) with statically linked libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2
+        // (BSD-2-Clause), zstd 1.5.6 (BSD-3-Clause), zlib 1.3.1 and musl libc (MIT). The texts are the licence files the
+        // runtime names (its LICENSE at the commit, musl COPYRIGHT, libfuse LGPL2.txt, squashfuse LICENSE, zstd LICENSE,
+        // zlib LICENSE); the source of the runtime and of libfuse is attached to every Linux release
+        // (appimage-runtime-source-<version>-linux.tar.xz, scripts/release-build.ps1). The version is the short commit
+        // that the runtime itself reports (--appimage-version), checked against the AppImage by the release build.
+        new(
+            "AppImage runtime",
+            AppImageRuntimeVersion,
+            "MIT AND LGPL-2.1-only AND BSD-2-Clause AND BSD-3-Clause AND Zlib",
+            new Uri("https://github.com/AppImage/type2-runtime"),
+            [],
+            [ResourcePrefix + "appimage-runtime.txt"],
+            nameof(Strings.LicensesComponentAppImageRuntime)),
         // Icons of the camera overlay (T-081, user decision 2026-10-24): SVG path data copied into
         // Cameras/Overlay/OverlayIcons.axaml, no package and no font; the version is that of the @fluentui/svg-icons package
         // of the repository commit the paths were taken from (82ecf7c, 2026-10-23).
@@ -215,6 +244,12 @@ internal static class ThirdPartyLicenses
             [ResourcePrefix + "mingw-w64-runtime.txt", ResourcePrefix + "mingw-w64-winpthreads.txt"],
             nameof(Strings.LicensesComponentMinGW)),
     ];
+
+    /// <summary>
+    /// The AppImage runtime of the Linux package (T-264): the short commit of AppImage/type2-runtime it reports, the same as
+    /// <c>$script:AppImageRuntime.Commit</c> of scripts/ReleaseTools/ReleaseTools.psm1 (ThirdPartyLicensesTests).
+    /// </summary>
+    internal const string AppImageRuntimeVersion = "3d17002";
 
     /// <summary>
     /// The MinGW-w64 runtime in the x64 FFmpeg DLLs (MSYS2 MINGW64, T-202): the version of the toolchain headers
@@ -263,9 +298,23 @@ internal static class ThirdPartyLicenses
         return reader.ReadToEnd();
     }
 
+    /// <summary>The platforms with an FFmpeg build of their own (its script, note and source archive).</summary>
+    internal enum FFmpegBuildPlatform
+    {
+        Windows,
+        MacOS,
+        Linux,
+    }
+
     /// <summary>FFmpeg (LGPL, dynamically linked native libraries next to the application).</summary>
     internal static class FFmpeg
     {
+        /// <summary>The FFmpeg build of the running platform.</summary>
+        public static FFmpegBuildPlatform CurrentPlatform =>
+            OperatingSystem.IsMacOS() ? FFmpegBuildPlatform.MacOS
+            : OperatingSystem.IsLinux() ? FFmpegBuildPlatform.Linux
+            : FFmpegBuildPlatform.Windows;
+
         public const string License = "LGPL-3.0-or-later";
 
         /// <summary>Licence text shipped next to the FFmpeg DLLs by <c>build/FFmpeg.targets</c>.</summary>
@@ -274,13 +323,21 @@ internal static class ThirdPartyLicenses
         public static Uri SourceUri { get; } = new("https://ffmpeg.org/download.html");
 
         /// <summary>
-        /// The official source tarball the libraries of both platforms are built from (macOS since T-026, Windows since
-        /// T-202); must equal <c>LayerPeekFFmpegSourceUrl</c> in <c>build/FFmpeg.targets</c> (checked by a test).
+        /// The official source tarball the libraries of all platforms are built from (macOS since T-026, Windows since
+        /// T-202, Linux since T-256); must equal <c>LayerPeekFFmpegSourceUrl</c> in <c>build/FFmpeg.targets</c> (checked by a test).
         /// </summary>
         public static Uri SourceTarballUri { get; } = new("https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz");
 
         /// <summary>Path of the build script of a platform in the repository.</summary>
-        internal static string BuildScriptPath(bool macOS) => macOS ? "build/macos/build-ffmpeg.sh" : "build/windows/build-ffmpeg.sh";
+        internal static string BuildScriptPath(FFmpegBuildPlatform platform) => $"build/{OsFolder(platform)}/build-ffmpeg.sh";
+
+        /// <summary>The folder of a platform under <c>build/</c>, also the OS part of the source archive name.</summary>
+        internal static string OsFolder(FFmpegBuildPlatform platform) => platform switch
+        {
+            FFmpegBuildPlatform.MacOS => "macos",
+            FFmpegBuildPlatform.Linux => "linux",
+            _ => "windows",
+        };
 
         /// <summary>
         /// macOS: the build script with the exact configure line (part of the corresponding source), at the release tag of
@@ -288,22 +345,34 @@ internal static class ThirdPartyLicenses
         /// shipped libraries were really built with).
         /// </summary>
         public static Uri MacOSBuildScriptsUri { get; } =
-            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), macOS: true);
+            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.MacOS);
 
         /// <summary>Windows (T-202): the build script, like <see cref="MacOSBuildScriptsUri"/>.</summary>
         public static Uri WindowsBuildScriptsUri { get; } =
-            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), macOS: false);
+            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.Windows);
+
+        /// <summary>Linux (T-256): the build script, like <see cref="MacOSBuildScriptsUri"/>.</summary>
+        public static Uri LinuxBuildScriptsUri { get; } =
+            BuildScriptUri(Windows.AboutViewModel.ProductVersion(typeof(ThirdPartyLicenses).Assembly), FFmpegBuildPlatform.Linux);
+
+        /// <summary>The build script link of <paramref name="platform"/>.</summary>
+        public static Uri BuildScriptsUri(FFmpegBuildPlatform platform) => platform switch
+        {
+            FFmpegBuildPlatform.MacOS => MacOSBuildScriptsUri,
+            FFmpegBuildPlatform.Linux => LinuxBuildScriptsUri,
+            _ => WindowsBuildScriptsUri,
+        };
 
         /// <summary>
         /// The build script of a platform at the release tag <c>v&lt;version&gt;</c> (the tag format of
         /// <c>scripts/release.ps1</c>, <c>ConvertTo-ReleaseTag</c>); <paramref name="productVersion"/> as returned by
         /// <see cref="Windows.AboutViewModel.ProductVersion"/> ("1.2.0", without the source revision).
         /// </summary>
-        internal static Uri BuildScriptUri(string productVersion, bool macOS)
+        internal static Uri BuildScriptUri(string productVersion, FFmpegBuildPlatform platform)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(productVersion);
             string repository = Windows.AboutViewModel.RepositoryUri.AbsoluteUri.TrimEnd('/');
-            return new Uri($"{repository}/blob/v{Uri.EscapeDataString(productVersion)}/{BuildScriptPath(macOS)}");
+            return new Uri($"{repository}/blob/v{Uri.EscapeDataString(productVersion)}/{BuildScriptPath(platform)}");
         }
 
         /// <summary>
@@ -311,19 +380,19 @@ internal static class ThirdPartyLicenses
         /// libraries of the platform with how they were built); the name is that of <c>Get-FFmpegSourceFileName</c> in
         /// <c>scripts/ReleaseTools/ReleaseTools.psm1</c> (checked by a test).
         /// </summary>
-        internal static string SourceArchiveFileName(string productVersion, bool macOS)
+        internal static string SourceArchiveFileName(string productVersion, FFmpegBuildPlatform platform)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(productVersion);
-            return $"ffmpeg-source-{productVersion}-{(macOS ? "macos" : "windows")}.tar.xz";
+            return $"ffmpeg-source-{productVersion}-{OsFolder(platform)}.tar.xz";
         }
 
         /// <summary>
         /// Download address of <see cref="SourceArchiveFileName"/> in the GitHub release <c>v&lt;version&gt;</c> (the tag
         /// format of <c>scripts/release.ps1</c>, like <see cref="BuildScriptUri"/>).
         /// </summary>
-        internal static Uri SourceArchiveUri(string productVersion, bool macOS)
+        internal static Uri SourceArchiveUri(string productVersion, FFmpegBuildPlatform platform)
         {
-            string name = SourceArchiveFileName(productVersion, macOS);
+            string name = SourceArchiveFileName(productVersion, platform);
             string repository = Windows.AboutViewModel.RepositoryUri.AbsoluteUri.TrimEnd('/');
             return new Uri($"{repository}/releases/download/v{Uri.EscapeDataString(productVersion)}/{Uri.EscapeDataString(name)}");
         }

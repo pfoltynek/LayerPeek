@@ -1198,6 +1198,153 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
             Assert.Equal(Strings.SettingsDebugLogging, ui.Find<CheckBox>("SettingsDebugLogging").Content);
         });
 
+    /// <summary>
+    /// T-260 (Linux): "Use X11 (XWayland) instead of Wayland" in its own row below the detailed logging on the General tab.
+    /// User decision 2026-11-29: the tab may scroll by that row at the designed size (an exception from the T-033 fit, Linux
+    /// only); it never scrolls in a maximized window. In every language nothing is cut and the hint takes at most two lines.
+    /// Without <c>ShowsUseX11</c> (Windows, macOS) the row is not there.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public Task GeneralTabWithTheX11OptionFitsInEveryLanguage(string language) =>
+        session.RunAsync(async scope =>
+        {
+            Assert.True(new UiLanguage().Apply(language));
+            List<string> problems = [];
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")), showsUseX11: true);
+            ui.Click("SettingsTabGeneral");
+            ui.Window.Settle();
+
+            CheckBox option = ui.Find<CheckBox>("SettingsUseX11");
+            TextBlock hint = ui.Find<TextBlock>("SettingsUseX11Hint");
+            Assert.True(option.IsEffectivelyVisible);
+            Assert.True(hint.IsEffectivelyVisible);
+            Assert.Equal(Strings.SettingsUseX11, option.Content);
+            Assert.Equal(Strings.SettingsUseX11Hint, hint.Text);
+            Assert.Equal(Strings.SettingsUseX11Hint, AutomationProperties.GetHelpText(option));
+            foreach (Size size in new[] { new Size(780, 532), new Size(1366, 705) })
+            {
+                ui.Window.Width = size.Width;
+                ui.Window.Height = size.Height;
+                ui.Window.Settle();
+                string context = $"{language} / X11 option / {size}";
+                if (size.Width > 780)
+                {
+                    problems.AddRange(ScrollingViewers(ui.Window, context));
+                }
+                else if (ui.Window.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(static v => v.TemplatedParent is null && v.IsEffectivelyVisible) is { } viewer
+                    && viewer.Extent.Height - viewer.Viewport.Height > MaxX11Overflow)
+                {
+                    problems.Add($"{context}: the tab scrolls by {viewer.Extent.Height - viewer.Viewport.Height:0.#} DIP, more than the {MaxX11Overflow} DIP of the X11 row.");
+                }
+
+                problems.AddRange(CutTexts(ui.Window, context));
+                if (hint.TextLayout.TextLines.Count > 2)
+                {
+                    problems.Add($"{context}: '{hint.Text}' takes {hint.TextLayout.TextLines.Count} lines.");
+                }
+            }
+
+            ui.Click("SettingsUseX11");
+            Assert.True(ui.ViewModel.UseX11);
+            ui.Window.Close();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        });
+
+    /// <summary>
+    /// T-260 (Linux, Wayland): the note that the desktop places the windows and "Always on top" has no effect, below the
+    /// "remember" option of the camera window sub-tab. In every language nothing is cut, the note takes at most three lines,
+    /// and it does not make a maximized window scroll. Without <c>ShowsWaylandWindowHint</c> (X11, Windows, macOS) it is not
+    /// there.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public Task CameraWindowTabWithTheWaylandNoteFitsInEveryLanguage(string language) =>
+        session.RunAsync(async scope =>
+        {
+            Assert.True(new UiLanguage().Apply(language));
+            List<string> problems = [];
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(
+                scope,
+                SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")),
+                screens: LayerPeek.App.Tests.Cameras.FakeScreenCatalog.ThreeMonitors(),
+                showsWaylandWindowHint: true);
+            ui.Click("PrinterTabCameraWindow");
+            ui.Window.Settle();
+
+            TextBlock hint = ui.Find<TextBlock>("PrinterCameraWindowWaylandHint");
+            Assert.True(hint.IsEffectivelyVisible);
+            Assert.Equal(Strings.SettingsCameraWindowWaylandHint, hint.Text);
+            foreach (Size size in new[] { new Size(780, 532), new Size(1366, 705) })
+            {
+                ui.Window.Width = size.Width;
+                ui.Window.Height = size.Height;
+                ui.Window.Settle();
+                string context = $"{language} / Wayland note / {size}";
+                if (size.Width > 780)
+                {
+                    problems.AddRange(ScrollingViewers(ui.Window, context));
+                }
+
+                problems.AddRange(CutTexts(ui.Window, context));
+                if (hint.TextLayout.TextLines.Count > 3)
+                {
+                    problems.Add($"{context}: '{hint.Text}' takes {hint.TextLayout.TextLines.Count} lines.");
+                }
+            }
+
+            ui.Window.Close();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        });
+
+    [Fact]
+    public Task TheWaylandNoteIsHiddenElsewhere() =>
+        session.RunAsync(async scope =>
+        {
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")));
+            ui.Click("PrinterTabCameraWindow");
+            ui.Window.Settle();
+
+            Assert.False(ui.Find<TextBlock>("PrinterCameraWindowWaylandHint").IsEffectivelyVisible);
+            ui.Window.Close();
+        });
+
+    /// <summary>
+    /// T-258 (user decision 2026-11-28): on Linux the desktop has no switch the app could read, so the General tab never shows
+    /// the warning "notifications are turned off" nor the button to the system settings; the test notification is there.
+    /// </summary>
+    [Fact]
+    public Task LinuxNeverWarnsThatNotificationsAreTurnedOff() =>
+        session.RunAsync(async scope =>
+        {
+            LayerPeek.App.Tests.Notifications.FakeUserNotificationCenter center = new("LayerPeek") { System = LayerPeek.App.Notifications.NotificationSystem.Freedesktop, Allowed = false };
+            LayerPeek.App.Platform.Linux.LinuxNotificationSettings linux = new(center, static () => System.Globalization.CultureInfo.InvariantCulture, new LayerPeek.App.Tests.Tray.ListLogger<LayerPeek.App.Platform.Linux.LinuxNotificationSettings>());
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")), notificationSettings: linux);
+            ui.Click("SettingsTabGeneral");
+            await ui.ViewModel.RefreshNotificationPermissionAsync();
+            ui.Window.Settle();
+
+            Assert.False(ui.ViewModel.ShowsNotificationWarning);
+            Assert.False(ui.Find<TextBlock>("SettingsNotificationsTurnedOff").IsEffectivelyVisible);
+            Assert.False(ui.Find<Button>("SettingsOpenNotificationSettings").IsEffectivelyVisible);
+            Assert.True(ui.Find<Button>("SettingsTestNotification").IsEffectivelyVisible);
+        });
+
+    /// <summary>The most the General tab may scroll at the designed size with the X11 row (T-260): about the height of the row.</summary>
+    private const double MaxX11Overflow = 40;
+
+    [Fact]
+    public Task TheX11OptionIsHiddenOutsideLinux() =>
+        session.RunAsync(async scope =>
+        {
+            SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(LinkPrinter("a", "Alpha")));
+            ui.Click("SettingsTabGeneral");
+            ui.Window.Settle();
+
+            Assert.False(ui.Find<CheckBox>("SettingsUseX11").IsEffectivelyVisible);
+            Assert.False(ui.Find<TextBlock>("SettingsUseX11Hint").IsEffectivelyVisible);
+        });
+
     [Theory]
     [MemberData(nameof(Languages))]
     public Task AlwaysOnTopHeaderFitsItsColumnInAtMostTwoLines(string language) =>
@@ -1480,6 +1627,13 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
         yield return ("passwords unsupported + all errors + refused test", static scope => OpenWithAllErrorsAsync(scope, PasswordPolicy.Unsupported, refusedTest: true));
 
         yield return ("name error + longest failed connection test", static scope => OpenWithNameErrorAndTestAsync(scope, LongestConnectionFailure()));
+        // T-257 (Linux without a keyring): the longest password hint, under the field, with the longest failed test.
+        yield return ("passwords in memory only + name error + longest failed connection test", static async scope =>
+        {
+            SettingsWindowHarness ui = await OpenWithNameErrorAndTestAsync(scope, LongestConnectionFailure(), policy: SettingsWindowHarness.Supported.WithMemoryOnly(static () => true));
+            Assert.Equal(Strings.SettingsPasswordMemoryOnly, ui.ViewModel.SelectedPrinter!.PasswordHint);
+            return ui;
+        });
         yield return ("name error + successful connection test", static scope =>
             OpenWithNameErrorAndTestAsync(scope, new ConnectionTestResult(ConnectionTestOutcome.Success, "7.0.0", "6.4.0-RC1+15456")));
 
@@ -1718,11 +1872,11 @@ public sealed class SettingsWindowLayoutTests(HeadlessSession session)
             screens: Tests.Cameras.FakeScreenCatalog.ThreeMonitors());
     }
 
-    private static async Task<SettingsWindowHarness> OpenWithNameErrorAndTestAsync(UiTestScope scope, ConnectionTestResult result, string? address = null)
+    private static async Task<SettingsWindowHarness> OpenWithNameErrorAndTestAsync(UiTestScope scope, ConnectionTestResult result, string? address = null, PasswordPolicy? policy = null)
     {
         FakeConnectionTester tester = new() { Immediate = result };
         PrinterDefinition saved = LinkPrinter("a", "MK4S workshop");
-        SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(address is null ? saved : saved with { Address = address }), tester);
+        SettingsWindowHarness ui = await SettingsWindowHarness.OpenAsync(scope, SettingsWindowHarness.StoreWith(address is null ? saved : saved with { Address = address }), tester, policy);
         PrinterEditorViewModel printer = ui.ViewModel.SelectedPrinter!;
         printer.Name = new string('n', SettingsViewModel.MaxNameLength + 1);
         await printer.TestConnectionCommand.ExecuteAsync(null);

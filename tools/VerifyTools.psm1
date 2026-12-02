@@ -579,6 +579,12 @@ function ConvertTo-VerifyMarkdown {
     if ($Info.Contains('Preconditions')) {
         $lines.Add('- Preconditions: ' + (($Info.Preconditions.Keys | ForEach-Object { "$_ $($Info.Preconditions[$_])" }) -join '; '))
     }
+    # T-275: the Linux environment (distribution, desktop, session, services of the session bus) and the row of the matrix
+    # of T-270 it covers, so that a report says which combination a check result belongs to.
+    if ($Info.Contains('MatrixRow')) { $lines.Add("- Matrix row (T-270): $($Info.MatrixRow)") }
+    if ($Info.Contains('Environment') -and $Info.Environment) {
+        $lines.Add('- Environment: ' + (($Info.Environment.Keys | ForEach-Object { "$_ $($Info.Environment[$_])" }) -join '; '))
+    }
     if ($Info.Contains('StandIns') -and $Info.StandIns) { $lines.Add("- **Stand-ins:** ``$($Info.StandIns)`` (test run with stand-in checks, not a real verification)") }
     $lines.Add("- Result: " + (($summary.Keys | ForEach-Object { "$_ $($summary[$_])" }) -join ', '))
     $lines.Add('')
@@ -1888,6 +1894,124 @@ function Get-VerifyMenuPercent {
         }
     }
     $null
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Linux (T-275, tools/linux-verify.ps1; pure, tested on every OS)
+# ---------------------------------------------------------------------------------------------------------------------
+
+function ConvertFrom-VerifyOsRelease {
+    <# .SYNOPSIS The keys of /etc/os-release (KEY=value, the value unquoted) as an ordered dictionary. #>
+    param([AllowEmptyCollection()] [string[]] $Lines)
+    $values = [ordered]@{}
+    foreach ($line in @($Lines)) {
+        if ($line -notmatch '^\s*([A-Z0-9_]+)=(.*)$') { continue }
+        $value = $Matches[2].Trim()
+        if ($value.Length -ge 2 -and ($value[0] -eq '"' -or $value[0] -eq "'") -and $value[-1] -eq $value[0]) {
+            $value = $value.Substring(1, $value.Length - 2) -replace '\\(["\\$`])', '$1'
+        }
+        $values[$Matches[1]] = $value
+    }
+    $values
+}
+
+function Get-VerifyLinuxMatrixRow {
+    <#
+    .SYNOPSIS
+        The row of the verification matrix of T-270 (M1 Ubuntu/Kubuntu 24.04, M2 26.04, M3 the newest non-LTS Ubuntu, M4
+        Debian stable, M5 Arch/CachyOS) with the desktop (GNOME, KDE) and the session (Wayland, X11) of this session.
+        Row is $null outside the matrix (Text says why).
+    #>
+    param(
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [System.Collections.IDictionary] $OsRelease,
+        [AllowEmptyString()] [string] $Desktop,
+        [AllowEmptyString()] [string] $Session
+    )
+    $id = "$($OsRelease['ID'])".ToLowerInvariant()
+    $like = @("$($OsRelease['ID_LIKE'])".ToLowerInvariant() -split '\s+' | Where-Object { $_ })
+    $version = "$($OsRelease['VERSION_ID'])"
+    $row = if ($id -eq 'ubuntu') {
+        switch ($version) { '24.04' { 'M1' } '26.04' { 'M2' } default { if ($version -match '^(\d+)\.(\d+)$' -and [version] $version -gt [version] '26.04') { 'M3' } else { $null } } }
+    }
+    elseif ($id -eq 'debian') { 'M4' }
+    elseif ($id -in 'arch', 'cachyos' -or $like -contains 'arch') { 'M5' }
+    else { $null }
+    $desktops = @("$Desktop" -split ':' | ForEach-Object { $_.Trim().ToUpperInvariant() } | Where-Object { $_ })
+    $desktopName = if ($desktops -contains 'KDE') { 'KDE' } elseif ($desktops -contains 'GNOME') { 'GNOME' } elseif ($desktops.Count) { $desktops[0] } else { 'unknown desktop' }
+    $sessionName = switch ("$Session".ToLowerInvariant()) { 'wayland' { 'Wayland' } 'x11' { 'X11' } '' { 'unknown session' } default { $Session } }
+    $name = if ($OsRelease['PRETTY_NAME']) { $OsRelease['PRETTY_NAME'] } else { "$id $version".Trim() }
+    $text = if ($row) { "$row $desktopName $sessionName ($name)" } else { "outside the matrix: $name, $desktopName $sessionName" }
+    if ($row -and $desktopName -notin 'KDE', 'GNOME') { $text += ' (the matrix has GNOME and KDE only)' }
+    [pscustomobject]@{ Row = $row; Desktop = $desktopName; Session = $sessionName; Text = $text }
+}
+
+function ConvertFrom-VerifyGdbusBoolean {
+    <# .SYNOPSIS A boolean answer of 'gdbus call' ('(true,)', '(<true>,)'); $null for anything else (no answer, an error). #>
+    param([AllowNull()] [AllowEmptyString()] [string] $Text)
+    if ("$Text" -match '^\s*\(<?(true|false)>?,\)\s*$') { return $Matches[1] -eq 'true' }
+    $null
+}
+
+function ConvertTo-VerifyDesktopExecArgument {
+    <#
+    .SYNOPSIS
+        A path as one argument of Exec in a .desktop file, exactly as the app writes it (LinuxDesktopIntegration.
+        QuoteExecArgument, T-266): in double quotes, with " ` $ escaped by a backslash, every backslash doubled again for the
+        string value, % written %%.
+    #>
+    param([Parameter(Mandatory)] [string] $Path)
+    $quoted = [System.Text.StringBuilder]::new('"')
+    foreach ($c in $Path.ToCharArray()) {
+        switch -CaseSensitive ($c) {
+            { $_ -in '"', '`', '$' } { $null = $quoted.Append('\\').Append($c); break }
+            '\' { $null = $quoted.Append('\\\\'); break }
+            '%' { $null = $quoted.Append('%%'); break }
+            default { $null = $quoted.Append($c) }
+        }
+    }
+    $quoted.Append('"').ToString()
+}
+
+function Get-VerifyDesktopEntryValues {
+    <# .SYNOPSIS The keys of the [Desktop Entry] group of a .desktop file (later groups, comments and blank lines ignored). #>
+    param([AllowEmptyString()] [string] $Text)
+    $values = [ordered]@{}
+    $main = $false
+    foreach ($line in ("$Text" -split "`r?`n")) {
+        $trimmed = $line.Trim()
+        if ($trimmed -match '^\[(.+)\]$') { $main = $Matches[1] -eq 'Desktop Entry'; continue }
+        if (-not $main -or $trimmed -eq '' -or $trimmed.StartsWith('#')) { continue }
+        $index = $trimmed.IndexOf('=')
+        if ($index -gt 0) { $values[$trimmed.Substring(0, $index).Trim()] = $trimmed.Substring($index + 1).Trim() }
+    }
+    $values
+}
+
+function Get-VerifyDesktopEntryProblems {
+    <#
+    .SYNOPSIS
+        What is wrong with a .desktop file the app wrote for the AppImage -AppImage (T-266 menu entry, T-259 autostart with
+        -Autostart): Type, Name, Exec, TryExec and the marker X-LayerPeek-AppImage must name exactly that file; an autostart
+        entry must not be switched off. Empty = fine.
+    #>
+    param([AllowEmptyString()] [string] $Text, [Parameter(Mandatory)] [string] $AppImage, [switch] $Autostart)
+    $values = Get-VerifyDesktopEntryValues $Text
+    if ($values.Count -eq 0) { return @('no [Desktop Entry] group') }
+    $expected = [ordered]@{
+        'Type'                 = 'Application'
+        'Exec'                 = ConvertTo-VerifyDesktopExecArgument $AppImage
+        'TryExec'              = $AppImage.Replace('\', '\\')
+        'X-LayerPeek-AppImage' = $AppImage
+    }
+    foreach ($key in $expected.Keys) {
+        if (-not $values.Contains($key)) { "no $key" }
+        elseif ($values[$key] -cne $expected[$key]) { "$key=$($values[$key]), expected $($expected[$key])" }
+    }
+    if (-not $values['Name']) { 'no Name' }
+    if ($Autostart) {
+        if ("$($values['Hidden'])" -ieq 'true') { 'Hidden=true (switched off)' }
+        if ("$($values['X-GNOME-Autostart-enabled'])" -ine 'true') { "X-GNOME-Autostart-enabled=$($values['X-GNOME-Autostart-enabled']), expected true" }
+    }
 }
 
 function Invoke-VerifySelfTest {

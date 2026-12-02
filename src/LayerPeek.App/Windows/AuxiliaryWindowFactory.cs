@@ -76,6 +76,7 @@ internal sealed class AuxiliaryWindowFactory
         IScreenCatalog? screens = null,
         Func<CameraWindow, WindowChrome?>? measureChrome = null,
         Func<CameraWindow, double, WindowChrome?>? predictChrome = null,
-        IWindowCloaking? cloaking = null) =>
-        new(createViewModel, screens, measureChrome, _track, predictChrome, _bringAppToFront, _activator, cloaking);
+        IWindowCloaking? cloaking = null,
+        WindowingCapabilities? windowing = null) =>
+        new(createViewModel, screens, measureChrome, _track, predictChrome, _bringAppToFront, _activator, cloaking, windowing);
 }

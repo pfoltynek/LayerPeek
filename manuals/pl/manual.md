@@ -1,10 +1,13 @@
 # Instrukcja obsługi LayerPeek
 
-*Dla LayerPeek 1.1 w systemach Windows 10/11 i macOS (Apple Silicon).* · [Inne języki](../README.md)
+*Dla LayerPeek 1.1 w systemach Windows 10/11 i macOS (Apple Silicon); Linux (x64) od pierwszego wydania, które go obejmie.* · [Inne języki](../README.md)
 
 LayerPeek pilnuje Twoich drukarek 3D Prusa przez sieć lokalną i pokazuje ich stan w obszarze powiadomień systemu
 Windows lub na pasku menu macOS. Nie ma okna głównego: wszystko zaczyna się od menu ikony. Ta instrukcja opisuje oba
 systemy; tam, gdzie Windows i macOS się różnią, tekst o tym wspomina albo pokazuje oba warianty.
+
+W **Linuksie** ikona znajduje się w zasobniku systemowym panelu (KDE Plasma albo GNOME z rozszerzeniem AppIndicator).
+Tam, gdzie Linux się różni, tekst o tym mówi; instalacja i jego szczególne cechy są w [2.3 Linux](#23-linux).
 
 > [!NOTE]
 > LayerPeek to niezależny projekt społeczności, a nie oficjalny produkt firmy Prusa Research.
@@ -35,6 +38,10 @@ systemy; tam, gdzie Windows i macOS się różnią, tekst o tym wspomina albo po
 - **Komputera w tej samej sieci lokalnej** co drukarka:
   - Windows 10 lub 11 (x64), Windows 11 (ARM64),
   - macOS 14 lub nowszy na Apple Silicon (M1 lub nowszy).
+  - Linux (x64) z KDE Plasma 5.27 lub nowszym albo GNOME z rozszerzeniem AppIndicator: Ubuntu i Kubuntu 24.04
+    i 26.04 LTS oraz najnowsze wydanie Ubuntu, Debian stable, Arch Linux i CachyOS. Inne dystrybucje, których
+    środowisko wyświetla ikony w zasobniku (StatusNotifierItem), mogą działać, ale nie są przetestowane; Ubuntu 22.04
+    i Fedora nie są obsługiwane.
 - **Kamery (opcjonalnie):** dowolnej kamery ze strumieniem **RTSP H.264** dostępnym z Twojego komputera, na przykład
   kamery Prusa Buddy3D. Bez kamery nadal masz ikonę, powiadomienia i diagnostykę.
 
@@ -93,6 +100,46 @@ Zaawansowani użytkownicy mogą zamiast tego usunąć flagę kwarantanny w Termi
 
 LayerPeek mieszka wyłącznie na pasku menu. Nie ma ikony w Docku i nie pojawia się w przełączniku aplikacji (⌘⇥).
 
+### 2.3 Linux
+
+| Pakiet | Co robi |
+|---|---|
+| **AppImage** `LayerPeek-X.Y.Z-linux-x64.AppImage` | Jeden plik, w którym jest wszystko: bez instalacji i bez uprawnień administratora. Potrafi dodać się do menu aplikacji, uruchamiać się po zalogowaniu i sam się aktualizować. |
+
+1. Zapisz plik we własnym folderze, na przykład `~/Applications` (utwórz go). Zostaw go tam: LayerPeek może sam się
+   aktualizować tylko w folderze, w którym możesz zapisywać.
+2. Zezwól na uruchamianie: w menedżerze plików otwórz **Właściwości** pliku i zezwól na uruchamianie go jako programu,
+   albo w terminalu: `chmod +x ~/Applications/LayerPeek-*.AppImage`.
+3. Uruchom go dwukrotnym kliknięciem lub z terminala.
+
+Do uruchomienia AppImage potrzebuje FUSE, które zwykle jest zainstalowane. Jeśli się nie uruchamia i zgłasza brak FUSE,
+zainstaluj pakiet `fuse3` (Ubuntu, Debian: `sudo apt install fuse3`; Arch, CachyOS: `sudo pacman -S fuse3`); starsze
+`libfuse2` nie jest potrzebne. Bez FUSE uruchomi się też tak:
+`~/Applications/LayerPeek-X.Y.Z-linux-x64.AppImage --appimage-extract-and-run`.
+
+Przy pierwszym uruchomieniu okno **Skonfiguruj LayerPeek** proponuje **Dodaj do menu aplikacji (okna i powiadomienia
+otrzymają też ikonę LayerPeek)** i **Uruchamiaj po zalogowaniu**, oba zaznaczone. **Zastosuj** ustawia to, co jest
+zaznaczone, **Nie teraz** nic. Okno już się nie pojawi; oba można później zmienić na karcie **Start i aktualizacje**
+w ustawieniach. Jeśli przeniesiesz AppImage do innego folderu, uruchom go stamtąd raz: pozycja w menu i uruchamianie po
+zalogowaniu podążą za nim.
+
+**Ikona w panelu.** KDE Plasma pokazuje ją w zasobniku systemowym; jeśli jest ukryta za strzałką, otwórz ustawienia
+zasobnika (prawym przyciskiem na strzałce) i ustaw, aby LayerPeek był zawsze widoczny. GNOME pokazuje ikony w zasobniku
+tylko z rozszerzeniem **AppIndicator**: w Ubuntu jest już włączone; w Debianie, Archu i CachyOS zainstaluj pakiet
+`gnome-shell-extension-appindicator`, wyloguj się i zaloguj ponownie, a w aplikacji **Rozszerzenia** włącz
+**AppIndicator and KStatusNotifierItem Support**. Bez zasobnika systemowego LayerPeek pokazuje okno **LayerPeek nie ma
+ikony w zasobniku systemowym** z przyciskiem **Otwórz instrukcję** i kończy działanie.
+
+**Wayland i X11.** LayerPeek domyślnie działa w Waylandzie (w sesji X11 w X11). W Waylandzie okna rozmieszcza
+środowisko: monitor i pozycja okna kamery z ustawień nie są używane, a **Zawsze na wierzchu** nie działa (mały podgląd
+zob. [5.2](#52-zawsze-na-wierzchu)). Jeśli okna nie zachowują się prawidłowo, włącz na karcie **Ogólne** opcję
+**Używaj X11 (XWayland) zamiast Waylanda**; działa po ponownym uruchomieniu. Jeśli LayerPeek w ogóle nie uruchamia się
+w Waylandzie, uruchom go raz z `--x11` (albo ze zmienną środowiskową `LAYERPEEK_X11=1`) i włącz tę opcję.
+
+**Hasła.** LayerPeek zapisuje hasła w pęku kluczy Twojego środowiska (Secret Service: GNOME Keyring, KWallet albo
+KeePassXC z włączoną integracją Secret Service). Gdy nie działa żaden pęk kluczy, ustawienia drukarki o tym informują:
+hasło działa wtedy tylko do zamknięcia LayerPeek.
+
 ## 3. Pierwsze kroki
 
 ### 3.1 Włącz PrusaLink w drukarce
@@ -113,6 +160,7 @@ PrusaLink jest włączony, i zanotuj:
 2. Otwórz menu ikony (**Windows:** kliknij ikonę prawym przyciskiem myszy, **macOS:** kliknij ją) i wybierz
    **Dodaj drukarkę…**. Otworzy się okno **Ustawienia** na karcie **Drukarki**.
 3. Wypełnij:
+   - **Linux:** w zasobniku systemowym panelu (jeśli go brakuje, zob. [2.3](#23-linux)).
    - **Nazwa:** dowolna nazwa, np. `CORE One`.
    - **Adres:** adres IP lub nazwa hosta, np. `192.168.1.20` lub `http://prusa-mk4.local`.
    - **Nazwa użytkownika** i **Hasło:** wartości z drukarki.
@@ -132,6 +180,8 @@ Kliknij **Pozwól**. Jeśli odmówiłeś, zajrzyj do rozdziału [Rozwiązywanie 
 Hasło jest przechowywane w **Menedżerze poświadczeń systemu Windows** lub w **pęku kluczy macOS**, nigdy w pliku
 ustawień. Gdy później edytujesz drukarkę, pole hasła pokazuje **Bez zmian**; pozostaw je puste, aby zachować zapisane
 hasło.
+
+W Linuksie hasło trafia do pęku kluczy Twojego środowiska (Secret Service, zob. [2.3](#23-linux)).
 
 **Ostrzeżenie pod adresem:** adres `http://`, który może być poza siecią lokalną (publiczny adres IP albo nazwa hosta
 inna niż nazwa bez kropki lub z końcówką `.local`, `.lan` czy `.home.arpa`), pokazuje ostrzeżenie zamiast podpowiedzi.
@@ -181,6 +231,7 @@ jest nagrywana, podpowiedź pokazuje **Trwa nagrywanie**.
 
 - **Windows:** kliknij ikonę prawym przyciskiem myszy.
 - **macOS:** kliknij ikonę na pasku menu.
+- **Linux:** kliknij ikonę lewym lub prawym przyciskiem, zależnie od środowiska.
 
 Menu zawiera:
 
@@ -215,7 +266,7 @@ Otwórz je pozycją **Pokaż kamerę** w podmenu drukarki. Okno pokazuje obraz z
 |---|---|---|
 | **Zwykłe okno** | przycisk w oknie lub dwukrotne kliknięcie w małym podglądzie | wygodne oglądanie, dowolny rozmiar, dowolny monitor |
 | **Mały podgląd** | przycisk **Mały podgląd, zawsze na wierzchu** | małe okno, które przez cały dzień zostaje nad innymi oknami |
-| **Pełny ekran** | **Windows:** F11 · **macOS:** ⌃⌘F · lub dwukrotne kliknięcie obrazu; **Esc** wraca | cały ekran |
+| **Pełny ekran** | **Windows, Linux:** F11 · **macOS:** ⌃⌘F · lub dwukrotne kliknięcie obrazu; **Esc** wraca | cały ekran |
 
 Mały podgląd ma pod obrazem pasek informacji (postęp, pozostały czas, godzina zakończenia). Dwa przyciski rozwijają
 kolejne wiersze: **nazwę wydruku** i **wykres temperatur**. To, co pokazuje pasek, ustawisz w podkarcie
@@ -243,6 +294,18 @@ dashcam, timelapse i wykrywanie błędów wydruku w tym czasie działają dalej.
 
 Przycisk pinezki w oknie pokazuje, czy okno zostaje nad innymi oknami, i jednym kliknięciem to przełącza. Ta sama opcja
 jest w menu kontekstowym okna (**Zawsze na wierzchu**).
+
+**Linux w Waylandzie:** przycisk tam nie działa, decyduje środowisko. W **KDE Plasma** mały podgląd utrzyma na
+wierzchu reguła okna (nazwy według angielskiego interfejsu):
+
+1. W małym podglądzie naciśnij **Alt+F3** (menu okna) i wybierz **More Actions → Configure Special Window Settings…**.
+   Reguła jest już ustawiona na klasę okna `LayerPeek.MiniPreview`, którą ma tylko mały podgląd.
+2. Kliknij **Add Property…**, wybierz **Keep above other windows** (Plasma 5: **Keep above**), ustaw **Force** i **Yes**
+   i potwierdź przyciskiem **OK** lub **Apply**.
+
+W **GNOME** naciśnij w małym podglądzie **Alt+Spacja** i wybierz **Always on Top** (Zawsze na wierzchu); GNOME nie
+zapamiętuje tego na następny raz. W X11 (także z opcją **Używaj X11 (XWayland) zamiast Waylanda**, zob.
+[2.3](#23-linux)) przycisk działa jak w Windows.
 
 ### 5.3 Menu kontekstowe okna
 
@@ -328,6 +391,10 @@ Ciebie docierają.
 - **macOS:** pierwsze powiadomienie poprosi o pozwolenie; kliknij **Pozwól**. Jeśli powiadomienia są wyłączone w
   **Ustawienia systemowe → Powiadomienia**, ustawienia LayerPeek oferują **Otwórz ustawienia powiadomień**. Sprawdź też
   **Tryb skupienia** (Focus).
+- **Linux:** powiadomienia trafiają do usługi powiadomień środowiska. LayerPeek nie widzi, czy je tam wyłączono, więc
+  jego ustawienia nie pokazują ostrzeżenia. Jeśli **Wyślij powiadomienie testowe** się nie powiedzie, nie działa żadna
+  usługa powiadomień (minimalne środowisko może potrzebować np. `dunst` lub `mako`). Sprawdź też tryb **Nie
+  przeszkadzać**.
 
 Kliknięcie powiadomienia drukarki otwiera interfejs webowy PrusaLink tej drukarki. Alarm błędu wydruku otwiera okno
 kamery, nieudane nagrywanie otwiera kartę **Nagrywanie** w ustawieniach, a zakończona konwersja timelapse otwiera folder
@@ -338,6 +405,8 @@ z nagraniami.
 Wszystkie nagrania zostają na Twoim dysku. Domyślnie trafiają do folderu **Wideo** (Windows) lub **Filmy** (macOS),
 do podfolderu `LayerPeek`, w osobnym podfolderze dla każdej drukarki, nazwanym według czasu i wydruku. Wideo jest
 zapisywane jako MP4 bez ponownego kodowania, więc prawie nie obciąża procesora.
+
+W Linuksie trafiają do Twojego folderu Wideo (folder XDG `VIDEOS`, zwykle `~/Videos`) w podfolderze `LayerPeek`.
 
 <p align="center">
   <img src="../../docs/images/pl/camera-recording.jpg" alt="Górna część okna kamery ze wskaźnikami TL i REC" width="860">
@@ -493,6 +562,7 @@ mają oznaczenie **Eksperymentalne**.
 - **Język:** **Język systemu** lub jeden z: English, Čeština, Slovenčina, Deutsch, Español, Français, Italiano, Polski.
   Zmienia tylko teksty; liczby, daty i godziny są zgodne z ustawieniami regionalnymi Twojego systemu.
 - **Szczegółowe logi (Debug):** włączaj tylko wtedy, gdy ktoś Cię o to poprosi przy rozwiązywaniu problemu.
+- **Używaj X11 (XWayland) zamiast Waylanda** (tylko Linux): zob. [2.3](#23-linux).
 
 ### 11.5 Start i aktualizacje
 
@@ -502,6 +572,9 @@ mają oznaczenie **Eksperymentalne**.
   Aplikacje. Jeśli wyłączyłeś LayerPeek w **Ustawienia systemowe → Ogólne → Rzeczy i rozszerzenia otwierane podczas
   logowania**, tylko Ty możesz go tam ponownie włączyć; przycisk **Otwórz Ustawienia systemowe** zaprowadzi Cię we
   właściwe miejsce.
+- **Linux:** **Uruchamiaj po zalogowaniu** i sekcja **Menu aplikacji** (**Dodaj do menu**, **Usuń z menu**). Oba
+  działają tylko wtedy, gdy LayerPeek działa ze swojego pliku AppImage. Jest tu też **Odinstaluj…** (zob.
+  [16](#16-odinstalowanie)).
 - **Automatycznie sprawdzaj aktualizacje**, **Oferuj wersje wstępne** i **Sprawdź teraz** (zob. [12](#12-aktualizacje)).
 
 ### 11.6 Kamera
@@ -522,6 +595,7 @@ Ustawienia wszystkich kamer (kamerę każdej drukarki ustawisz w jej podkarcie *
   oszczędzić pamięć. W systemie Windows na razie także **Automatycznie** dekoduje procesorem. Test kamery
   i wykrywanie błędów druku zawsze używają procesora. Zmiana obowiązuje po **Zapisz**; otwarte okno kamery przełącza się
   od następnej klatki kluczowej kamery (zwykle w ciągu kilku sekund), bez ponownego łączenia.
+  W Linuksie także **Automatycznie** dekoduje na procesorze.
 
 ## 12. Aktualizacje
 
@@ -535,6 +609,9 @@ Nowa wersja pojawi się jako **Dostępna nowa wersja X.Y.Z** w menu ikony i jedn
   z menu Start) i usuwa pliki dziennika w `%LOCALAPPDATA%\LayerPeek\logs`.
 - **macOS:** pozycja menu pobiera aktualizację i ponownie uruchamia LayerPeek, ale tylko wtedy, gdy aplikacja jest
   w folderze **Aplikacje** (nie na obrazie dysku ani w folderze Pobrane).
+- **Linux:** pozycja menu pobiera aktualizację do `/var/tmp`, zastępuje plik AppImage i uruchamia nową wersję, ale
+  tylko wtedy, gdy AppImage leży w folderze, w którym możesz zapisywać. W przeciwnym razie karta **Start i aktualizacje**
+  prosi o jego przeniesienie, na przykład do `~/Applications`, a pozycja menu otwiera stronę wydania.
 
 Twoje ustawienia i hasła zostają zachowane.
 
@@ -553,6 +630,17 @@ wersji ręcznie, samo wydanie mogło zostać podmienione: poczekaj na kolejne wy
 | Hasła | Menedżer poświadczeń systemu Windows | pęk kluczy logowania |
 | Logi | `%LOCALAPPDATA%\LayerPeek\logs` | `~/Library/Logs/LayerPeek` |
 | Nagrania | `Videos\LayerPeek` | `Movies/LayerPeek` |
+
+W Linuksie (foldery XDG; zmienne `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` i `XDG_CACHE_HOME` je przenoszą):
+
+| Co | Linux |
+|---|---|
+| Ustawienia | `~/.config/LayerPeek/settings.json` |
+| Inne dane (np. obrazy drukarek) | `~/.local/share/LayerPeek` |
+| Hasła | pęk kluczy (Secret Service), pozycje `LayerPeek/…` |
+| Logi | `~/.local/state/LayerPeek/logs` |
+| Pamięć podręczna | `~/.cache/LayerPeek` |
+| Nagrania | `Videos/LayerPeek` |
 
 Historia temperatur jest przechowywana tylko w pamięci. LayerPeek łączy się wyłącznie z dodanymi przez Ciebie
 drukarkami i kamerami oraz, jeśli nie wyłączysz sprawdzania aktualizacji, z serwisem GitHub (lista wydań, bez żadnego
@@ -681,6 +769,9 @@ certyfikat swojego CA (`ca.crt` lub `root.crt` z Caddy) do systemu:
 - **macOS:** otwórz **Dostęp do pęku kluczy** (przez Spotlight), wybierz pęk **logowanie** (*login*) i przeciągnij plik
   do okna. Kliknij dwukrotnie certyfikat, rozwiń **Zaufanie** i ustaw **Przy używaniu tego certyfikatu** na **Zawsze
   ufaj** (*Always Trust*); potwierdź hasłem.
+- **Linux:** Ubuntu, Debian: `sudo cp ca.crt /usr/local/share/ca-certificates/printer-proxy-ca.crt`, a potem
+  `sudo update-ca-certificates`; Arch, CachyOS: `sudo trust anchor --store ca.crt`. Następnie zamknij LayerPeek
+  i uruchom go ponownie.
 
 Następnie ponownie uruchom **Testuj połączenie**.
 
@@ -710,6 +801,16 @@ kluczy](https://support.apple.com/guide/keychain-access/change-the-trust-setting
 
 **Ikona nie jest widoczna (Windows).** Kliknij strzałkę **`^`** w obszarze powiadomień i przeciągnij ikonę LayerPeek
 na pasek zadań.
+
+**Brak ikony w Linuksie.** GNOME potrzebuje rozszerzenia AppIndicator, a KDE może ukryć ikonę za strzałką: zob.
+[2.3](#23-linux).
+
+**LayerPeek nie uruchamia się w Linuksie.** Jeśli AppImage zgłasza brak FUSE, zob. [2.3](#23-linux). Jeśli uruchamia
+się tylko z `--x11`, włącz na karcie **Ogólne** opcję **Używaj X11 (XWayland) zamiast Waylanda**. Logi są
+w `~/.local/state/LayerPeek/logs`.
+
+**Hasło znika po ponownym uruchomieniu (Linux).** Nie działa żaden pęk kluczy. Zainstaluj i uruchom GNOME Keyring,
+KWallet lub KeePassXC (z włączoną integracją Secret Service) i wpisz hasło ponownie.
 
 **Drukarka jest Offline.** Sprawdź, czy drukarka jest włączona i podłączona do sieci, czy adres jest poprawny
 (wypróbuj go w przeglądarce) i czy Twój komputer jest w tej samej sieci. Uruchom **Testuj połączenie** w ustawieniach
@@ -753,7 +854,13 @@ drukarki, wersję firmware i system operacyjny.
 - **Windows, wersja zainstalowana:** **Ustawienia → Aplikacje → Zainstalowane aplikacje → LayerPeek → Odinstaluj**.
 - **Windows, wersja ZIP:** zakończ LayerPeek i usuń jego folder.
 - **macOS:** zakończ LayerPeek (**Zakończ** w jego menu) i przenieś **LayerPeek** z folderu **Aplikacje** do Kosza.
+- **Linux:** **Odinstaluj…** na karcie **Start i aktualizacje** usuwa LayerPeek z menu aplikacji i z uruchamiania po
+  zalogowaniu i go zamyka; potem usuń plik AppImage (**Otwórz folder** go pokaże). Jeśli usuniesz tylko plik, pozycja
+  w menu zostanie.
 
 Odinstalowanie zachowuje Twoje ustawienia, hasła i nagrania. Aby je również usunąć, skasuj foldery z rozdziału
 [13](#13-gdzie-są-przechowywane-twoje-dane) oraz wpisy LayerPeek w Menedżerze poświadczeń (Windows) lub w aplikacji
 Dostęp do pęku kluczy (macOS).
+
+W Linuksie usuń foldery z [13](#13-gdzie-są-przechowywane-twoje-dane) i pozycje `LayerPeek/…` w pęku kluczy (GNOME:
+aplikacja **Hasła i klucze**, KDE: **KWalletManager**).

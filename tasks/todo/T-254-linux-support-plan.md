@@ -111,7 +111,38 @@ T-265 ho použije v CI a T-266 / T-267 ho rozšíří o `pwsh`, `vpk` a nfpm.
    (WSL2) na Windows, `linux-x64` nativně, `linux-arm64` křížově se sysroot arm64 (AOT i FFmpeg); vydání se sestavují
    tam, VM a Raspberry Pi 5 jen na testování (rozhodnuto 2026-11-29).
 
-Blokující otázky T-254 jsou rozhodnuté; úkol zůstává v `todo/` jako plán série.
+**Odchylky implementace ve forku (2026-12-01):** linuxový port ve forku (`vkantos/LayerPeek`, větev `feature/linux-support`) vznikl podle rozpadu z 2026-11-28 a je
+přečíslovaný na tuto sérii (mapování v poznámkách níže). Většina služeb je implementovaná, ale některá rozhodnutí se liší
+od tohoto plánu. Každý bod rozhodne správce: buď přijme stav forku, nebo zůstane u plánu (pak zbývající práce
+zůstane v příslušném úkolu).
+
+3. **Okna – backend:** fork má výchozí nativní Wayland (`Avalonia.Wayland` 12.1.6, MIT) s volbou X11/XWayland
+   v Nastavení a přepínačem `--x11`; plán říká vždy X11 / XWayland bez volby (T-260).
+4. **Build a minimální glibc:** fork staví v kontejneru Ubuntu 24.04 (glibc 2.39, `build/linux/Containerfile`,
+   `build/linux/container.sh`, Podman nebo Docker na Linuxu); plán říká Ubuntu 22.04 (glibc 2.35) v Docker Desktop na
+   Windows (T-255, T-256, T-265, T-266).
+5. **Architektury:** fork jen `linux-x64`; plán `linux-arm64` už ve fázi 1 (Raspberry Pi OS na Pi 5) (T-256, T-265,
+   T-266).
+6. **Balení a kanály:** fork jen AppImage přes Velopack (navíc přidání do nabídky aplikací při prvním spuštění
+   a odinstalace z Nastavení); plán navíc `.tar.gz`, `.deb` / `.rpm`, AUR, Flathub a rozpoznání kanálu (T-264, T-266
+   až T-268).
+7. **Secret Service – relace:** fork šifruje přenos (`dh-ietf1024-sha256-aes128-cbc-pkcs7`, zálohou `plain`); plán jen
+   `plain` (T-257).
+8. **Bez hostitele tray:** fork ukáže lokalizovanou zprávu a skončí; plán okno s návodem, aplikace běží dál (T-260).
+9. **Autostart:** fork soubor `LayerPeek.desktop` a nabídka při prvním spuštění AppImage; plán
+   `io.github.pfoltynek.LayerPeek.desktop` a výchozí zapnutí (T-259).
+10. **Snímky UI na Linuxu:** fork má referenční sadu `tests/LayerPeek.App.UiTests/Snapshots/linux/` z buildovacího
+    kontejneru; plán porovnání snímků na Linuxu přeskakuje (T-255).
+11. **Testy D-Bus:** fork testuje proti falešným službám, integrace s `gnome-keyring` pod `dbus-run-session` chybí
+    (T-257, T-265).
+12. **Hardwarové dekódování:** uživatel forku 2026-11-29 rozhodl VA-API neimplementovat; plán má VAAPI jako druhý krok
+    (T-263).
+13. **Ověřování:** fork má matici M1–M5 (Ubuntu/Kubuntu 24.04 a 26.04, nejnovější ne-LTS, Debian stable,
+    Arch/CachyOS; GNOME a KDE; Wayland a X11), skript `tools/linux-verify.ps1` (T-275) a testovací VM `tools/test-vms`
+    (T-276, T-280 až T-284); plán ruční referenční sadu bez skriptu (T-270).
+
+Otázky 1 a 2 jsou rozhodnuté; otázky 3 až 13 (odchylky forku) čekají na rozhodnutí správce.
+ Blokující otázky plánu jsou rozhodnuté; úkol zůstává v `todo/` jako plán série.
 
 ## Poznámky k implementaci
 2026-11-29 (architect): založena série T-255 až T-270, pravidlo `platform: linux` v `tasks/README.md`, oddíl Linux
@@ -125,3 +156,10 @@ autostartu).
 logů `~/.local/state/LayerPeek/logs` a potvrdil strukturální návrhy (Dockerfile v T-256, pravidlo pro
 Tmds.DBus.Protocol, závislost T-259 na T-264, zakázané volby s vysvětlením u HW dekódování ve fázi 1 a u aktualizací ve
 Flatpaku). V sérii nezůstává žádná otevřená otázka.
+2026-12-01 (fork): linuxový port z forku přečíslovaný na tuto sérii. Mapování původních úkolů forku: T-252 → T-273,
+T-253 + T-254 + T-264 → T-255, T-255 + T-256 + T-260 → T-260, T-257 → T-261, T-258 → T-257, T-259 → T-258,
+T-261 → T-262, T-262 → T-256, T-263 → T-263, T-265 → T-264 + T-266, T-266 → T-259, T-267 → T-265, T-269 → T-269,
+T-270 → T-270; úkoly bez protějšku v plánu dostaly nová čísla: T-268 → T-274 (E2E a vývojářské skripty), T-271 → T-275
+(`tools/linux-verify.ps1`), T-272 → T-276 (testovací VM, průzkum), T-273 → T-277 a T-274 → T-278 (plná kontrola
+větve na Windows a macOS), T-275 → T-279 (upstream report SNI v Avalonii), T-276 až T-280 → T-280 až T-284 (testovací
+VM). Odchylky od plánu jsou otázky 3 až 13 výše.

@@ -6,7 +6,8 @@ namespace LayerPeek.App.Platform;
 /// <summary>
 /// Debug builds only (T-019, user decision 2026-10-28 "full cleanup"): <see cref="AppEnvironment.ClearAutostartArgument"/>
 /// removes the stand-ins of the test mode's autostart after a crashed test run: the Login Item stand-in of macOS
-/// (<see cref="AppEnvironment.TestLoginItemPathIn"/>) and the Startup shortcut stand-in of Windows, both inside the test
+/// (<see cref="AppEnvironment.TestLoginItemPathIn"/>), the Startup shortcut stand-in of Windows and the autostart entry of
+/// Linux (T-259), all inside the test
 /// data folder of <see cref="AppEnvironment.DataDirectoryVariable"/>. It never touches <c>SMAppService</c>, the user's
 /// Login Items, <c>~/Library/LaunchAgents</c> or the user's Startup folder: it only deletes files in the test folder.
 /// </summary>
@@ -48,6 +49,8 @@ internal static class TestAutostartCleanup
     [
         AppEnvironment.TestLoginItemPathIn(dataDirectory),
         AppEnvironment.ForTests(dataDirectory).AutostartShortcutPath(),
+        // Linux (T-259): the autostart entry of the test mode.
+        Path.Combine(AppEnvironment.ForTests(dataDirectory).AutostartDirectory(), Linux.XdgAutostart.FileName),
     ];
 }
 #endif

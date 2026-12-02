@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LayerPeek.App.Localization"
+        x:Class="LayerPeek.App.Windows.UninstallWindow"
+        x:DataType="loc:LocalizedStrings"
+        AutomationProperties.AutomationId="UninstallWindow"
+        Title="{Binding [UninstallTitle], Source={x:Static loc:LocalizedStrings.Instance}}"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        WindowStartupLocation="CenterScreen">
+  <!--
+    T-264 (Linux AppImage, user decision 2026-11-28): "Uninstall" removes the entry in the application menu (T-259: and the
+    start at login) and quits; the AppImage file is deleted by the user, so the window shows where it lies (selectable) and
+    opens its folder. Settings, data and the keyring stay (the manual says how to delete them).
+  -->
+  <StackPanel Margin="24" Spacing="16" Width="460">
+    <TextBlock Text="{Binding [UninstallTitle], Source={x:Static loc:LocalizedStrings.Instance}}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock AutomationProperties.AutomationId="UninstallMessage"
+               Text="{Binding [UninstallMessage], Source={x:Static loc:LocalizedStrings.Instance}}"
+               TextWrapping="Wrap" />
+    <TextBox x:Name="PathBox"
+             AutomationProperties.AutomationId="UninstallAppImagePath"
+             IsReadOnly="True"
+             TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button AutomationProperties.AutomationId="UninstallOpenFolder"
+              Content="{Binding [UninstallOpenFolder], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnOpenFolder" />
+      <Button AutomationProperties.AutomationId="UninstallCancel"
+              IsCancel="True"
+              IsDefault="True"
+              Content="{Binding [SettingsCancel], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnCancel" />
+      <Button AutomationProperties.AutomationId="UninstallConfirm"
+              Content="{Binding [UninstallConfirm], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnUninstall" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -7,6 +7,7 @@ using Avalonia.Threading;
 
 using LayerPeek.App.Cameras;
 using LayerPeek.App.Cameras.Mini;
+using LayerPeek.App.Platform;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.Core.Cameras;
 
@@ -109,6 +110,19 @@ public sealed partial class CameraWindow
         SetBounds(CameraMiniGeometry.FromImage(image, scaling, area, viewModel.VideoAspectRatio, viewModel.MiniStrip.StripHeight));
     }
 
+    /// <summary>
+    /// The Wayland <c>app_id</c> of the mini preview (T-260): stable and not localized, so that a KWin window rule
+    /// ("Keep above", matched by the window class) keeps the mini preview on top in every UI language; Wayland lets no
+    /// client keep itself on top (<see cref="WindowingCapabilities.KeepsWindowsOnTop"/>). The other modes keep the app's
+    /// <c>app_id</c> (<c>LayerPeek</c>, Avalonia's default: the name of the entry assembly, matching the <c>.desktop</c>
+    /// file). Ignored on X11 (Avalonia sets <c>WM_CLASS</c> once per window), Windows and macOS.
+    /// </summary>
+    internal const string MiniPreviewAppId = "LayerPeek.MiniPreview";
+
+    /// <summary>The Wayland <c>app_id</c> of the mode now (<see cref="MiniPreviewAppId"/> for the mini preview).</summary>
+    private void UpdateAppId() =>
+        WaylandProperties.SetAppId(this, _appliedMode == CameraWindowMode.Mini ? MiniPreviewAppId : null);
+
     /// <summary>Where the mini preview is, as the image placement to remember (the inverse of <see cref="PlaceMini"/>).</summary>
     private CameraWindowPlacement MiniPlacementNow(CameraViewModel viewModel)
     {
@@ -198,7 +212,7 @@ public sealed partial class CameraWindow
         Width = window.Width;
         Height = window.Height;
         ApplySizeBeforeMoving();
-        Position = new PixelPoint(window.X, window.Y);
+        MoveTo(window.X, window.Y);
     }
 
     /// <summary>
@@ -207,7 +221,8 @@ public sealed partial class CameraWindow
     /// </summary>
     private (double Scaling, PixelBounds? WorkArea) MonitorOf(PixelBounds window)
     {
-        if (CameraWindowPlanner.ScreenOf(window, ScreenCatalog.GetScreens()) is { } screen)
+        // T-260: on Wayland the position read back is no position; the window is then only resized.
+        if (Windowing.PlacesWindows && CameraWindowPlanner.ScreenOf(window, ScreenCatalog.GetScreens()) is { } screen)
         {
             return (screen.Scaling, screen.UsableArea);
         }

@@ -1,0 +1,88 @@
+{
+  "$comment": "Verification matrix of T-270 for the test VMs (T-276, docs/test-vms.md). Keep the rows in sync with the table in T-270. One VM per row and desktop (layerpeek-<row>-<desktop>); its session is switched with provision.sh --session. A session a distribution does not have is left out. Image sources: 'incus' for the Incus provider (Linux hosts), 'cloudImage.x64' for Hyper-V (Windows hosts, converted to VHDX) and the macOS provider with x64 emulation, 'cloudImage.arm64' for the macOS provider with an arm64 guest (T-283 question 1).",
+  "defaults": { "cpu": 4, "memoryGiB": 10, "diskGiB": 40, "user": "tester" },
+  "rows": [
+    {
+      "row": "M1",
+      "name": "Ubuntu / Kubuntu 24.04 LTS",
+      "family": "ubuntu",
+      "incus": "ubuntu/24.04/cloud",
+      "cloudImage": {
+        "x64": { "url": "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img", "checksums": "https://cloud-images.ubuntu.com/noble/current/SHA256SUMS", "checksumType": "sha256" },
+        "arm64": { "url": "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-arm64.img", "checksums": "https://cloud-images.ubuntu.com/noble/current/SHA256SUMS", "checksumType": "sha256" }
+      },
+      "desktops": {
+        "gnome": { "name": "Ubuntu (GNOME 46)", "sessions": { "wayland": "ubuntu", "x11": "ubuntu-xorg" } },
+        "kde": { "name": "Kubuntu (Plasma 5.27)", "sessions": { "wayland": "plasmawayland", "x11": "plasma" } }
+      }
+    },
+    {
+      "row": "M2",
+      "name": "Ubuntu / Kubuntu 26.04 LTS",
+      "family": "ubuntu",
+      "incus": "ubuntu/26.04/cloud",
+      "cloudImage": {
+        "x64": { "url": "https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img", "checksums": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS", "checksumType": "sha256" },
+        "arm64": { "url": "https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-arm64.img", "checksums": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS", "checksumType": "sha256" }
+      },
+      "desktops": {
+        "gnome": { "name": "Ubuntu (GNOME 50)", "sessions": { "wayland": "ubuntu" } },
+        "kde": { "name": "Kubuntu (Plasma 6.6)", "sessions": { "wayland": "plasma", "x11": "plasmax11" } }
+      }
+    },
+    {
+      "row": "M3",
+      "name": "Ubuntu / Kubuntu 26.10 (newest non-LTS)",
+      "family": "ubuntu",
+      "incus": "ubuntu/26.10/cloud",
+      "cloudImage": {
+        "x64": { "url": "https://cloud-images.ubuntu.com/stonking/current/stonking-server-cloudimg-amd64.img", "checksums": "https://cloud-images.ubuntu.com/stonking/current/SHA256SUMS", "checksumType": "sha256" },
+        "arm64": { "url": "https://cloud-images.ubuntu.com/stonking/current/stonking-server-cloudimg-arm64.img", "checksums": "https://cloud-images.ubuntu.com/stonking/current/SHA256SUMS", "checksumType": "sha256" }
+      },
+      "desktops": {
+        "gnome": { "name": "Ubuntu (GNOME 51)", "sessions": { "wayland": "ubuntu" } },
+        "kde": { "name": "Kubuntu (Plasma 6.7)", "sessions": { "wayland": "plasma", "x11": "plasmax11" } }
+      }
+    },
+    {
+      "row": "M4",
+      "name": "Debian 13 trixie (stable)",
+      "family": "debian",
+      "incus": "debian/13/cloud",
+      "cloudImage": {
+        "x64": { "url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2", "checksums": "https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS", "checksumType": "sha512" },
+        "arm64": { "url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-arm64.qcow2", "checksums": "https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS", "checksumType": "sha512" }
+      },
+      "desktops": {
+        "gnome": { "name": "GNOME 48 + AppIndicator extension", "sessions": { "wayland": "gnome", "x11": "gnome-xorg" } },
+        "kde": { "name": "KDE Plasma 6.3", "sessions": { "wayland": "plasma", "x11": "plasmax11" } }
+      }
+    },
+    {
+      "row": "M5",
+      "name": "Arch Linux (rolling; stands in for CachyOS)",
+      "family": "arch",
+      "incus": "archlinux/cloud",
+      "cloudImage": {
+        "x64": { "url": "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2", "checksums": "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2.SHA256", "checksumType": "sha256" },
+        "arm64": null
+      },
+      "desktops": {
+        "gnome": { "name": "GNOME 51 + AppIndicator extension", "sessions": { "wayland": "gnome" } },
+        "kde": { "name": "KDE Plasma 6.8+", "sessions": { "wayland": "plasma" } }
+      }
+    }
+  ],
+  "windowsGuests": [
+    {
+      "row": "W1",
+      "name": "Windows 11 Pro x64",
+      "$comment": "Not a row of T-270: build and tests on Windows (T-277) and manual checks of the app (T-124, T-125) in a VM. User decision 2026-11-30: Windows 11 Pro from the standard ISO of https://www.microsoft.com/software-download/windows11 (downloaded by hand, the links are per session; passed in by path), Microsoft's generic installation key of Pro: installed, not activated.",
+      "imageName": "Windows 11 Pro",
+      "genericKey": "VK7JG-NPHTM-C97JM-9MPGT-3V66T",
+      "cpu": 8,
+      "memoryGiB": 12,
+      "diskGiB": 80
+    }
+  ]
+}

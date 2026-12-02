@@ -1,6 +1,6 @@
 # LayerPeek user manual
 
-The manual covers both **Windows** and **macOS**; where they differ, it shows both. Pick your language:
+The manual covers **Windows**, **macOS** and **Linux**; where they differ, it shows each. Pick your language:
 
 | Language | Manual |
 |---|---|

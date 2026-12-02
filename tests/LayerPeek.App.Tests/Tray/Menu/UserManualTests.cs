@@ -45,6 +45,27 @@ public sealed class UserManualTests
         Assert.StartsWith("14-", anchor, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// T-269: the window "LayerPeek has no tray icon" (T-260) opens the section "2.3 Linux" of the manual of the same
+    /// language, a heading (any level) of that manual.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void TheLinuxChapterIsAHeadingOfTheManualOfItsLanguage(string language)
+    {
+        Uri uri = UserManual.LinuxChapterUriFor(CultureInfo.GetCultureInfo(language));
+
+        Assert.Equal($"https://github.com/pfoltynek/LayerPeek/blob/main/manuals/{language}/manual.md#23-linux", uri.AbsoluteUri);
+        string[] slugs = [.. File.ReadLines(Path.Combine(RepositoryRoot(), "manuals", language, "manual.md"))
+            .Where(static line => line.StartsWith('#'))
+            .Select(static line => GitHubSlug(line.TrimStart('#')))];
+        Assert.Contains(UserManual.LinuxChapterAnchor, slugs);
+    }
+
+    [Fact]
+    public void TheLinuxChapterOfAnUntranslatedLanguageIsTheEnglishOne() =>
+        Assert.EndsWith("/manuals/en/manual.md#23-linux", UserManual.LinuxChapterUriFor(CultureInfo.GetCultureInfo("ja")).AbsoluteUri, StringComparison.Ordinal);
+
     [Theory]
     [InlineData("14. Securing access to PrusaLink", "14-securing-access-to-prusalink")]
     [InlineData("14. Accès sécurisé à PrusaLink", "14-accès-sécurisé-à-prusalink")]

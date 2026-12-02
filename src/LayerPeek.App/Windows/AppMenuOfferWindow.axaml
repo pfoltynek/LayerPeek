@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LayerPeek.App.Localization"
+        x:Class="LayerPeek.App.Windows.AppMenuOfferWindow"
+        x:DataType="loc:LocalizedStrings"
+        AutomationProperties.AutomationId="AppMenuOfferWindow"
+        Title="LayerPeek"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        WindowStartupLocation="CenterScreen">
+  <!--
+    T-264, T-259 (Linux AppImage, user decisions 2026-11-28 and 2026-11-29): the first start from the AppImage offers, once,
+    the entry in the application menu and the start after login, both checked. A fixed width like the window of T-260, so a
+    long translation or path wraps instead of widening the window.
+  -->
+  <StackPanel Margin="24" Spacing="16" Width="460">
+    <TextBlock Text="{Binding [AppMenuOfferTitle], Source={x:Static loc:LocalizedStrings.Instance}}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock x:Name="MessageText"
+               AutomationProperties.AutomationId="AppMenuOfferMessage"
+               TextWrapping="Wrap" />
+    <StackPanel Spacing="8">
+      <CheckBox x:Name="MenuCheckBox"
+                AutomationProperties.AutomationId="AppMenuOfferMenuOption"
+                IsChecked="True">
+        <TextBlock TextWrapping="Wrap" Text="{Binding [AppMenuOfferMenuOption], Source={x:Static loc:LocalizedStrings.Instance}}" />
+      </CheckBox>
+      <CheckBox x:Name="AutostartCheckBox"
+                AutomationProperties.AutomationId="AppMenuOfferAutostartOption"
+                IsChecked="True"
+                IsVisible="False">
+        <TextBlock TextWrapping="Wrap" Text="{Binding [SettingsStartAfterLogin], Source={x:Static loc:LocalizedStrings.Instance}}" />
+      </CheckBox>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button x:Name="NotNowButton"
+              AutomationProperties.AutomationId="AppMenuOfferNotNow"
+              IsCancel="True"
+              Content="{Binding [AppMenuOfferNotNow], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnNotNow" />
+      <Button x:Name="ApplyButton"
+              AutomationProperties.AutomationId="AppMenuOfferApply"
+              Classes="accent"
+              IsDefault="True"
+              Content="{Binding [AppMenuOfferApply], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnApply" />
+    </StackPanel>
+  </StackPanel>
+</Window>

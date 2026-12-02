@@ -9,7 +9,8 @@ using LayerPeek.Core.Notifications;
 namespace LayerPeek.App.Notifications;
 
 /// <summary>
-/// <see cref="INotificationService"/> on top of an <see cref="IUserNotificationCenter"/> (macOS User Notifications, T-020),
+/// <see cref="INotificationService"/> on top of an <see cref="IUserNotificationCenter"/> (macOS User Notifications, T-020;
+/// the notification server of a Linux desktop, T-258),
 /// with the behaviour of the Windows toasts (T-010): the same texts (<see cref="ToastContentBuilder.Lines"/>) in the language
 /// active when the notification is built, the sound of <see cref="PrintNotification.PlaySound"/> (setting
 /// <c>notifications.sound</c>), the launch argument of <see cref="ToastLaunchArgument"/> for the click.
@@ -337,7 +338,14 @@ internal sealed partial class UserNotificationService : INotificationService, ID
             string body = lines.Detail is { } detail ? lines.Body + "\n" + detail : lines.Body;
             stop.ThrowIfCancellationRequested();
             _center.Post(new UserNotificationRequest(_newIdentifier(), lines.Title, body, notification.PlaySound, launch));
-            LogShown(notification.Kind, notification.Printer.Id);
+            if (_center.System == NotificationSystem.Freedesktop)
+            {
+                LogShownToServer(notification.Kind, notification.Printer.Id);
+            }
+            else
+            {
+                LogShown(notification.Kind, notification.Printer.Id);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -563,9 +571,22 @@ internal sealed partial class UserNotificationService : INotificationService, ID
 
         if (allowed != _lastAllowed)
         {
+            bool linux = _center.System == NotificationSystem.Freedesktop;
             if (allowed)
             {
-                LogAllowed(_center.BundleIdentifier);
+                if (linux)
+                {
+                    LogServerAvailable();
+                }
+                else
+                {
+                    LogAllowed(_center.BundleIdentifier);
+                }
+            }
+            else if (linux)
+            {
+                // T-258: one line, the app runs on without notifications.
+                LogNoServer();
             }
             else
             {
@@ -583,6 +604,12 @@ internal sealed partial class UserNotificationService : INotificationService, ID
     [LoggerMessage(Level = LogLevel.Warning, Message = "Notifications of {BundleIdentifier} are turned off in macOS (System Settings > Notifications); notifications will not be shown until they are allowed there.")]
     private partial void LogDenied(string bundleIdentifier);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Notifications are shown by the notification server of the desktop (org.freedesktop.Notifications).")]
+    private partial void LogServerAvailable();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No notification server (org.freedesktop.Notifications) in this session; notifications are not shown.")]
+    private partial void LogNoServer();
+
     [LoggerMessage(Level = LogLevel.Error, Message = "macOS did not say whether notifications are allowed; the notification is not shown.")]
     private partial void LogPermissionUnknown(Exception exception);
 
@@ -591,6 +618,9 @@ internal sealed partial class UserNotificationService : INotificationService, ID
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "The {Kind} notification for printer '{PrinterId}' was handed to macOS.")]
     private partial void LogShown(PrintEventKind kind, string printerId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The {Kind} notification for printer '{PrinterId}' was handed to the notification server.")]
+    private partial void LogShownToServer(PrintEventKind kind, string printerId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Showing the {Kind} notification for printer '{PrinterId}' failed.")]
     private partial void LogShowFailed(Exception exception, PrintEventKind kind, string printerId);

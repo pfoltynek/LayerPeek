@@ -146,6 +146,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     private SoundOption _selectedSound;
     private LanguageOption _selectedLanguage;
     private bool _debugLogging;
+    private bool _useX11;
 
     private bool _cameraWindowAutoClose = true;
     private bool _showMiniFrameRateBadge = true;
@@ -582,6 +583,25 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     }
 
     /// <summary>
+    /// Linux (T-260): "Use X11 (XWayland) instead of Wayland" on the General tab; applies after a restart (the backend is
+    /// chosen before the UI starts, <c>LinuxWindowingBackend</c>).
+    /// </summary>
+    public bool UseX11
+    {
+        get => _useX11;
+        set => SetGeneral(ref _useX11, value);
+    }
+
+    /// <summary>Whether the General tab shows <see cref="UseX11"/>: on Linux only (set by the composition root).</summary>
+    public bool ShowsUseX11 { get; internal init; }
+
+    /// <summary>
+    /// Whether the camera window tab says that the desktop places the windows and "Always on top" has no effect (T-260):
+    /// on the Wayland backend only (<see cref="Platform.WindowingCapabilities.IsLimited"/>, set by the composition root).
+    /// </summary>
+    public bool ShowsWaylandWindowHint { get; internal init; }
+
+    /// <summary>
     /// "Offer pre-release versions" of the updates (T-017): the saved choice, or while the user never chose, the default of
     /// the running version (<see cref="PrereleaseUpdates"/>). Saved as a choice only once it differs from that default. Since
     /// T-058 (Q3 a) in every distribution: the <c>.zip</c> and development builds check GitHub by the same rule.
@@ -602,6 +622,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     /// </summary>
     internal bool UsesMacTerms { get; init; }
 
+    /// <summary>Linux (T-259): "Start after login" and the reason "only from the AppImage".</summary>
+    internal bool UsesLinuxTerms { get; init; }
+
     /// <summary>
     /// "Offer pre-release versions" is part of the tab (T-017); since T-058 on macOS too (the <c>.app</c> of Velopack and the
     /// GitHub check of a development build follow it).
@@ -609,10 +632,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
     public bool ShowsPrereleaseOption { get; init; } = true;
 
     /// <summary>The text of the autostart option: "Start … Windows" (T-017) or "Open at Login" (macOS, T-019).</summary>
-    public string AutostartLabel => UsesMacTerms ? Strings.SettingsOpenAtLogin : Strings.SettingsStartWithWindows;
+    public string AutostartLabel => UsesMacTerms ? Strings.SettingsOpenAtLogin : UsesLinuxTerms ? Strings.SettingsStartAfterLogin : Strings.SettingsStartWithWindows;
 
     /// <summary>Why the autostart is disabled: only the installed app (Windows), only <c>LayerPeek.app</c> (macOS).</summary>
-    public string AutostartNeedsInstallationText => UsesMacTerms ? Strings.SettingsNeedsAppBundle : Strings.SettingsNeedsInstallation;
+    public string AutostartNeedsInstallationText => UsesMacTerms ? Strings.SettingsNeedsAppBundle : UsesLinuxTerms ? Strings.SettingsNeedsAppImage : Strings.SettingsNeedsInstallation;
 
     /// <summary>The app can start after logon (T-017): Windows, installed by the installer.</summary>
     public bool IsAutostartAvailable => _autostart is not null;
@@ -707,6 +730,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
 
     /// <summary>Passwords can be saved on this OS (false where no secret store exists, see <see cref="PasswordPolicy"/>).</summary>
     public bool IsPasswordSupported => Policy.IsSupported;
+
+    /// <summary>Linux without a keyring (T-257): passwords last only until the app quits.</summary>
+    public bool IsPasswordMemoryOnly => Policy.IsMemoryOnly;
 
     /// <summary>
     /// The user must not close the window now: a save is running and its outcome (an error in particular) has to stay
@@ -936,6 +962,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
         OnPropertyChanged(nameof(AutostartHelpText));
         OnPropertyChanged(nameof(AutostartLabel));
         OnPropertyChanged(nameof(AutostartNeedsInstallationText));
+        RefreshAppMenuTexts();
         RefreshNotificationTexts();
         RefreshUpdateTexts();
         RefreshRecordingTexts();
@@ -1094,6 +1121,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
         _selectedSound = FindSound(notifications.Sound);
         _selectedLanguage = FindLanguage(settings.Language);
         _debugLogging = settings.DebugLogging;
+        _useX11 = settings.UseX11;
         _offerPrereleaseUpdates = PrereleaseUpdates.Offered(settings.OfferPrereleaseUpdates, _productVersion);
         _checkForUpdates = settings.CheckForUpdates;
         _startWithWindows = _autostartBaseline;
@@ -1513,6 +1541,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable, I
                 PollingInterval = TimeSpan.FromSeconds((double)seconds),
                 Language = _selectedLanguage.Code,
                 DebugLogging = _debugLogging,
+                UseX11 = _useX11,
                 OfferPrereleaseUpdates = PrereleaseChoice(),
                 CheckForUpdates = _checkForUpdates,
                 StartAtLogin = StartAtLoginChoice(),

@@ -13,6 +13,7 @@ using LayerPeek.App.Localization;
 using LayerPeek.App.Logging;
 using LayerPeek.App.Notifications;
 using LayerPeek.App.Platform;
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.MacOS;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.App.Settings;
@@ -172,8 +173,19 @@ public sealed class AppServicesTests
         // would open none, T-020) notifications are silently not sent and the settings window gets no OS switch.
         await using ServiceProvider services = AppServices.Create(loggerFactory: null, windows: false);
 
-        Assert.Same(NullNotificationService.Instance, services.GetRequiredService<INotificationService>());
-        Assert.Null(services.GetRequiredService<SystemNotificationSettingsOption>().Settings);
+        if (OperatingSystem.IsLinux())
+        {
+            // T-258: the notification server of the desktop; resolving connects to nothing (the first notification does).
+            UserNotificationService linux = Assert.IsType<UserNotificationService>(services.GetRequiredService<INotificationService>());
+            Assert.IsType<LinuxNotificationCenter>(linux.Center);
+            Assert.IsType<LinuxNotificationSettings>(services.GetRequiredService<SystemNotificationSettingsOption>().Settings);
+        }
+        else
+        {
+            Assert.Same(NullNotificationService.Instance, services.GetRequiredService<INotificationService>());
+            Assert.Null(services.GetRequiredService<SystemNotificationSettingsOption>().Settings);
+        }
+
         AssertNotificationPipeline(services);
     }
 
@@ -342,6 +354,11 @@ public sealed class AppServicesTests
             // The production service, local login Keychain (T-021); creating it does not touch the Keychain.
             Assert.Equal(KeychainSecretStore.DefaultServicePrefix, Assert.IsType<KeychainSecretStore>(store).Service);
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            // The Secret Service of the session (T-257); creating it only asks the bus whether the service exists.
+            Assert.Equal(LinuxSecretStore.DefaultServicePrefix, Assert.IsType<LinuxSecretStore>(store).Prefix);
+        }
         else
         {
             Assert.IsType<UnsupportedSecretStore>(store);
@@ -361,13 +378,14 @@ public sealed class AppServicesTests
         // Derived from the registered store, so the window and the store can never disagree.
         PasswordPolicy policy = services.GetRequiredService<PasswordPolicy>();
         Assert.Equal(PasswordPolicy.For(services.GetRequiredService<ISecretStore>()), policy);
-        Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), policy.IsSupported);
+        // Every supported OS stores passwords (Linux since T-257: the Secret Service, else in memory).
+        Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux(), policy.IsSupported);
 
         // One view model per opened window; creating it does not load anything yet (no disk access in this test).
         using SettingsViewModel first = AppServices.CreateSettingsViewModel(services);
         using SettingsViewModel second = AppServices.CreateSettingsViewModel(services);
         Assert.NotSame(first, second);
-        Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), first.IsPasswordSupported);
+        Assert.Equal(policy.IsSupported, first.IsPasswordSupported);
         Assert.True(first.IsLoading);
     }
 
@@ -518,6 +536,14 @@ public sealed class AppServicesTests
         {
             MacDisplayActivityService mac = Assert.IsType<MacDisplayActivityService>(display);
             Assert.Equal(0, mac.ObserverCount);
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            // T-262: one logind client for the screen lock and the resume, not connected by resolving.
+            LogindMonitor logind = Assert.IsType<LogindMonitor>(display);
+            Assert.Same(logind, services.GetRequiredService<ISystemResumeEvents>());
+            Assert.False(logind.IsStarted);
+            Assert.True(logind.IsScreenVisible);
         }
         else
         {

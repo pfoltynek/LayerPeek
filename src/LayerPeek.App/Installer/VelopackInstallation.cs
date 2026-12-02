@@ -8,6 +8,9 @@ namespace LayerPeek.App.Installer;
 /// <item>macOS (T-058): <c>&lt;any&gt;.app/Contents/MacOS/LayerPeek</c> with <c>UpdateMac</c> and <c>sq.version</c> next to it
 /// (<c>OsxVelopackLocator</c>): every <c>.app</c> of <c>vpk</c>, from the <c>.dmg</c>, the <c>.tar.gz</c> or
 /// <c>Portable.zip</c> alike (a macOS installation is always "portable").</item>
+/// <item>Linux (T-264): the AppImage of <c>vpk</c>, mounted by its runtime: <c>&lt;mount&gt;/usr/bin/LayerPeek</c> with
+/// <c>UpdateNix</c> and <c>sq.version</c> next to it, and <c>APPIMAGE</c> naming the existing <c>.AppImage</c> file
+/// (<c>LinuxVelopackLocator</c>).</item>
 /// </list>
 /// Development builds, test starts, the <c>.zip</c> of T-055 and the <c>.app</c> of 0.3.0 (T-019, without Velopack) are not
 /// installed.
@@ -21,6 +24,15 @@ internal static class VelopackInstallation
 
     /// <summary>The updater of a macOS installation, in <c>Contents/MacOS</c> next to the executable.</summary>
     public const string UpdateMacName = "UpdateMac";
+
+    /// <summary>The updater of a Linux AppImage, in <c>usr/bin</c> next to the executable.</summary>
+    public const string UpdateNixName = "UpdateNix";
+
+    /// <summary>The variable the AppImage runtime sets to the path of the <c>.AppImage</c> file.</summary>
+    public const string AppImageVariable = "APPIMAGE";
+
+    /// <summary>The variable the AppImage runtime sets to its mount point (the AppDir).</summary>
+    public const string AppDirVariable = "APPDIR";
 
     /// <summary>The package manifest Velopack puts next to the main exe.</summary>
     public const string ManifestFileName = "sq.version";
@@ -42,10 +54,36 @@ internal static class VelopackInstallation
             && fileExists(Path.Combine(root, UpdateExeName));
     }
 
-    /// <summary>Whether <paramref name="executablePath"/> belongs to a Velopack installation on this OS (Windows or macOS).</summary>
+    /// <summary>Whether <paramref name="executablePath"/> belongs to a Velopack installation on this OS.</summary>
     public static bool IsInstalledOnThisOs(string? executablePath, Func<string, bool> fileExists) =>
         OperatingSystem.IsWindows() ? IsInstalled(executablePath, fileExists)
-        : OperatingSystem.IsMacOS() && IsInstalledMac(executablePath, fileExists);
+        : OperatingSystem.IsMacOS() ? IsInstalledMac(executablePath, fileExists)
+        : OperatingSystem.IsLinux() && IsInstalledLinux(executablePath, Environment.GetEnvironmentVariable(AppImageVariable), fileExists);
+
+    /// <summary>
+    /// Linux (T-264): <paramref name="executablePath"/> is <c>usr/bin/LayerPeek</c> of a mounted AppImage of <c>vpk</c>
+    /// (<c>UpdateNix</c> and <c>sq.version</c> next to it) and <paramref name="appImage"/> (<c>APPIMAGE</c>) names an
+    /// existing file. A copy extracted with <c>--appimage-extract</c> has no <c>APPIMAGE</c> and is not installed.
+    /// </summary>
+    /// <param name="fileExists">Whether a file exists (<see cref="File.Exists(string)"/>; tests use their own).</param>
+    public static bool IsInstalledLinux(string? executablePath, string? appImage, Func<string, bool> fileExists)
+    {
+        ArgumentNullException.ThrowIfNull(fileExists);
+        if (string.IsNullOrWhiteSpace(executablePath) || !Path.IsPathFullyQualified(executablePath)
+            || string.IsNullOrWhiteSpace(appImage) || !Path.IsPathFullyQualified(appImage))
+        {
+            return false;
+        }
+
+        string? folder = Path.GetDirectoryName(executablePath);
+        string? usr = folder is null ? null : Path.GetDirectoryName(folder);
+        return folder is not null && usr is not null
+            && string.Equals(Path.GetFileName(folder), "bin", StringComparison.Ordinal)
+            && string.Equals(Path.GetFileName(usr), "usr", StringComparison.Ordinal)
+            && fileExists(Path.Combine(folder, ManifestFileName))
+            && fileExists(Path.Combine(folder, UpdateNixName))
+            && fileExists(appImage);
+    }
 
     /// <summary>
     /// macOS (T-058): <paramref name="executablePath"/> is the executable of a <c>.app</c> with <c>UpdateMac</c> and

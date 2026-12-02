@@ -8,6 +8,7 @@ using LayerPeek.App.Diagnostics;
 using LayerPeek.App.Localization;
 using LayerPeek.App.Logging;
 using LayerPeek.App.Platform;
+using LayerPeek.App.Platform.Linux;
 using LayerPeek.App.Platform.Windows;
 using LayerPeek.App.Settings;
 using LayerPeek.App.SingleInstance;
@@ -32,6 +33,9 @@ public partial class App : Application, ITrayAppCommands
     private readonly AuxiliaryWindowSlot _aboutWindow = new();
     private readonly AuxiliaryWindowSlot _diagnosticsWindow = new();
     private readonly AuxiliaryWindowSlot _settingsWindow = new();
+
+    // T-264: the application menu entry of the running AppImage; null elsewhere.
+    private IAppMenuEntry? _appMenu;
 
     // One camera window per printer (T-014), created once the host runs; windows of different printers may be open together.
     private CameraWindows? _cameraWindows;
@@ -247,6 +251,119 @@ public partial class App : Application, ITrayAppCommands
         host.UpdateOffer.AttachQuit(() => _quit?.QuitAsync() ?? Task.CompletedTask);
         // Last: starts that came while the settings were loading are handled now.
         _instanceCommands.Attach(OnInstanceCommand, new AvaloniaUiDispatcher(), host.CreateLogger<InstanceCommandQueue>());
+        if (OperatingSystem.IsLinux() && trayIcon is not null)
+        {
+            // T-260: the tray icon is the only way into the app; without a host of tray icons the app explains it and quits.
+            CheckTrayHost(host);
+            // T-264: the application menu entry of the AppImage (follows a moved file, offered once at the first start).
+            StartAppMenu(host);
+        }
+    }
+
+    /// <summary>
+    /// Linux AppImage (T-264, T-259, user decisions 2026-11-28): the menu entry and the start after login follow the AppImage
+    /// when it was moved; the first start without a menu entry offers both once (<see cref="AppMenuOfferWindow"/>). Nothing
+    /// outside an AppImage.
+    /// </summary>
+    private void StartAppMenu(TrayHost host)
+    {
+        _appMenu = LinuxDesktopIntegration.ForRunningAppImage(_environment, host.CreateLogger<LinuxDesktopIntegration>());
+        if (_appMenu is not LinuxDesktopIntegration integration)
+        {
+            return;
+        }
+
+        XdgAutostart? autostart = host.Autostart.Autostart as XdgAutostart;
+        autostart?.UpdateIfMoved();
+        if (integration.IsAdded)
+        {
+            integration.UpdateIfMoved();
+            return;
+        }
+
+        if (integration.WasOffered)
+        {
+            return;
+        }
+
+        integration.MarkOffered();
+        Microsoft.Extensions.Logging.ILogger log = host.CreateLogger<App>();
+        AppMenuOfferWindow window = new()
+        {
+            AppImage = integration.AppImage,
+            AddToMenu = () => integration.Add(),
+            EnableAutostart = autostart is null ? null : () => SwitchAutostart(autostart, enabled: true, log),
+        };
+        window.Show();
+    }
+
+    /// <summary>Switches the start after login; a refused change is logged (the settings show the state when opened).</summary>
+    private static void SwitchAutostart(XdgAutostart autostart, bool enabled, Microsoft.Extensions.Logging.ILogger log)
+    {
+        try
+        {
+            autostart.SetEnabled(enabled);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogAutostartFailed(log, enabled, ex.Message);
+        }
+    }
+
+    /// <summary>"Uninstall…" of the settings (T-264): removes the menu entry and quits; the user deletes the AppImage.</summary>
+    private void ShowUninstall()
+    {
+        if (_appMenu is not { } menu || _host is not { } host || _quit is { IsQuitting: true })
+        {
+            return;
+        }
+
+        UninstallWindow window = new()
+        {
+            AppImage = menu.AppImage,
+            OpenFolder = () => _ = host.FolderLauncher.OpenAsync(Path.GetDirectoryName(menu.AppImage) ?? "/"),
+            Uninstall = () =>
+            {
+                menu.Remove();
+                // T-259: the start after login goes with the menu entry.
+                if (host.Autostart.Autostart is XdgAutostart autostart)
+                {
+                    SwitchAutostart(autostart, enabled: false, host.CreateLogger<App>());
+                }
+
+                ((ITrayAppCommands)this).Quit();
+            },
+        };
+        window.Show();
+    }
+
+    /// <summary>
+    /// Linux (T-260, user decision 2026-11-28): waits for a host of tray icons (<see cref="TrayHostWait"/>, up to 30 s after
+    /// the start: the panel may come later than an autostarted app); without one a window says why the app has no icon and
+    /// links the manual, and closing it quits the app. The app runs normally meanwhile. Never throws (async void).
+    /// </summary>
+    private async void CheckTrayHost(TrayHost host)
+    {
+        bool available;
+        using (StatusNotifierHostProbe probe = new(host.CreateLogger<StatusNotifierHostProbe>()))
+        {
+            available = await new TrayHostWait(probe, TimeProvider.System, host.CreateLogger<TrayHostWait>())
+                .WaitAsync(CancellationToken.None)
+                .ConfigureAwait(true);
+        }
+
+        if (available || _quit is null or { IsQuitting: true })
+        {
+            return;
+        }
+
+        TrayUnavailableWindow window = new()
+        {
+            // Never throws: launch problems are logged by the launcher.
+            OpenManual = () => _ = host.UrlLauncher.OpenAsync(UserManual.LinuxChapterUriFor(UiLanguage.CurrentTextCulture())),
+        };
+        window.Closed += (_, _) => ((ITrayAppCommands)this).Quit();
+        window.Show();
     }
 
     /// <summary>
@@ -327,7 +444,14 @@ public partial class App : Application, ITrayAppCommands
         // The window first: its screens are the monitors offered for the camera window (T-035); a failure leaves nothing open.
         SettingsWindowCommand.Show(
             _settingsWindow,
-            () => windows.Settings(screens => host.CreateSettingsViewModel(screens, cameraWindows, cameraWindows)),
+            () => windows.Settings(screens =>
+            {
+                SettingsViewModel settings = host.CreateSettingsViewModel(screens, cameraWindows, cameraWindows);
+                // T-264 (Linux AppImage): the application menu and "Uninstall…".
+                settings.AppMenu = _appMenu;
+                settings.ShowUninstall = _appMenu is null ? null : ShowUninstall;
+                return settings;
+            }),
             addPrinter,
             page);
     }
@@ -414,6 +538,21 @@ public partial class App : Application, ITrayAppCommands
         _aboutWindow.ShowOrActivate(() => (windows.About(host.CreateAboutViewModel()), null));
     }
 
+    /// <summary>
+    /// Linux (T-261): a termination signal (logout, shutdown, <c>kill</c>) quits like the Quit item of the menu; while the
+    /// host is still starting the lifetime ends at once, and <see cref="StartHost"/> stops the host when it is ready.
+    /// </summary>
+    internal void QuitForSignal()
+    {
+        if (_quit is not null)
+        {
+            ((ITrayAppCommands)this).Quit();
+            return;
+        }
+
+        (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+    }
+
     async void ITrayAppCommands.Quit()
     {
         if (_quit is not null)
@@ -459,4 +598,7 @@ public partial class App : Application, ITrayAppCommands
 
     [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Debug, Message = "The instance command {Kind} reached the menu bar app.")]
     private static partial void LogInstanceCommandReachedUi(Microsoft.Extensions.Logging.ILogger logger, InstanceCommandKind kind);
+
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Warning, Message = "The start after login could not be switched {Enabled}: {Reason}")]
+    private static partial void LogAutostartFailed(Microsoft.Extensions.Logging.ILogger logger, bool enabled, string reason);
 }

@@ -29,11 +29,19 @@ internal sealed class AppEnvironment
     public bool IsIsolated { get; }
 
     /// <summary>
-    /// The folder of <c>settings.json</c>, <c>camera-windows.json</c>, <c>windows.json</c> and <c>printer-images/</c>: the per-user data folder,
-    /// or the test folder.
+    /// The folder of <c>camera-windows.json</c>, <c>windows.json</c>, <c>printer-images/</c> and the other app data (on
+    /// Windows and macOS also of <c>settings.json</c>, see <see cref="SettingsDirectory"/>): the per-user data folder, or the
+    /// test folder.
     /// </summary>
     /// <exception cref="InvalidOperationException">The OS does not provide a per-user data folder.</exception>
     public string DataDirectory() => _dataDirectory ?? AppDataPaths.GetDefaultDirectory();
+
+    /// <summary>
+    /// The folder of <c>settings.json</c>: <see cref="AppDataPaths.GetDefaultSettingsDirectory"/> (on Linux
+    /// <c>~/.config/LayerPeek</c>, apart from the data, T-255; elsewhere the data folder), or the test folder.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The OS does not provide a per-user folder for settings.</exception>
+    public string SettingsDirectory() => _dataDirectory ?? AppDataPaths.GetDefaultSettingsDirectory();
 
     /// <summary>
     /// The AppUserModelID of the process and its windows on Windows: <c>LayerPeek</c> (T-010, T-043), in the test
@@ -104,6 +112,26 @@ internal sealed class AppEnvironment
 
     /// <summary>The cache folder inside the test data folder.</summary>
     internal const string TestCacheFolderName = "cache";
+
+    /// <summary>
+    /// Linux (T-264): the XDG data home of the application menu entry of the AppImage and its icons (<c>~/.local/share</c>);
+    /// in the test mode the <see cref="TestDesktopFolderName"/> folder of the test data folder, so that a test never changes
+    /// the user's application menu.
+    /// </summary>
+    public string DesktopDataHome() => _dataDirectory is null ? AppDataPaths.GetDefaultDesktopDataHome() : Path.Combine(_dataDirectory, TestDesktopFolderName);
+
+    /// <summary>The stand-in for the XDG data home of the menu entry inside the test data folder.</summary>
+    internal const string TestDesktopFolderName = "desktop";
+
+    /// <summary>
+    /// Linux (T-259): the autostart folder (<c>~/.config/autostart</c>); in the test mode the
+    /// <see cref="TestAutostartFolderName"/> folder of the test data folder, so that a test never makes the user's login start
+    /// a test build.
+    /// </summary>
+    public string AutostartDirectory() => _dataDirectory is null ? AppDataPaths.GetDefaultAutostartDirectory() : Path.Combine(_dataDirectory, TestAutostartFolderName);
+
+    /// <summary>The stand-in for the autostart folder inside the test data folder.</summary>
+    internal const string TestAutostartFolderName = "autostart";
 
     /// <summary>
     /// The autostart shortcut (T-017, Windows): <c>LayerPeek.lnk</c> in the user's Startup folder, in the test mode in the

@@ -40,7 +40,7 @@ depends_on: [T-076, T-079]
   - vpravo vlastní nastavení vybraného widgetu; u Vychladnutí práh, „Použít práh u všech tiskáren“ a přepínač notifikace,
   - dole globální průhlednost, obnovení výchozího, použití rozložení u všech tiskáren a otevření režimu rozložení.
   - Okno nastavení se smí zvětšit, okna Nastavení a Diagnostika ale musí mít stejnou velikost.
-- **T-080 se tím dokončuje bez pole prahu v UI.** API pohledu (`PrinterEditorViewModel.CooldownThresholdCelsius` a spol., `SettingsViewModel.ApplyCooldownThresholdToAll`) zůstává a je otestované. Nezaškrtnutá dílčí kritéria k poli prahu, „Použít u všech tiskáren“ a podzáložce Překryv se přesunula do `tasks/todo/T-092-widget-settings-tab.md` (sekce „Převzato z T-080“, včetně prototypu XAML).
+- **T-080 se tím dokončuje bez pole prahu v UI.** API pohledu (`PrinterEditorViewModel.CooldownThresholdCelsius` a spol., `SettingsViewModel.ApplyCooldownThresholdToAll`) zůstává a je otestované. Nezaškrtnutá dílčí kritéria k poli prahu, „Použít u všech tiskáren“ a podzáložce Překryv se přesunula do `tasks/done/T-092-widget-settings-tab.md` (sekce „Převzato z T-080“, včetně prototypu XAML).
 - Do T-092 platí v okně uložený práh (výchozí 50 °C); jinak ho lze změnit jen ručně v `settings.json`.
 
 ## Rozsah

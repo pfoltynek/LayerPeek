@@ -12,10 +12,10 @@ public sealed partial class ThirdPartyLicensesTests
     private static readonly string RepositoryRoot = FindRepositoryRoot();
 
     /// <summary>
-    /// Runtime identifiers the app is published for (win-arm64: T-224). The App's project.assets.json holds the runtime
-    /// packs of the RID of the last restore only, so the entries of the others are matched by name.
+    /// Runtime identifiers the app is published for (win-arm64: T-224, linux-x64: T-255). The App's project.assets.json holds
+    /// the runtime packs of the RID of the last restore only, so the entries of the others are matched by name.
     /// </summary>
-    private static readonly string[] PublishedRuntimes = ["win-x64", "win-arm64", "osx-arm64"];
+    private static readonly string[] PublishedRuntimes = ["win-x64", "win-arm64", "osx-arm64", "linux-x64"];
 
     /// <summary>The package id with every published RID in place of the one it names; just the id when it names none.</summary>
     private static IEnumerable<string> RuntimeVariants(string id)
@@ -207,7 +207,7 @@ public sealed partial class ThirdPartyLicensesTests
     {
         // User decision 2026-10-19: descriptions are translated, product names stay; licence texts stay English.
         List<ThirdPartyComponent> described = [.. ThirdPartyLicenses.All.Where(static c => c.DisplayNameKey is not null)];
-        Assert.Equal(5, described.Count);
+        Assert.Equal(7, described.Count);
         foreach (ThirdPartyComponent component in described)
         {
             foreach (string code in Core.Settings.AppLanguages.Supported)
@@ -286,8 +286,10 @@ public sealed partial class ThirdPartyLicensesTests
     }
 
     [Fact]
-    public void FFmpegBuildScriptLinksAreTheScriptsOfBothPlatforms()
+    public void FFmpegBuildScriptLinksAreTheScriptsOfEveryPlatform()
     {
+        Assert.EndsWith("/build/linux/build-ffmpeg.sh", ThirdPartyLicenses.FFmpeg.LinuxBuildScriptsUri.AbsoluteUri, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(RepositoryRoot, "build", "linux", "build-ffmpeg.sh")));
         Assert.EndsWith("/build/macos/build-ffmpeg.sh", ThirdPartyLicenses.FFmpeg.MacOSBuildScriptsUri.AbsoluteUri, StringComparison.Ordinal);
         Assert.EndsWith("/build/windows/build-ffmpeg.sh", ThirdPartyLicenses.FFmpeg.WindowsBuildScriptsUri.AbsoluteUri, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(RepositoryRoot, "build", "macos", "build-ffmpeg.sh")));
@@ -295,24 +297,26 @@ public sealed partial class ThirdPartyLicensesTests
     }
 
     [Theory]
-    [InlineData("0.2.0", true, "https://github.com/pfoltynek/LayerPeek/blob/v0.2.0/build/macos/build-ffmpeg.sh")]
-    [InlineData("1.10.3", true, "https://github.com/pfoltynek/LayerPeek/blob/v1.10.3/build/macos/build-ffmpeg.sh")]
-    [InlineData("2.0.0-beta.1", true, "https://github.com/pfoltynek/LayerPeek/blob/v2.0.0-beta.1/build/macos/build-ffmpeg.sh")]
-    [InlineData("1.0.0", false, "https://github.com/pfoltynek/LayerPeek/blob/v1.0.0/build/windows/build-ffmpeg.sh")]
-    public void FFmpegBuildScriptLinkPointsToTheReleaseTagOfTheVersion(string version, bool macOS, string expected)
+    [InlineData("0.2.0", ThirdPartyLicenses.FFmpegBuildPlatform.MacOS, "https://github.com/pfoltynek/LayerPeek/blob/v0.2.0/build/macos/build-ffmpeg.sh")]
+    [InlineData("1.10.3", ThirdPartyLicenses.FFmpegBuildPlatform.MacOS, "https://github.com/pfoltynek/LayerPeek/blob/v1.10.3/build/macos/build-ffmpeg.sh")]
+    [InlineData("2.0.0-beta.1", ThirdPartyLicenses.FFmpegBuildPlatform.MacOS, "https://github.com/pfoltynek/LayerPeek/blob/v2.0.0-beta.1/build/macos/build-ffmpeg.sh")]
+    [InlineData("1.0.0", ThirdPartyLicenses.FFmpegBuildPlatform.Windows, "https://github.com/pfoltynek/LayerPeek/blob/v1.0.0/build/windows/build-ffmpeg.sh")]
+    [InlineData("1.2.0", ThirdPartyLicenses.FFmpegBuildPlatform.Linux, "https://github.com/pfoltynek/LayerPeek/blob/v1.2.0/build/linux/build-ffmpeg.sh")]
+    internal void FFmpegBuildScriptLinkPointsToTheReleaseTagOfTheVersion(string version, ThirdPartyLicenses.FFmpegBuildPlatform platform, string expected)
     {
         // User decision 2026-10-29: the release tag vX.Y.Z of the app version, never a branch (blob/main).
-        Assert.Equal(new Uri(expected), ThirdPartyLicenses.FFmpeg.BuildScriptUri(version, macOS));
+        Assert.Equal(new Uri(expected), ThirdPartyLicenses.FFmpeg.BuildScriptUri(version, platform));
     }
 
     [Theory]
-    [InlineData("1.0.0", false, "https://github.com/pfoltynek/LayerPeek/releases/download/v1.0.0/ffmpeg-source-1.0.0-windows.tar.xz")]
-    [InlineData("1.0.0", true, "https://github.com/pfoltynek/LayerPeek/releases/download/v1.0.0/ffmpeg-source-1.0.0-macos.tar.xz")]
-    [InlineData("2.0.0-beta.1", true, "https://github.com/pfoltynek/LayerPeek/releases/download/v2.0.0-beta.1/ffmpeg-source-2.0.0-beta.1-macos.tar.xz")]
-    public void FFmpegSourceArchiveLinkPointsToTheReleaseOfTheVersion(string version, bool macOS, string expected)
+    [InlineData("1.0.0", ThirdPartyLicenses.FFmpegBuildPlatform.Windows, "https://github.com/pfoltynek/LayerPeek/releases/download/v1.0.0/ffmpeg-source-1.0.0-windows.tar.xz")]
+    [InlineData("1.0.0", ThirdPartyLicenses.FFmpegBuildPlatform.MacOS, "https://github.com/pfoltynek/LayerPeek/releases/download/v1.0.0/ffmpeg-source-1.0.0-macos.tar.xz")]
+    [InlineData("2.0.0-beta.1", ThirdPartyLicenses.FFmpegBuildPlatform.MacOS, "https://github.com/pfoltynek/LayerPeek/releases/download/v2.0.0-beta.1/ffmpeg-source-2.0.0-beta.1-macos.tar.xz")]
+    [InlineData("1.2.0", ThirdPartyLicenses.FFmpegBuildPlatform.Linux, "https://github.com/pfoltynek/LayerPeek/releases/download/v1.2.0/ffmpeg-source-1.2.0-linux.tar.xz")]
+    internal void FFmpegSourceArchiveLinkPointsToTheReleaseOfTheVersion(string version, ThirdPartyLicenses.FFmpegBuildPlatform platform, string expected)
     {
         // T-199: the file release-build.ps1 attaches to the release vX.Y.Z (tag format of scripts/release.ps1).
-        Assert.Equal(new Uri(expected), ThirdPartyLicenses.FFmpeg.SourceArchiveUri(version, macOS));
+        Assert.Equal(new Uri(expected), ThirdPartyLicenses.FFmpeg.SourceArchiveUri(version, platform));
     }
 
     [Fact]
@@ -322,8 +326,8 @@ public sealed partial class ThirdPartyLicensesTests
         string tools = File.ReadAllText(Path.Combine(RepositoryRoot, "scripts", "ReleaseTools", "ReleaseTools.psm1"));
 
         Assert.Contains("\"ffmpeg-source-$Version-$Os.tar.xz\"", tools, StringComparison.Ordinal);
-        Assert.Equal("ffmpeg-source-1.0.0-windows.tar.xz", ThirdPartyLicenses.FFmpeg.SourceArchiveFileName("1.0.0", macOS: false));
-        Assert.Equal("ffmpeg-source-1.0.0-macos.tar.xz", ThirdPartyLicenses.FFmpeg.SourceArchiveFileName("1.0.0", macOS: true));
+        Assert.Equal("ffmpeg-source-1.0.0-windows.tar.xz", ThirdPartyLicenses.FFmpeg.SourceArchiveFileName("1.0.0", ThirdPartyLicenses.FFmpegBuildPlatform.Windows));
+        Assert.Equal("ffmpeg-source-1.0.0-macos.tar.xz", ThirdPartyLicenses.FFmpeg.SourceArchiveFileName("1.0.0", ThirdPartyLicenses.FFmpegBuildPlatform.MacOS));
     }
 
     [Fact]
@@ -334,8 +338,9 @@ public sealed partial class ThirdPartyLicensesTests
         string pinned = props.Descendants("Version").Single().Value;
 
         Assert.Equal(pinned, version);
-        Assert.Equal(ThirdPartyLicenses.FFmpeg.BuildScriptUri(version, macOS: true), ThirdPartyLicenses.FFmpeg.MacOSBuildScriptsUri);
-        Assert.Equal(ThirdPartyLicenses.FFmpeg.BuildScriptUri(version, macOS: false), ThirdPartyLicenses.FFmpeg.WindowsBuildScriptsUri);
+        Assert.Equal(ThirdPartyLicenses.FFmpeg.BuildScriptUri(version, ThirdPartyLicenses.FFmpegBuildPlatform.MacOS), ThirdPartyLicenses.FFmpeg.MacOSBuildScriptsUri);
+        Assert.Equal(ThirdPartyLicenses.FFmpeg.BuildScriptUri(version, ThirdPartyLicenses.FFmpegBuildPlatform.Windows), ThirdPartyLicenses.FFmpeg.WindowsBuildScriptsUri);
+        Assert.Equal(ThirdPartyLicenses.FFmpeg.BuildScriptUri(version, ThirdPartyLicenses.FFmpegBuildPlatform.Linux), ThirdPartyLicenses.FFmpeg.LinuxBuildScriptsUri);
         Assert.Contains($"/blob/v{pinned}/", ThirdPartyLicenses.FFmpeg.MacOSBuildScriptsUri.AbsoluteUri, StringComparison.Ordinal);
         Assert.Contains($"/blob/v{pinned}/", ThirdPartyLicenses.FFmpeg.WindowsBuildScriptsUri.AbsoluteUri, StringComparison.Ordinal);
         Assert.DoesNotContain("/blob/main/", ThirdPartyLicenses.FFmpeg.MacOSBuildScriptsUri.AbsoluteUri, StringComparison.Ordinal);
@@ -356,6 +361,21 @@ public sealed partial class ThirdPartyLicensesTests
         Assert.Contains("--enable-videotoolbox --enable-hwaccel=h264_videotoolbox", configure, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(configure, "--enable-hwaccel"));
         // T-147: recording only remuxes (--enable-muxer=mp4), it never encodes.
+        Assert.DoesNotContain("--enable-encoder", configure, StringComparison.Ordinal);
+        Assert.Contains("--enable-version3", configure, StringComparison.Ordinal);
+        Assert.Contains("--disable-autodetect", configure, StringComparison.Ordinal);
+        Assert.Contains("--enable-shared", configure, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FFmpegLinuxBuildIsLgplOnlyWithoutHardwareDecoders()
+    {
+        // T-256 (user decision 2026-11-28): the own LGPL 3 build, no external library and no hardware decoder (T-263).
+        string configure = ConfigureFlags().Match(File.ReadAllText(Path.Combine(RepositoryRoot, "build", "linux", "build-ffmpeg.sh"))).Groups[1].Value;
+
+        Assert.DoesNotContain("--enable-gpl", configure, StringComparison.Ordinal);
+        Assert.DoesNotContain("--enable-nonfree", configure, StringComparison.Ordinal);
+        Assert.DoesNotContain("--enable-hwaccel", configure, StringComparison.Ordinal);
         Assert.DoesNotContain("--enable-encoder", configure, StringComparison.Ordinal);
         Assert.Contains("--enable-version3", configure, StringComparison.Ordinal);
         Assert.Contains("--disable-autodetect", configure, StringComparison.Ordinal);
@@ -388,9 +408,9 @@ public sealed partial class ThirdPartyLicensesTests
     }
 
     [Fact]
-    public void FFmpegBuildsOfBothPlatformsHaveTheSameFeatures()
+    public void FFmpegBuildsOfAllPlatformsHaveTheSameFeatures()
     {
-        // T-202: the same container, protocol, parser and decoder set on both OS; only the platform lines differ
+        // T-202, T-256: the same container, protocol, parser and decoder set on every OS; only the platform lines differ
         // (architecture, toolchain, threads, the hardware decoder of the OS).
         static string[] Common(string flags) =>
         [
@@ -398,12 +418,16 @@ public sealed partial class ThirdPartyLicensesTests
                 .Where(static line => !line.StartsWith('#'))
                 .Where(static line => !line.Contains("hwaccel", StringComparison.Ordinal) && !line.StartsWith("--arch", StringComparison.Ordinal)
                     && !line.StartsWith("--target-os", StringComparison.Ordinal) && !line.StartsWith("--install-name-dir", StringComparison.Ordinal)
-                    && !line.Contains("--extra-", StringComparison.Ordinal) && !line.Contains("threads", StringComparison.Ordinal)),
+                    && !line.Contains("--extra-", StringComparison.Ordinal) && !line.Contains("threads", StringComparison.Ordinal)
+                    && !line.StartsWith("--cc=", StringComparison.Ordinal)),
         ];
 
         string mac = ConfigureFlags().Match(File.ReadAllText(Path.Combine(RepositoryRoot, "build", "macos", "build-ffmpeg.sh"))).Groups[1].Value;
 
+        string linux = ConfigureFlags().Match(File.ReadAllText(Path.Combine(RepositoryRoot, "build", "linux", "build-ffmpeg.sh"))).Groups[1].Value;
+
         Assert.Equal(Common(mac), Common(WindowsConfigureFlags()));
+        Assert.Equal(Common(mac), Common(linux));
         Assert.Contains("--enable-demuxer=rtsp,h264", Common(mac));
     }
 
@@ -525,6 +549,21 @@ public sealed partial class ThirdPartyLicensesTests
 
         Assert.True(pinned.Success);
         Assert.Equal(minimum, pinned.Groups[1].Value);
+    }
+
+    /// <summary>T-264: the AppImage runtime of the licences window is the one the release build checks and pins.</summary>
+    [Fact]
+    public void TheAppImageRuntimeIsThePinnedOne()
+    {
+        string module = File.ReadAllText(Path.Combine(RepositoryRoot, "scripts", "ReleaseTools", "ReleaseTools.psm1"));
+        Match commit = Regex.Match(module, @"Commit\s*=\s*'([0-9a-f]{40})'");
+        Assert.True(commit.Success);
+        Assert.StartsWith(ThirdPartyLicenses.AppImageRuntimeVersion, commit.Groups[1].Value, StringComparison.Ordinal);
+        ThirdPartyComponent runtime = Assert.Single(ThirdPartyLicenses.All, static c => c.Name == "AppImage runtime");
+        string text = ThirdPartyLicenses.ReadText(runtime);
+        Assert.Contains(commit.Groups[1].Value, text, StringComparison.Ordinal);
+        Assert.Contains("GNU LESSER GENERAL PUBLIC LICENSE", text, StringComparison.Ordinal);
+        Assert.Contains("appimage-runtime-source-<version>-linux.tar.xz", text, StringComparison.Ordinal);
     }
 
     // The first line of BUILD.txt: "... built by build/windows/build-ffmpeg.sh for win-arm64".

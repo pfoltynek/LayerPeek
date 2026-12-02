@@ -546,3 +546,116 @@ kopíruje 8 snímků/s, je skoro stejný jako software), drahá je **kopie z GPU
 paměť) a na slabším procesoru může vyjít jinak → T-125; bez lepšího výsledku jinde zůstává software (rozhoduje uživatel).
 Zlepšit kopii by šlo jen vlastním D3D11 interop (sdílená textura do rendereru bez kopie do procesoru), což T-206
 vylučuje (žádný Direct3D interop v C#).
+
+## Linux – měření a podklad pro VA-API (T-263)
+
+Změřeno 2026-11-29 na vývojovém stroji M5 (CachyOS, jádro 7.3, glibc 2.44, KDE Plasma 6 na Waylandu), AMD Ryzen 7 PRO
+7840U (8 jader / 16 vláken, governor `performance`, napájení ze sítě) s integrovanou Radeon 780M (Mesa 26.3.1, radeonsi,
+libva 2.24). Rozhodnutí uživatele 2026-11-28: na Linuxu zatím jen software, o VA-API se rozhodne po tomto měření.
+
+### Postup
+
+- **Aplikace:** Debug build (JIT; Native AOT na Linuxu je až T-255, práci dělá stejně nativní FFmpeg), knihovny FFmpeg
+  z `build/linux/build-ffmpeg.sh` (T-256, software, `thread_count = 1`). Izolovaný testovací režim
+  (`LAYERPEEK_TEST_DATA_DIR` ve scratchpadu, přípona instance), profil uživatele netknutý. Okna kamery se otevírala
+  položkou „Show camera“ v menu ikony přes DBusMenu, režim okna (normální / malý náhled) z `camera-windows.json`.
+- **Simulátor:** dvě instance `tools/PrusaSimulator` (`idle`, `--fps 25`), každá se svou kamerou: klip 1280 × 720
+  (1,04 Mb/s) a 1920 × 1080 (2,36 Mb/s), oba přepočtené libx264 z vestavěného klipu Buddy3D (Constrained Baseline, GOP 50,
+  `yuvj420p`, BT.709). Klipy s ~1080p ze skutečné nahrávky (`coreone-…-60s.mp4` z T-192) na tomto stroji nejsou;
+  přepočtený klip má jemnější obraz než skutečná kamera, dekodér je tak spíš víc zatížený.
+- **Scénáře:** bez okna (jen sledování), normální okno 960 × 540 (škálování 1,0, převod na 960 × 540 BGRA každého
+  snímku), malý náhled 320 × 180 (převádí jen splatné snímky), dvě okna (720p + 1080p). 15 s zahřátí, 30 s měření,
+  2 kola se střídaným pořadím. Že dekodérů běží tolik, kolik je oken, se kontrolovalo podle řádků „Camera video
+  decoding: software …“ v logu.
+- **Metriky:** CPU v % jednoho jádra (`utime + stime` z `/proc/<pid>/stat`), paměť na konci měření ze
+  `/proc/<pid>/smaps_rollup` (RSS, private = `Private_Clean + Private_Dirty`), pro srovnání CPU kompozitoru
+  (`kwin_wayland`). Čítače instrukcí ani cyklů (`perf`) na stroji nejsou; CPU % je při pevném governoru a napájení ze
+  sítě mezi koly stabilní (rozdíl ≤ 1 bod, u dvou oken 4 body).
+- **Zátěž:** load average před během 1,5–3,3; ve 2. kole běžel u 4 scénářů souběžně cizí build (load 34–60), výsledky
+  se od 1. kola liší o ≤ 1 bod.
+
+### Výsledky – aplikace, software (kolo 1 / kolo 2)
+
+| Scénář | CPU aplikace (% jádra) | CPU kwin_wayland | RSS MB | private MB |
+|---|---|---|---|---|
+| bez okna (jen sledování) | 0,4 / 0,4 | 6,7 / 7,6 | 187 / 187 | 82 / 82 |
+| normální okno 720p | **11,9 / 10,9** | 9,1 / 8,4 | 271 / 265 | 147 / 142 |
+| malý náhled 720p | **8,1 / 7,5** | 7,6 / 9,1 | 254 / 264 | 131 / 142 |
+| normální okno 1080p | **16,9 / 17,7** | 9,6 / 10,1 | 277 / 278 | 155 / 156 |
+| malý náhled 1080p | **12,0 / 12,2** | 8,2 / 9,2 | 269 / 269 | 147 / 146 |
+| dvě okna (720p + 1080p) | **31,7 / 27,9** | 8,7 / 7,7 | 294 / 292 | 176 / 175 |
+| dva malé náhledy (720p + 1080p) | **17,4 / 17,3** | 9,8 / 8,1 | 280 / 283 | 163 / 165 |
+
+- První okno přidá ~60–75 MB private (vykreslování Avalonie, buffery FFmpeg, převodník), každé další ~20–30 MB.
+- Kompozitor má i bez okna kamery 6–8 % (plocha uživatele); okno kamery mu přidá 1–3 body.
+
+### Orientační srovnání se VA-API (systémový FFmpeg)
+
+Build T-256 VA-API nemá, proto orientačně systémovým `ffmpeg` 9.1 (Arch, `--enable-vaapi`) na stejných klipech:
+1 vlákno dekodéru, tempo 25 snímků/s (`-re`), 20 s, CPU procesu z `getrusage`, 2 kola. Převod na 960 × 540 BGRA
+(`scale` + `format=bgra`, swscale bilinear) odpovídá normálnímu oknu aplikace.
+
+| Varianta | 720p: CPU % · max. RSS MB | 1080p: CPU % · max. RSS MB |
+|---|---|---|
+| software, jen dekódování | 4,1 / 4,0 · 67 | 9,7 / 7,8 · 74 |
+| software + převod BGRA (≈ okno) | **11,3 / 11,6** · 76 | **16,5 / 17,3** · 83 |
+| VA-API + kopie z GPU (NV12), bez převodu | 3,1 / 3,3 · 112 | 5,4 / 5,5 · 115 |
+| VA-API + kopie z GPU + převod BGRA (≈ okno) | **11,7 / 11,3** · 121 | **16,4 / 15,7** · 124 |
+| VA-API, snímek zůstane v GPU (spodní mez) | 1,6 / 1,6 · 105 | 2,6 / 1,8 · 108 |
+| VA-API + zmenšení v GPU (`scale_vaapi`) + kopie + převod | 15,7 / 10,7 · 123 | 12,0 / 11,7 · 120 |
+
+- **Normální okno:** VA-API neušetří nic (720p ±0, 1080p −0,1 až −1,6 bodu). Samotné dekódování je na tomto procesoru
+  levné (720p 4 %, 1080p 8–10 % jádra); drahý je převod na BGRA a u VA-API navíc čtení snímku z paměti GPU (na APU
+  nekešovaná sdílená paměť), které úsporu dekódování sní.
+- **Malý náhled:** převádí se jen pár snímků za sekundu, dekóduje se každý. Odhad podle řádků výše: −3 body (720p)
+  a −6 až −8 bodů (1080p) na kameru, tj. −35 až −55 % CPU náhledu; jediný scénář, kde by VA-API pomohlo.
+- **Paměť:** +40–50 MB na proces (uživatelská část ovladače Mesa, libva, pool povrchů dekodéru); mez návrhu (T-192) je
+  ≤ 40 MB na stream.
+- **Zmenšení v GPU** by potřebovalo `libavfilter` (build T-256 ho vypíná) a vlastní cestu snímku; výsledek je
+  nestabilní a nijak výrazně lepší.
+- Čísla jsou z jiného buildu (systémový FFmpeg 9.1, gcc, jiné volby), proto jen orientačně; měřit by se muselo znovu
+  s buildem T-256 + `--enable-vaapi` a v aplikaci (`av_hwframe_map` místo kopie, T-203).
+
+### Co by VA-API znamenalo (podklad pro rozhodnutí)
+
+- **Licence:** libva (MIT), ovladače Mesa (MIT), Intel `intel-media-driver` (MIT / BSD-3-Clause), `nvidia-vaapi-driver`
+  (MIT). FFmpeg s `--enable-vaapi` zůstává LGPL 3 (VA-API není `--enable-gpl` ani `--enable-nonfree`). Licenčně v pořádku.
+- **Build a závislosti:** `--enable-vaapi` (+ `vaapi_drm`; `vaapi_x11` vypnout) potřebuje při buildu hlavičky libva
+  (`libva-dev` v kontejneru Ubuntu 24.04) a **`libavutil.so` pak má `NEEDED libva.so.2` a `libva-drm.so.2`** – FFmpeg
+  libva nenačítá dynamicky (`dlopen`), na rozdíl od NVDEC (`ffnvcodec`). Porušuje to zásadu T-202 / T-256 „bez externích
+  knihoven, jen glibc“ (kontrola NEEDED v `build-ffmpeg.sh`) a **bez libva v systému by nešla načíst ani softwarová
+  kamera**. Možnosti:
+  1. libva přibalit do AppImage (T-266, ~250 kB, MIT). Riziko: libva hledá ovladače ve složce zakompilované při buildu
+     (Ubuntu/Debian `/usr/lib/x86_64-linux-gnu/dri`, Arch `/usr/lib/dri`, Fedora `/usr/lib64/dri`), takže aplikace by
+     musela nastavit `LIBVA_DRIVERS_PATH` se seznamem složek; a přibalená libva musí být **novější** než ovladače
+     systému (ovladač exportuje `__vaDriverInit_1_<verze>` a libva hledá jen od své verze dolů) – tedy libva vlastním
+     buildem z nejnovějších zdrojů, ne z Ubuntu 24.04 (libva 2.20 by ovladače rolling distribucí nenačetla).
+  2. libva ze systému jako požadovaná závislost AppImage (balíček `libva2` / `libva`) – jednodušší, ale bez ní kamera
+     nefunguje vůbec; na čistých instalacích ověřit (M1–M5).
+  3. Druhá sada knihoven FFmpeg s VA-API vedle softwarové, načtená jen při úspěšném `dlopen("libva.so.2")` – bez rizika
+     pro software, ale dvojnásobná velikost a složitější načítání (`FFmpegRuntime`).
+- **Ovladače na distribucích matice T-270:**
+
+  | GPU | M1/M2/M3 Ubuntu | M4 Debian 13 | M5 Arch / CachyOS |
+  |---|---|---|---|
+  | AMD (radeonsi) | `mesa-va-drivers`, H.264 ano | `mesa-va-drivers` (main), H.264 ano | v balíčku `mesa`, H.264 ano (ověřeno zde: `vainfo` hlásí H.264 CB/Main/High VLD) |
+  | Intel (Gen 8+) | `intel-media-va-driver` (iHD; ve výchozí instalaci ověřit), starší `i965-va-driver` | `intel-media-va-driver` (main; `-non-free` jen pro kódování) | `intel-media-driver` doinstalovat |
+  | NVIDIA (proprietární) | jen komunitní `nvidia-vaapi-driver` (NVDEC, universe; potřebuje `nvidia-drm.modeset=1`, laděný hlavně pro Firefox) | `nvidia-vaapi-driver` (contrib) | `libva-nvidia-driver` |
+  | NVIDIA (nouveau), VM | ne / jen velmi staré GPU; VM bez GPU nic (zůstane software) | stejně | stejně |
+
+  Názvy balíčků a složek jsou z dokumentace distribucí, na M1–M4 neověřené; ověřeno jen M5 s AMD.
+  Mimo matici: Fedora a openSUSE dodávají Mesa bez H.264 VA-API (patenty; Fedora jen `mesa-freeworld` z RPM Fusion).
+  Návrat k softwaru T-203 by tyto případy pokryl (zařízení nevznikne / hwaccel se neinicializuje → software).
+- **Bezpečnost (T-050):** data řezů z nedůvěryhodné kamery by zpracoval i ovladač GPU v procesu aplikace (Mesa / iHD
+  běží v uživatelském prostoru procesu, na rozdíl od `VTDecoderXPCService` na macOS).
+- **Odhad práce (bez rozhodnutí o variantě 1–3):** build a balení 1,5–3 dny (libva v kontejneru nebo vlastní build,
+  úprava kontroly NEEDED a licencí, `LIBVA_DRIVERS_PATH`, AppImage T-266), Camera.FFmpeg 0,5–1 den (`AV_HWDEVICE_TYPE_VAAPI`
+  na render node `/dev/dri/renderD128`, mapování vs. kopie jako T-206, přepínač `vaapi`, testy jako
+  `HardwareDecodingDeviceTests`), měření a ověření na M1–M5 s Intel / AMD / NVIDIA 1–2 dny. Celkem ~3–6 dní plus ruční
+  ověření na hardwaru, který tu není (Intel, NVIDIA).
+- **Rozhodnutí uživatele 2026-11-29 (T-263, otázka 2): VA-API se neimplementuje, „Automaticky“ na Linuxu = software**
+  (doporučení agenta). Na tomto stroji VA-API
+  v okně kamery nic neušetří (jako D3D11VA na Windows v T-206), malý náhled by ušetřil 3–8 bodů jádra na kameru za cenu
+  +40–50 MB paměti, nové systémové závislosti, která ohrozí i softwarovou cestu, a 3–6 dní práce. Znovu otevřít,
+  pokud uživatelé se slabým procesorem (např. Raspberry Pi / ARM, starší Intel) hlásí vysoké zatížení – pak nejdřív
+  změřit na takovém stroji a zvážit variantu 3.

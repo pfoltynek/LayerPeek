@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LayerPeek.App.Localization"
+        x:Class="LayerPeek.App.Windows.TrayUnavailableWindow"
+        x:DataType="loc:LocalizedStrings"
+        AutomationProperties.AutomationId="TrayUnavailableWindow"
+        Title="{Binding [TrayUnavailableTitle], Source={x:Static loc:LocalizedStrings.Instance}}"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        WindowStartupLocation="CenterScreen">
+  <!--
+    T-260 (Linux, user decision 2026-11-28): the desktop shows no tray icons (no StatusNotifierItem host), so the app cannot
+    be used. The reason and the way out (GNOME: the AppIndicator extension), the manual, and Quit; closing quits too. A fixed
+    width like the About window, so a long translation wraps instead of widening the window.
+  -->
+  <StackPanel Margin="24" Spacing="16" Width="420">
+    <TextBlock Text="{Binding [TrayUnavailableTitle], Source={x:Static loc:LocalizedStrings.Instance}}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock AutomationProperties.AutomationId="TrayUnavailableMessage"
+               Text="{Binding [TrayUnavailableMessage], Source={x:Static loc:LocalizedStrings.Instance}}"
+               TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button x:Name="OpenManualButton"
+              AutomationProperties.AutomationId="TrayUnavailableOpenManual"
+              Content="{Binding [TrayUnavailableOpenManual], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnOpenManual" />
+      <Button x:Name="QuitButton"
+              AutomationProperties.AutomationId="TrayUnavailableQuit"
+              Classes="accent"
+              IsDefault="True"
+              IsCancel="True"
+              Content="{Binding [TrayUnavailableQuit], Source={x:Static loc:LocalizedStrings.Instance}}"
+              Click="OnQuit" />
+    </StackPanel>
+  </StackPanel>
+</Window>

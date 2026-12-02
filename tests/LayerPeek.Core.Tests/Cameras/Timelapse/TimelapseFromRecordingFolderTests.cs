@@ -101,6 +101,10 @@ public sealed class TimelapseFromRecordingFolderTests : IDisposable
         TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         ScriptedRecordings files = new();
         files.Add(recording, new RecordingScript { Hold = (25 * 31, gate.Task) }, fileBytes: 100);
+        // Add writes the file again: it gets its age back, so that the rotation takes it before the new timelapse (both
+        // start with the same time in their names, the time of writing decides). Without it both can carry the same time
+        // of writing (a file system with a coarse clock, e.g. tmpfs on Linux) and the rotation picks either one first.
+        File.SetLastWriteTimeUtc(recording, Now.AddDays(-2));
         // The recording looks 2 GB large, over the smallest limit of 1 GB: the rotation wants it gone.
         CountingStorage storage = new(recording, 2_000_000_000);
         await using CameraRecordingService service = new(

@@ -11,7 +11,7 @@ depends_on: [T-101, T-109, T-110]
 ## Cíl
 Tlačítka v okně Nastavení mají dnes výchozí výšku Fluent (headless macOS asi 28 DIP, Windows se Segoe UI asi 30–32 DIP),
 tedy méně než cílových 32 DIP pro cíl klepnutí. Zjistil to ui-designer při revizi T-101 (2026-10-30, nález 2 a otevřená
-otázka Q6 v `tasks/in-progress/T-101-test-notification.md`). Uživatel 2026-10-30 rozhodl vyřešit to samostatným úkolem
+otázka Q6 v `tasks/done/T-101-test-notification.md`). Uživatel 2026-10-30 rozhodl vyřešit to samostatným úkolem
 pro celé okno (varianta A z Q6).
 
 ## Rozsah
@@ -174,7 +174,7 @@ výšky tlačítek ≥ 32 DIP všude (test), mezery na mřížce 4/8 se nezměni
 nedotýká sousedního prvku (nejmenší mezera 4 DIP u tlačítek v záhlaví oznámení, nález 1 T-101 platí dál), vnitřní
 tlačítka šablon beze změny. Případ 10 widgetů vyřešen variantou A z Q1.
 
-Podklady: revize ui-designer v `tasks/in-progress/T-101-test-notification.md` (sekce `### Revize ui-designer
+Podklady: revize ui-designer v `tasks/done/T-101-test-notification.md` (sekce `### Revize ui-designer
 (2026-10-30)`, nálezy 1 a 2, otázka Q6). Závislost na T-101, T-109 a T-110 je jen kvůli pořadí: všechny tři mění
 `SettingsWindow.axaml` a snímky `settings-*`, takže by se jinak snímky přegenerovávaly dvakrát a vznikaly by
 konflikty při slučování.

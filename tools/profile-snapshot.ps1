@@ -26,6 +26,15 @@
       - %APPDATA%\LayerPeek and %LOCALAPPDATA%\LayerPeek (files with size and SHA-256),
       - the Startup folder of the user (every file),
       - target names of the Credential Manager entries that contain "LayerPeek" (cmdkey /list, no secrets).
+    Watched on Linux (T-274; the XDG base directories of the environment, ~/.local/share etc. without them):
+      - $XDG_DATA_HOME/LayerPeek, $XDG_CONFIG_HOME/LayerPeek, $XDG_STATE_HOME/LayerPeek (logs) and
+        $XDG_CACHE_HOME/LayerPeek (files with size and SHA-256),
+      - $XDG_CONFIG_HOME/autostart (every file, whoever it belongs to),
+      - the application menu entries and icons of the AppImage (T-266): files named LayerPeek* under
+        $XDG_DATA_HOME/applications and $XDG_DATA_HOME/icons/hicolor,
+      - the "account" attributes of the Secret Service items of LayerPeek (attribute service=LayerPeek, read over D-Bus
+        with gdbus: only the attributes, never a secret; nothing is unlocked and no keyring daemon is started - without
+        a running Secret Service the keyring is reported as not checked).
 
     The script only reads: it creates, changes and deletes nothing but the -Save file. Files that cannot be read (held
     open without sharing) are listed with their size and "unreadable" instead of a hash.
@@ -81,7 +90,41 @@ function Get-WatchedLocations {
             'Startup'                  = [Environment]::GetFolderPath('Startup')
         }
     }
-    throw 'Only macOS and Windows are supported.'
+    if ($IsLinux) {
+        $data = Get-XdgBaseDirectory -Variable 'XDG_DATA_HOME' -HomeDirectory $HomeDirectory
+        $config = Get-XdgBaseDirectory -Variable 'XDG_CONFIG_HOME' -HomeDirectory $HomeDirectory
+        return [ordered]@{
+            '$XDG_DATA_HOME/LayerPeek'                 = Join-Path $data 'LayerPeek'
+            '$XDG_CONFIG_HOME/LayerPeek'               = Join-Path $config 'LayerPeek'
+            '$XDG_STATE_HOME/LayerPeek'                = Join-Path (Get-XdgBaseDirectory -Variable 'XDG_STATE_HOME' -HomeDirectory $HomeDirectory) 'LayerPeek'
+            '$XDG_CACHE_HOME/LayerPeek'                = Join-Path (Get-XdgBaseDirectory -Variable 'XDG_CACHE_HOME' -HomeDirectory $HomeDirectory) 'LayerPeek'
+            '$XDG_CONFIG_HOME/autostart'               = Join-Path $config 'autostart'
+            '$XDG_DATA_HOME/applications/LayerPeek*'   = [pscustomobject]@{ Path = Join-Path $data 'applications'; Filter = 'LayerPeek*' }
+            '$XDG_DATA_HOME/icons/hicolor/**/LayerPeek*' = [pscustomobject]@{ Path = Join-Path $data 'icons' 'hicolor'; Filter = 'LayerPeek*' }
+        }
+    }
+    throw 'Only macOS, Windows and Linux are supported.'
+}
+
+<#
+.SYNOPSIS
+    An XDG base directory: the variable when it holds an absolute path (the XDG Base Directory Specification ignores a
+    relative one), else its default under the home directory.
+#>
+function Get-XdgBaseDirectory {
+    param(
+        [Parameter(Mandatory)] [ValidateSet('XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME')] [string] $Variable,
+        [string] $HomeDirectory = [Environment]::GetFolderPath('UserProfile'),
+        [scriptblock] $GetVariable = { param($name) [Environment]::GetEnvironmentVariable($name) }
+    )
+    $value = & $GetVariable $Variable
+    if ($value -and [System.IO.Path]::IsPathRooted($value)) { return $value }
+    switch ($Variable) {
+        'XDG_DATA_HOME' { Join-Path $HomeDirectory '.local' 'share' }
+        'XDG_CONFIG_HOME' { Join-Path $HomeDirectory '.config' }
+        'XDG_STATE_HOME' { Join-Path $HomeDirectory '.local' 'state' }
+        'XDG_CACHE_HOME' { Join-Path $HomeDirectory '.cache' }
+    }
 }
 
 <#
@@ -116,7 +159,8 @@ function Get-LaunchServicesEntries {
     empty folder is a change too.
 #>
 function Get-FolderState {
-    param([Parameter(Mandatory)] [string] $Path)
+    # -Filter: only the files whose name matches (wildcard), in any subfolder; folders are then not listed themselves.
+    param([Parameter(Mandatory)] [string] $Path, [string] $Filter)
     if (Test-Path -LiteralPath $Path -PathType Leaf) {
         # A watched file (a Preferences plist, T-019).
         $item = Get-Item -LiteralPath $Path -Force
@@ -127,6 +171,7 @@ function Get-FolderState {
     $root = (Get-Item -LiteralPath $Path -Force).FullName.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
     $lines = foreach ($item in Get-ChildItem -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue) {
         $relative = $item.FullName.Substring($root.Length).Replace('\', '/')
+        if ($Filter -and ($item.PSIsContainer -or $item.Name -notlike $Filter)) { continue }
         if ($item.PSIsContainer) { "$relative/"; continue }
         $hash = try { (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant() } catch { 'unreadable' }
         "$relative  $($item.Length)  $hash"
@@ -178,10 +223,38 @@ function Get-WindowsCredentialTargets {
 
 <#
 .SYNOPSIS
-    The name of the place of the saved passwords in a state: the Credential Manager on Windows, the Keychain elsewhere.
+    The "account" attributes of the Secret Service items of LayerPeek (attribute service=LayerPeek, the items of
+    src/LayerPeek.App/Platform/Linux/LinuxSecretStore.cs) as lines "LayerPeek/<account>", sorted, as one array (also
+    (nothing when there is none); a single $null when no Secret Service runs or it cannot be asked.
+.DESCRIPTION
+    Only D-Bus calls that read: NameHasOwner (so that a call never starts a keyring daemon through D-Bus activation),
+    SearchItems and the Attributes property of each item. No secret is requested and nothing is unlocked; an item whose
+    attributes cannot be read is listed by its object path.
+#>
+function Get-LinuxSecretServiceItems {
+    param([scriptblock] $Call = { param([string[]] $arguments) & gdbus call --session @arguments 2>$null })
+    try {
+        $owner = [string] (& $Call @('--dest', 'org.freedesktop.DBus', '--object-path', '/org/freedesktop/DBus', '--method', 'org.freedesktop.DBus.NameHasOwner', 'org.freedesktop.secrets'))
+    }
+    catch { return $null }
+    if ($owner -notmatch '^\(true,\)') { return $null }
+    $found = [string] (& $Call @('--dest', 'org.freedesktop.secrets', '--object-path', '/org/freedesktop/secrets', '--method', 'org.freedesktop.Secret.Service.SearchItems', "{'service': 'LayerPeek'}"))
+    if (-not $found) { return $null }
+    $paths = @([regex]::Matches($found, "'(/org/freedesktop/secrets/[^']+)'") | ForEach-Object { $_.Groups[1].Value })
+    $lines = foreach ($path in $paths) {
+        $attributes = [string] (& $Call @('--dest', 'org.freedesktop.secrets', '--object-path', $path, '--method', 'org.freedesktop.DBus.Properties.Get', 'org.freedesktop.Secret.Item', 'Attributes'))
+        if ($attributes -match "'account': '(?<account>[^']*)'") { "LayerPeek/$($Matches.account)" } else { "LayerPeek/(attributes not readable) $path" }
+    }
+    @($lines | Sort-Object -Unique -CaseSensitive)
+}
+
+<#
+.SYNOPSIS
+    The name of the place of the saved passwords in a state: the Credential Manager on Windows, the Secret Service on
+    Linux, the Keychain on macOS.
 #>
 function Get-CredentialsPlace {
-    if ($IsWindows) { 'Credential Manager' } else { 'Keychain services' }
+    if ($IsWindows) { 'Credential Manager' } elseif ($IsLinux) { 'Secret Service' } else { 'Keychain services' }
 }
 
 <#
@@ -193,10 +266,14 @@ function Get-ProfileState {
         [System.Collections.IDictionary] $Locations = (Get-WatchedLocations),
         [scriptblock] $LoginItems = $(if ($IsMacOS) { { Get-MacLoginItems } } else { $null }),
         [scriptblock] $LaunchServices = $(if ($IsMacOS) { { Get-LaunchServicesEntries } } else { $null }),
-        [scriptblock] $Credentials = $(if ($IsMacOS) { { Get-MacKeychainServices } } elseif ($IsWindows) { { Get-WindowsCredentialTargets } } else { $null })
+        [scriptblock] $Credentials = $(if ($IsMacOS) { { Get-MacKeychainServices } } elseif ($IsWindows) { { Get-WindowsCredentialTargets } } elseif ($IsLinux) { { Get-LinuxSecretServiceItems } } else { $null })
     )
     $state = [ordered]@{}
-    foreach ($name in $Locations.Keys) { $state[$name] = @(Get-FolderState -Path $Locations[$name]) }
+    foreach ($name in $Locations.Keys) {
+        # A folder, or (Linux) a folder with a file name filter.
+        $location = $Locations[$name]
+        $state[$name] = if ($location -is [string]) { @(Get-FolderState -Path $location) } else { @(Get-FolderState -Path $location.Path -Filter $location.Filter) }
+    }
     if ($LoginItems) {
         # Assigned in each branch: an 'if' expression would turn an empty list into $null ("not readable").
         $items = & $LoginItems
@@ -206,7 +283,11 @@ function Get-ProfileState {
         $entries = & $LaunchServices
         if ($null -eq $entries) { $state['LaunchServices'] = $null } else { $state['LaunchServices'] = [string[]] @($entries) }
     }
-    if ($Credentials) { $state[(Get-CredentialsPlace)] = @(& $Credentials) }
+    if ($Credentials) {
+        # A single $null = not readable (the Secret Service on Linux); no output = no entry.
+        $stored = @(& $Credentials)
+        if ($stored.Count -eq 1 -and $null -eq $stored[0]) { $state[(Get-CredentialsPlace)] = $null } else { $state[(Get-CredentialsPlace)] = [string[]] $stored }
+    }
     $state
 }
 

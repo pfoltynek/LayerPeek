@@ -27,7 +27,9 @@ internal static unsafe partial class TcpListenerTable
     public static IPEndPoint[] Listeners(int port) =>
         OperatingSystem.IsWindows()
             ? [.. WindowsListeners(AddressFamilyIPv4, port), .. WindowsListeners(AddressFamilyIPv6, port)]
-            : [.. IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Where(e => e.Port == port)];
+            // Distinct: on Linux the table is read from /proc/net/tcp(6), which repeats rows when sockets come and go while
+            // it is read (seen in the build container with the other test assemblies running, T-264).
+            : [.. IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Where(e => e.Port == port).Distinct()];
 
     /// <summary>Whether anything listens on <paramref name="port"/>.</summary>
     public static bool IsListening(int port) => Listeners(port).Length != 0;

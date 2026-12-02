@@ -22,6 +22,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\LayerPeek.App.Tests\Diagnostics\DiagnosticsFakes.cs" Link="Shared\DiagnosticsFakes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LayerPeek.App.Tests\Platform\FakeLocalNetworkPrivacy.cs" Link="Shared\FakeLocalNetworkPrivacy.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LayerPeek.App.Tests\Settings\NotificationSettingsFakes.cs" Link="Shared\NotificationSettingsFakes.cs" />
+    <!-- T-258: the notification center in memory, for the Linux notification side of the settings window. -->
+    <Compile Include="$(MSBuildThisFileDirectory)..\LayerPeek.App.Tests\Notifications\UserNotificationFakes.cs" Link="Shared\UserNotificationFakes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LayerPeek.App.Tests\Settings\DetectionFakes.cs" Link="Shared\DetectionFakes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LayerPeek.App.Tests\Updates\UpdateFakes.cs" Link="Shared\UpdateFakes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LayerPeek.App.Tests\Platform\RecordingAppPresence.cs" Link="Shared\RecordingAppPresence.cs" />

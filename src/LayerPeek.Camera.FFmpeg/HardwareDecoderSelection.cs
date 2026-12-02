@@ -8,19 +8,21 @@ namespace LayerPeek.Camera.FFmpeg;
 /// The one place that decides which hardware decoder "hardware decoding" means (T-203, user decisions 2026-11-12, T-192
 /// questions 2–4): <see cref="CameraHardwareDecoding.Off"/> is always software; <see cref="CameraHardwareDecoding.Automatic"/>
 /// is VideoToolbox on macOS and software on Windows until the measurement of T-125 and a decision of the user change it
-/// (then only this rule changes, the saved setting stays; T-206 made D3D11VA ready behind the Debug test switch). Other
-/// device types (DXVA2, D3D12VA, NVDEC, QSV, AMF, Vulkan) are never used.
+/// (then only this rule changes, the saved setting stays; T-206 made D3D11VA ready behind the Debug test switch). Linux is
+/// software too (T-263: the Linux build of T-256 has no hardware decoder; VA-API waits for a decision of the user). Other
+/// device types (DXVA2, D3D12VA, NVDEC, QSV, AMF, Vulkan, VA-API, VDPAU) are never used.
 /// </summary>
 internal static class HardwareDecoderSelection
 {
     /// <summary>The device <paramref name="mode"/> asks for on the running OS; <c>AV_HWDEVICE_TYPE_NONE</c> is software.</summary>
     public static AVHWDeviceType Select(CameraHardwareDecoding mode) => Select(mode, OperatingSystem.IsMacOS());
 
-    /// <summary>The device <paramref name="mode"/> asks for on macOS (<paramref name="isMacOS"/>) or elsewhere (Windows).</summary>
+    /// <summary>The device <paramref name="mode"/> asks for on macOS (<paramref name="isMacOS"/>) or elsewhere (Windows, Linux).</summary>
     public static AVHWDeviceType Select(CameraHardwareDecoding mode, bool isMacOS) => mode switch
     {
         CameraHardwareDecoding.Off => AVHWDeviceType.AV_HWDEVICE_TYPE_NONE,
-        // Windows (D3D11VA, T-206) stays software until T-125 measured it and the user decided.
+        // Windows (D3D11VA, T-206) stays software until T-125 measured it and the user decided; Linux (VA-API) until the
+        // user decided after T-263.
         CameraHardwareDecoding.Automatic => isMacOS ? AVHWDeviceType.AV_HWDEVICE_TYPE_VIDEOTOOLBOX : AVHWDeviceType.AV_HWDEVICE_TYPE_NONE,
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown hardware decoding setting."),
     };

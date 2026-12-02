@@ -92,7 +92,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) {
-    throw 'The end-to-end tests of the real app run on Windows only.'
+    # Linux (T-274): the browser tests run in a normal dotnet test, the AppImage update test with LAYERPEEK_E2E=1.
+    throw ('The end-to-end tests of the real app run on Windows only.' + $(if ($IsLinux) { ' On Linux: dotnet test runs the browser tests (tests/LayerPeek.E2E.Tests); LAYERPEEK_E2E=1 dotnet test --project tests/LayerPeek.App.Tests runs the AppImage update test.' } else { '' }))
 }
 
 $root = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')))

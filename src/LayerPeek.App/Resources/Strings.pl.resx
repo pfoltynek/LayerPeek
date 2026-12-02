@@ -891,6 +891,9 @@
   <data name="LicensesFFmpegBuildScripts" xml:space="preserve">
     <value>Konfiguracja i skrypt kompilacji (LayerPeek)</value>
   </data>
+  <data name="LicensesFFmpegNoteLinux" xml:space="preserve">
+    <value>FFmpeg jest udostępniany na licencji GNU LGPL w wersji 3 lub nowszej. Aplikacja używa niezmodyfikowanego wydania FFmpeg, skompilowanego jako LGPL z oficjalnego kodu źródłowego, i łączy je dynamicznie: biblioteki libavcodec, libavformat, libavutil i libswscale (.so) obok aplikacji można zastąpić zgodną kompilacją FFmpeg (te same wersje bibliotek, np. libavcodec.so.63).</value>
+  </data>
   <data name="LicensesFFmpegNoteMacOS" xml:space="preserve">
     <value>FFmpeg jest udostępniany na licencji GNU LGPL w wersji 3 lub nowszej. Aplikacja używa niezmodyfikowanego wydania FFmpeg, skompilowanego jako LGPL z oficjalnego kodu źródłowego, i łączy je dynamicznie: biblioteki libavcodec, libavformat, libavutil i libswscale (.dylib) w LayerPeek.app/Contents/MacOS można zastąpić zgodną kompilacją FFmpeg (te same wersje bibliotek, np. libavcodec.63.dylib). Aplikację trzeba następnie ponownie podpisać; wystarczy podpis ad hoc.</value>
   </data>
@@ -902,6 +905,9 @@
   </data>
   <data name="LicensesComponentDotNet" xml:space="preserve">
     <value>Środowisko uruchomieniowe .NET (Native AOT, wkompilowane w aplikację)</value>
+  </data>
+  <data name="LicensesComponentNWayland" xml:space="preserve">
+    <value>NWayland (tylko Linux)</value>
   </data>
   <data name="LicensesComponentTmdsDBus" xml:space="preserve">
     <value>Tmds.DBus.Protocol (tylko Linux)</value>
@@ -920,6 +926,9 @@
   </data>
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Zapamiętaj ostatnią pozycję i rozmiar</value>
+  </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>W Waylandzie okna rozmieszcza środowisko: monitor i pozycja poniżej nie są używane, a „Zawsze na wierzchu” nie działa. Reguła okna utrzyma mały podgląd na wierzchu (zob. instrukcja) lub użyj X11 na karcie Ogólne.</value>
   </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>Gdy włączone, poniższe wartości są używane tylko, dopóki okno nie ma zapamiętanej pozycji. Zapisz stosuje je przy następnym otwarciu, Zastosuj od razu.</value>
@@ -2043,5 +2052,86 @@
   </data>
   <data name="TextBoxSelectAll" xml:space="preserve">
     <value>_Zaznacz wszystko</value>
+  </data>
+  <data name="SettingsUseX11" xml:space="preserve">
+    <value>Używaj X11 (XWayland) zamiast Waylanda</value>
+  </data>
+  <data name="SettingsUseX11Hint" xml:space="preserve">
+    <value>Działa po ponownym uruchomieniu. Włącz tylko wtedy, gdy okna nie działają poprawnie w Waylandzie.</value>
+  </data>
+  <data name="TrayUnavailableTitle" xml:space="preserve">
+    <value>LayerPeek nie ma ikony w zasobniku systemowym</value>
+  </data>
+  <data name="TrayUnavailableMessage" xml:space="preserve">
+    <value>LayerPeek działa w zasobniku systemowym, ale to środowisko nie wyświetla ikon w zasobniku (StatusNotifierItem). W GNOME zainstaluj i włącz rozszerzenie AppIndicator, a następnie uruchom LayerPeek ponownie. Instrukcja opisuje, jak to zrobić.</value>
+  </data>
+  <data name="TrayUnavailableOpenManual" xml:space="preserve">
+    <value>Otwórz instrukcję</value>
+  </data>
+  <data name="TrayUnavailableQuit" xml:space="preserve">
+    <value>Zakończ</value>
+  </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>Nie działa żaden pęk kluczy (Secret Service): hasło jest pamiętane tylko do zamknięcia LayerPeek. Aby je zapisać, zainstaluj GNOME Keyring, KWallet lub KeePassXC.</value>
+  </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Przenieś plik AppImage LayerPeek do folderu, w którym możesz zapisywać, na przykład ~/Applications; wtedy będzie mógł się sam aktualizować.</value>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>Skonfiguruj LayerPeek</value>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek działa z pliku {0}. Wybierz, co skonfigurować; możesz to później zmienić w Ustawieniach, Start i aktualizacje.</value>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Dodaj do menu</value>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Nie teraz</value>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Menu aplikacji</value>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek jest w menu aplikacji.</value>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek nie jest w menu aplikacji.</value>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Usuń z menu</value>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>Nie udało się w pełni zmienić menu aplikacji; przyczyna jest w logu.</value>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Odinstaluj…</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Odinstaluj LayerPeek</value>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek zostanie usunięty z menu aplikacji i zakończy działanie. Ustawienia, dane i zapisane hasła pozostaną; jak je usunąć, opisuje podręcznik. Następnie sam usuń plik AppImage:</value>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Otwórz folder</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Odinstaluj i zakończ</value>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (na początku pliku AppImage, tylko Linux)</value>
+  </data>
+  <data name="SettingsStartAfterLogin" xml:space="preserve">
+    <value>Uruchamiaj po zalogowaniu</value>
+  </data>
+  <data name="SettingsNeedsAppImage" xml:space="preserve">
+    <value>Dostępne tylko, gdy LayerPeek działa ze swojego pliku AppImage, nie w wersji deweloperskiej.</value>
+  </data>
+  <data name="AppMenuOfferMenuOption" xml:space="preserve">
+    <value>Dodaj do menu aplikacji (okna i powiadomienia otrzymają też ikonę LayerPeek)</value>
+  </data>
+  <data name="AppMenuOfferApply" xml:space="preserve">
+    <value>Zastosuj</value>
   </data>
 </root>

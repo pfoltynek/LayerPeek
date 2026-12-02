@@ -891,6 +891,9 @@
   <data name="LicensesFFmpegBuildScripts" xml:space="preserve">
     <value>Konfigurácia a skript buildu (LayerPeek)</value>
   </data>
+  <data name="LicensesFFmpegNoteLinux" xml:space="preserve">
+    <value>FFmpeg je licencovaný pod GNU LGPL verzie 3 alebo novšej. Aplikácia používa neupravené vydanie FFmpeg, zostavené z oficiálnych zdrojových kódov ako LGPL build, a linkuje ho dynamicky: knižnice libavcodec, libavformat, libavutil a libswscale (.so) vedľa aplikácie možno nahradiť kompatibilným buildom FFmpeg (rovnaké verzie knižníc, napr. libavcodec.so.63).</value>
+  </data>
   <data name="LicensesFFmpegNoteMacOS" xml:space="preserve">
     <value>FFmpeg je licencovaný pod GNU LGPL verzie 3 alebo novšej. Aplikácia používa neupravené vydanie FFmpeg, zostavené z oficiálnych zdrojových kódov ako LGPL build, a linkuje ho dynamicky: knižnice libavcodec, libavformat, libavutil a libswscale (.dylib) v LayerPeek.app/Contents/MacOS možno nahradiť kompatibilným buildom FFmpeg (rovnaké verzie knižníc, napr. libavcodec.63.dylib). Aplikáciu je potom potrebné znova podpísať, stačí ad-hoc podpis.</value>
   </data>
@@ -902,6 +905,9 @@
   </data>
   <data name="LicensesComponentDotNet" xml:space="preserve">
     <value>Behové prostredie .NET (Native AOT, skompilované do aplikácie)</value>
+  </data>
+  <data name="LicensesComponentNWayland" xml:space="preserve">
+    <value>NWayland (iba Linux)</value>
   </data>
   <data name="LicensesComponentTmdsDBus" xml:space="preserve">
     <value>Tmds.DBus.Protocol (iba Linux)</value>
@@ -920,6 +926,9 @@
   </data>
   <data name="SettingsCameraWindowRemember" xml:space="preserve">
     <value>Pamätať si poslednú polohu a veľkosť</value>
+  </data>
+  <data name="SettingsCameraWindowWaylandHint" xml:space="preserve">
+    <value>Na Waylande okná umiestňuje prostredie: monitor a pozícia nižšie sa nepoužijú a „Vždy navrchu“ nemá účinok. Malý náhľad udrží navrchu pravidlo okna (pozri príručku), alebo použite X11 na karte Všeobecné.</value>
   </data>
   <data name="SettingsCameraWindowRememberHint" xml:space="preserve">
     <value>Keď je zapnuté, hodnoty nižšie sa použijú, len kým okno nemá zapamätanú polohu. Uložiť ich použije pri ďalšom otvorení okna, Použiť hneď.</value>
@@ -2043,5 +2052,86 @@
   </data>
   <data name="TextBoxSelectAll" xml:space="preserve">
     <value>Vybrať _všetko</value>
+  </data>
+  <data name="SettingsUseX11" xml:space="preserve">
+    <value>Používať X11 (XWayland) namiesto Waylandu</value>
+  </data>
+  <data name="SettingsUseX11Hint" xml:space="preserve">
+    <value>Platí po reštarte. Zapnite len vtedy, keď okná na Waylande nefungujú správne.</value>
+  </data>
+  <data name="TrayUnavailableTitle" xml:space="preserve">
+    <value>LayerPeek nemá ikonu v oblasti oznámení</value>
+  </data>
+  <data name="TrayUnavailableMessage" xml:space="preserve">
+    <value>LayerPeek beží v oblasti oznámení, ale toto prostredie ikony v oblasti oznámení nezobrazuje (StatusNotifierItem). V GNOME nainštalujte a zapnite rozšírenie AppIndicator a spustite LayerPeek znova. Postup opisuje príručka.</value>
+  </data>
+  <data name="TrayUnavailableOpenManual" xml:space="preserve">
+    <value>Otvoriť príručku</value>
+  </data>
+  <data name="TrayUnavailableQuit" xml:space="preserve">
+    <value>Ukončiť</value>
+  </data>
+  <data name="SettingsPasswordMemoryOnly" xml:space="preserve">
+    <value>Nebeží žiadna kľúčenka (Secret Service): heslo sa pamätá len do ukončenia LayerPeek. Na uloženie nainštalujte GNOME Keyring, KWallet alebo KeePassXC.</value>
+  </data>
+  <data name="SettingsUpdateMoveAppImage" xml:space="preserve">
+    <value>Presuňte súbor AppImage LayerPeek do priečinka, do ktorého môžete zapisovať, napríklad ~/Applications, potom sa bude aktualizovať sám.</value>
+  </data>
+  <data name="AppMenuOfferTitle" xml:space="preserve">
+    <value>Nastaviť LayerPeek</value>
+  </data>
+  <data name="AppMenuOfferMessage" xml:space="preserve">
+    <value>LayerPeek beží zo súboru {0}. Vyberte, čo nastaviť; neskôr to môžete zmeniť v Nastaveniach, Štart a aktualizácie.</value>
+  </data>
+  <data name="AppMenuOfferAdd" xml:space="preserve">
+    <value>Pridať do ponuky</value>
+  </data>
+  <data name="AppMenuOfferNotNow" xml:space="preserve">
+    <value>Teraz nie</value>
+  </data>
+  <data name="SettingsAppMenuHeader" xml:space="preserve">
+    <value>Ponuka aplikácií</value>
+  </data>
+  <data name="SettingsAppMenuAdded" xml:space="preserve">
+    <value>LayerPeek je v ponuke aplikácií.</value>
+  </data>
+  <data name="SettingsAppMenuNotAdded" xml:space="preserve">
+    <value>LayerPeek nie je v ponuke aplikácií.</value>
+  </data>
+  <data name="SettingsAppMenuRemove" xml:space="preserve">
+    <value>Odobrať z ponuky</value>
+  </data>
+  <data name="SettingsAppMenuFailed" xml:space="preserve">
+    <value>Ponuku aplikácií sa nepodarilo zmeniť celú; dôvod je v logu.</value>
+  </data>
+  <data name="SettingsUninstall" xml:space="preserve">
+    <value>Odinštalovať…</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Odinštalovať LayerPeek</value>
+  </data>
+  <data name="UninstallMessage" xml:space="preserve">
+    <value>LayerPeek sa odoberie z ponuky aplikácií a ukončí sa. Nastavenia, dáta a uložené heslá zostanú; ako ich zmazať, popisuje príručka. Súbor AppImage potom zmažte sami:</value>
+  </data>
+  <data name="UninstallOpenFolder" xml:space="preserve">
+    <value>Otvoriť priečinok</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Odinštalovať a ukončiť</value>
+  </data>
+  <data name="LicensesComponentAppImageRuntime" xml:space="preserve">
+    <value>AppImage runtime (na začiatku súboru AppImage, len Linux)</value>
+  </data>
+  <data name="SettingsStartAfterLogin" xml:space="preserve">
+    <value>Spúšťať po prihlásení</value>
+  </data>
+  <data name="SettingsNeedsAppImage" xml:space="preserve">
+    <value>Len keď LayerPeek beží zo svojho súboru AppImage, nie vo vývojovej zostave.</value>
+  </data>
+  <data name="AppMenuOfferMenuOption" xml:space="preserve">
+    <value>Pridať do ponuky aplikácií (okná a oznámenia potom budú mať aj ikonu LayerPeek)</value>
+  </data>
+  <data name="AppMenuOfferApply" xml:space="preserve">
+    <value>Použiť</value>
   </data>
 </root>

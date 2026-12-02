@@ -613,6 +613,12 @@
                                       Content="{Binding [SettingsCameraWindowRemember], Source={x:Static loc:LocalizedStrings.Instance}}"
                                       IsChecked="{Binding RememberLastPlacement}" />
                             <TextBlock AutomationProperties.AutomationId="PrinterCameraWindowRememberHint" Classes="hint" Margin="28,0,0,0" Text="{Binding [SettingsCameraWindowRememberHint], Source={x:Static loc:LocalizedStrings.Instance}}" />
+                            <!-- T-260: Wayland places the windows itself and has no "always on top" for clients. -->
+                            <TextBlock AutomationProperties.AutomationId="PrinterCameraWindowWaylandHint"
+                                       Classes="hint"
+                                       Margin="0,8,0,0"
+                                       IsVisible="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).ShowsWaylandWindowHint, FallbackValue=False}"
+                                       Text="{Binding [SettingsCameraWindowWaylandHint], Source={x:Static loc:LocalizedStrings.Instance}}" />
 
                             <Grid ColumnDefinitions="Auto,12,*" RowDefinitions="Auto,8,Auto" Margin="0,12,0,0">
                               <TextBlock VerticalAlignment="Center" Text="{Binding [SettingsCameraWindowStartMode], Source={x:Static loc:LocalizedStrings.Instance}}" />
@@ -1152,7 +1158,7 @@
       <!-- General: polling interval and language, notifications in two columns, detailed logging. -->
       <TabItem AutomationProperties.AutomationId="SettingsTabGeneral" Header="{Binding [SettingsTabGeneral], Source={x:Static loc:LocalizedStrings.Instance}}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
-          <Grid ColumnDefinitions="*,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Grid ColumnDefinitions="*,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
             <StackPanel>
               <TextBlock Classes="label" Text="{Binding [SettingsPollingInterval], Source={x:Static loc:LocalizedStrings.Instance}}" TextWrapping="Wrap" />
               <NumericUpDown AutomationProperties.AutomationId="SettingsPollingInterval"
@@ -1297,6 +1303,24 @@
                        Margin="0,12,0,0"
                        VerticalAlignment="Center"
                        Text="{Binding [SettingsDebugLoggingHint], Source={x:Static loc:LocalizedStrings.Instance}}" />
+
+            <!-- T-260 (Linux only): X11 / XWayland instead of the native Wayland backend, after a restart; laid out like the row above. -->
+            <CheckBox Grid.Row="5"
+                      AutomationProperties.AutomationId="SettingsUseX11"
+                      AutomationProperties.HelpText="{Binding [SettingsUseX11Hint], Source={x:Static loc:LocalizedStrings.Instance}}"
+                      Margin="0,8,0,0"
+                      VerticalAlignment="Top"
+                      IsVisible="{Binding ShowsUseX11}"
+                      Content="{Binding [SettingsUseX11], Source={x:Static loc:LocalizedStrings.Instance}}"
+                      IsChecked="{Binding UseX11}" />
+            <TextBlock Grid.Row="5"
+                       Grid.Column="2"
+                       AutomationProperties.AutomationId="SettingsUseX11Hint"
+                       Classes="hint"
+                       Margin="0,8,0,0"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding ShowsUseX11}"
+                       Text="{Binding [SettingsUseX11Hint], Source={x:Static loc:LocalizedStrings.Instance}}" />
           </Grid>
         </ScrollViewer>
       </TabItem>
@@ -1401,6 +1425,35 @@
                        Classes="hint"
                        IsVisible="{Binding ShowsMoveToApplications}"
                        Text="{Binding [SettingsUpdateMoveToApplications], Source={x:Static loc:LocalizedStrings.Instance}}" />
+            <TextBlock AutomationProperties.AutomationId="SettingsUpdateMoveAppImage"
+                       Classes="hint"
+                       IsVisible="{Binding ShowsMoveAppImage}"
+                       Text="{Binding [SettingsUpdateMoveAppImage], Source={x:Static loc:LocalizedStrings.Instance}}" />
+            <!--
+              T-264 (Linux AppImage only, user decision 2026-11-28): the entry in the application menu, added or removed at once
+              (it changes files of the desktop, not settings), and "Uninstall…" with the path of the AppImage to delete.
+            -->
+            <StackPanel AutomationProperties.AutomationId="SettingsAppMenu" Spacing="6" IsVisible="{Binding ShowsAppMenu}">
+              <TextBlock Classes="section"
+                         Text="{Binding [SettingsAppMenuHeader], Source={x:Static loc:LocalizedStrings.Instance}}" />
+              <TextBlock AutomationProperties.AutomationId="SettingsAppMenuState"
+                         AutomationProperties.LiveSetting="Polite"
+                         TextWrapping="Wrap"
+                         Text="{Binding AppMenuStateText}" />
+              <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+                <Button AutomationProperties.AutomationId="SettingsAppMenuToggle"
+                        Content="{Binding AppMenuButtonText}"
+                        Command="{Binding ToggleAppMenuCommand}" />
+                <Button AutomationProperties.AutomationId="SettingsUninstall"
+                        Content="{Binding [SettingsUninstall], Source={x:Static loc:LocalizedStrings.Instance}}"
+                        Command="{Binding UninstallCommand}" />
+              </WrapPanel>
+              <TextBlock AutomationProperties.AutomationId="SettingsAppMenuFailed"
+                         Classes="error"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding ShowsAppMenuFailed}"
+                         Text="{Binding [SettingsAppMenuFailed], Source={x:Static loc:LocalizedStrings.Instance}}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

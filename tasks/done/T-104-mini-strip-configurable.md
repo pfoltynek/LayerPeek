@@ -354,7 +354,7 @@ viz výše a oddíl `## Rozhodnutí`. Odpověď stačí jako „Q1 A, Q2 A, …�
 ## Poznámky k implementaci
 (architect, 2026-10-30)
 - Návrhový úkol uzavřen: návrh UI hotový, rozhodnutí uživatele zapsaná v `## Rozhodnutí`.
-- Implementace: **T-110** `tasks/todo/T-110-mini-strip-configurable-impl.md` (ui-dev, `all`, závisí na T-104, T-103,
+- Implementace: **T-110** `tasks/done/T-110-mini-strip-configurable-impl.md` (ui-dev, `all`, závisí na T-104, T-103,
   T-109). Odhad T-104a/b/c z oddílu 8 je sloučený do jednoho úkolu (Core část je malá a bez UI nemá samostatnou
   hodnotu; nastavení i pás sdílejí model, texty a snímky).
 - Nevyřešené drobnosti znění (tooltipy polí 6 a 7, nové znění `SettingsWidgetsResetHelp`) jsou v Otevřených otázkách

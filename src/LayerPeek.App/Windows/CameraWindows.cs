@@ -20,6 +20,7 @@ internal sealed class CameraWindows : ICameraWindowPlacer, ICameraLayoutModeLaun
 {
     private readonly Func<string, PrinterDefinition?, CameraViewModel?> _createViewModel;
     private readonly IScreenCatalog? _screens;
+    private readonly WindowingCapabilities _windowing;
     private readonly Func<CameraWindow, WindowChrome?>? _measureChrome;
     private readonly Func<CameraWindow, double, WindowChrome?>? _predictChrome;
     private readonly IWindowCloaking? _cloaking;
@@ -51,6 +52,7 @@ internal sealed class CameraWindows : ICameraWindowPlacer, ICameraLayoutModeLaun
     /// <see cref="WindowsWindowActivator"/>); <see langword="null"/>: <see cref="Window.Activate"/>.
     /// </param>
     /// <param name="cloaking">Whether a window is cloaked, for tests (<see cref="CameraWindow.WindowCloaking"/>, T-186); <see langword="null"/>: the real one.</param>
+    /// <param name="windowing">What the windowing backend allows (<see cref="CameraWindow.Windowing"/>, T-260); <see langword="null"/>: <see cref="WindowingCapabilities.Current"/>.</param>
     public CameraWindows(
         Func<string, PrinterDefinition?, CameraViewModel?> createViewModel,
         IScreenCatalog? screens = null,
@@ -59,8 +61,10 @@ internal sealed class CameraWindows : ICameraWindowPlacer, ICameraLayoutModeLaun
         Func<CameraWindow, double, WindowChrome?>? predictChrome = null,
         Action? bringAppToFront = null,
         IWindowActivator? activator = null,
-        IWindowCloaking? cloaking = null)
+        IWindowCloaking? cloaking = null,
+        WindowingCapabilities? windowing = null)
     {
+        _windowing = windowing ?? WindowingCapabilities.Current;
         _cloaking = cloaking;
         _bringAppToFront = bringAppToFront;
         _activator = activator;
@@ -190,8 +194,8 @@ internal sealed class CameraWindows : ICameraWindowPlacer, ICameraLayoutModeLaun
                 used = true;
                 // The monitors first: the window places itself when it gets its view model.
                 CameraWindow window = _screens is { } screens
-                    ? new() { ChromeMeasurement = _measureChrome, ChromePrediction = _predictChrome, WindowCloaking = _cloaking, ScreenCatalog = screens, ShowActivated = activates, DataContext = created }
-                    : new() { ChromeMeasurement = _measureChrome, ChromePrediction = _predictChrome, WindowCloaking = _cloaking, ShowActivated = activates, DataContext = created };
+                    ? new() { ChromeMeasurement = _measureChrome, ChromePrediction = _predictChrome, WindowCloaking = _cloaking, Windowing = _windowing, ScreenCatalog = screens, ShowActivated = activates, DataContext = created }
+                    : new() { ChromeMeasurement = _measureChrome, ChromePrediction = _predictChrome, WindowCloaking = _cloaking, Windowing = _windowing, ShowActivated = activates, DataContext = created };
                 _open[printerId] = window;
                 CameraViewModel? viewModel = created;
                 PropertyChangedEventHandler? deferral = viewModel is null ? null : (_, e) =>

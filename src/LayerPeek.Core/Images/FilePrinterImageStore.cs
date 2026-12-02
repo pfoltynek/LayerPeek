@@ -5,7 +5,8 @@ namespace LayerPeek.Core.Images;
 
 /// <summary>
 /// <see cref="IPrinterImageStore"/> in <c>&lt;directory&gt;/printer-images/</c>, where the directory is the one of
-/// <c>settings.json</c> (by default <see cref="AppDataPaths.GetDefaultDirectory"/>). Thread-safe: every operation is a
+/// <c>settings.json</c> on Windows and macOS (by default <see cref="AppDataPaths.GetDefaultDirectory"/>, on Linux the data folder
+/// <c>~/.local/share/LayerPeek</c>, apart from the settings, T-255). Thread-safe: every operation is a
 /// single file operation and saves replace the file atomically. While another process holds an image open (antivirus,
 /// backup), reading, replacing and deleting it are retried a few times with short, growing delays (<see cref="FileRetry"/>).
 /// </summary>

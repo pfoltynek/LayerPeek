@@ -9,8 +9,10 @@
     the pinned SHA256 itself on every first build). Every step fails the script on any mismatch (exit code 1) and then
     nothing is written.
 
-    Both platforms build the same tarball (macOS: build/macos/build-ffmpeg.sh, T-026; Windows:
-    build/windows/build-ffmpeg.sh, T-202; before it the prebuilt BtbN release), so there is one set of values. Before any
+    All platforms build the same tarball (macOS: build/macos/build-ffmpeg.sh, T-026; Windows:
+    build/windows/build-ffmpeg.sh, T-202, before it the prebuilt BtbN release; Linux: build/linux/build-ffmpeg.sh, T-256), so
+    there is one set of values. The Linux library list (libavformat.so.63 ...) is not compared here; FFmpegRuntime and the
+    Linux build check the major versions (tests). Before any
     download the inputs are validated and the library names of both platforms in build/FFmpeg.targets must be the same
     libraries with the same major versions (avformat-63.dll <-> libavformat.63.dylib ...).
 
@@ -312,9 +314,9 @@ function Invoke-Main {
             Write-Host 'These are the values already pinned in build/FFmpeg.targets.' -ForegroundColor Green
         }
         Write-Host ''
-        Write-Host 'Also check (docs/prerequisites.md, "Nová verze FFmpeg"): the version check in build/macos/build-ffmpeg.sh and'
-        Write-Host 'build/windows/build-ffmpeg.sh, the versions in ThirdPartyLicensesTests and the docs; then dotnet build and'
-        Write-Host 'dotnet test on both platforms.'
+        Write-Host 'Also check (docs/prerequisites.md, "Nová verze FFmpeg"): the version check in build/macos/build-ffmpeg.sh,'
+        Write-Host 'build/windows/build-ffmpeg.sh and build/linux/build-ffmpeg.sh (and its library names in build/FFmpeg.targets),'
+        Write-Host 'the versions in ThirdPartyLicensesTests and the docs; then dotnet build and dotnet test on every platform.'
         return 0
     }
     catch {

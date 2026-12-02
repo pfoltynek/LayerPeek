@@ -68,4 +68,5 @@ a autostart a žádá jen nutná oprávnění.
    T-257 otázka 4).
 
 ## Poznámky k implementaci
-(vyplní agent po dokončení)
+
+2026-12-01 (fork, přečíslování na sérii upstreamu): Fork Flathub nemá; balení je otevřená otázka v T-254 otázka 6. Původní úkoly forku: –. Odchylky od plánu jsou otevřené otázky v T-254.

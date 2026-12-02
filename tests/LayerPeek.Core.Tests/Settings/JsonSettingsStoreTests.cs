@@ -49,6 +49,40 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task UseX11IsSavedOnlyWhenOnAndReadBackBothWays()
+    {
+        // T-260: written only when on, so an older file and the default (Wayland) look the same.
+        await _store.SaveAsync(AppSettings.Default, Ct);
+        Assert.DoesNotContain("useX11", await File.ReadAllTextAsync(FilePath, Ct), StringComparison.Ordinal);
+        Assert.False(_store.ReadUseX11());
+
+        await _store.SaveAsync(new AppSettings { UseX11 = true }, Ct);
+        Assert.Contains("\"useX11\": true", await File.ReadAllTextAsync(FilePath, Ct), StringComparison.Ordinal);
+        Assert.True(_store.ReadUseX11());
+        Assert.True((await _store.LoadAsync(Ct)).Settings.UseX11);
+    }
+
+    [Theory]
+    [InlineData("{ \"useX11\": true }", true)]
+    [InlineData("{ \"UseX11\": true, /* comment */ }", true)]
+    [InlineData("{ \"useX11\": false }", false)]
+    [InlineData("{ \"useX11\": \"true\" }", false)]
+    [InlineData("{ \"useX11\": 1 }", false)]
+    [InlineData("[ true ]", false)]
+    [InlineData("{ \"useX11\": tru", false)]
+    [InlineData("", false)]
+    public async Task ReadUseX11ReadsOnlyATrueValueAndNeverThrows(string content, bool expected)
+    {
+        Directory.CreateDirectory(_directory);
+        await File.WriteAllTextAsync(FilePath, content, Ct);
+
+        Assert.Equal(expected, _store.ReadUseX11());
+    }
+
+    [Fact]
+    public void ReadUseX11WithoutAFileIsWayland() => Assert.False(_store.ReadUseX11());
+
+    [Fact]
     public async Task SaveThenLoadRoundTripsAllValues()
     {
         AppSettings settings = new()
