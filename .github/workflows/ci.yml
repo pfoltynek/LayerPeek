@@ -168,7 +168,7 @@ jobs:
       - name: Install MSYS2 with MinGW-w64 (FFmpeg build)
         id: msys2
         if: matrix.rid == 'win-x64' && steps.ffmpeg.outputs.cache-hit != 'true'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: MINGW64
           update: false
@@ -347,7 +347,7 @@ jobs:
       - name: Install MSYS2 (FFmpeg build)
         id: msys2
         if: steps.ffmpeg.outputs.cache-hit != 'true'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: MSYS
           update: false
