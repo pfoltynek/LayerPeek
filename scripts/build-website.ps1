@@ -69,8 +69,13 @@ foreach ($language in $languages) {
     Copy-Item (Join-Path $source "images/$language/*") (Join-Path $output "images/$language")
 }
 
-# Every local file a page refers to must exist.
+# Printables re-checks this tag daily and moves the app back to drafts without it.
+$printablesTag = '<meta name="printables:app" content="https://www.printables.com/app/wNoa3R8">'
+
+# The Printables tag must be in the head and every local file a page refers to must exist.
 foreach ($page in Get-ChildItem $output -Recurse -Filter index.html) {
+    $head = ((Get-Content $page -Raw) -split '</head>')[0] -replace '(?s)<!--.*?-->'
+    if (-not $head.Contains($printablesTag)) { throw "$($page.FullName): the Printables verification tag is missing in <head>." }
     foreach ($match in [regex]::Matches((Get-Content $page -Raw), '(?:src|href)="(?!https?:|#)([^"#]+)"')) {
         $file = $match.Groups[1].Value
         if (-not (Test-Path (Join-Path $page.DirectoryName $file))) { throw "$($page.FullName): missing file $file" }
