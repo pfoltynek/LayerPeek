@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#1c1d22">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{pageUrl}}">
+<meta property="og:image" content="{{siteUrl}}images/{{lang}}/camera-window.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{pageUrl}}">
+{{alternates}}
+<link rel="icon" type="image/svg+xml" href="{{root}}icons/app-icon.svg">
+<link rel="stylesheet" href="{{root}}assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+
+<header class="bar">
+  <a class="brand" href="#top"><img src="{{root}}icons/app-icon.svg" alt="" width="34" height="34"><span>LayerPeek</span></a>
+  <nav aria-label="{{navLabel}}">
+    <a href="#features">{{navFeatures}}</a>
+    <a href="#printers">{{navPrinters}}</a>
+    <a href="#setup">{{navSetup}}</a>
+    <a href="#faq">{{navFaq}}</a>
+    <a href="{{repo}}">GitHub</a>
+  </nav>
+  <div class="langs">{{languages}}</div>
+  <a class="button small" href="#download">{{download}}</a>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="intro">
+    <h1>{{heroTitle}}</h1>
+    <div>
+      <p class="lead">{{heroText}}</p>
+      <p class="actions"><a class="button" href="#download">{{heroDownload}}</a><a class="button ghost" href="#features">{{heroMore}}</a></p>
+      <p class="fine">{{heroFine}}</p>
+    </div>
+  </div>
+  <div class="desk">
+    <img class="window" src="{{root}}images/{{lang}}/camera-window.jpg" width="1920" height="1080" alt="{{altWindow}}" fetchpriority="high">
+    <img class="mini" src="{{root}}images/{{lang}}/camera-mini.jpg" width="800" height="712" alt="{{altMini}}">
+  </div>
+</section>
+
+<section class="local">
+  <h2>{{localTitle}}</h2>
+  <div>
+    <p>{{localText}}</p>
+    <ul>
+      <li>{{localA}}</li>
+      <li>{{localB}}</li>
+      <li>{{localC}}</li>
+    </ul>
+  </div>
+</section>
+
+<section class="work alt" id="features">
+  <div class="head"><h2>{{workTitle}}</h2><p>{{workText}}</p></div>
+  <a class="shot desktop reveal" href="{{root}}images/{{lang}}/desk-mini.jpg"><img src="{{root}}images/{{lang}}/desk-mini.jpg" width="2560" height="1440" loading="lazy" alt="{{altDeskMini}}"></a>
+  <p class="caption">{{deskCaption}}</p>
+  <div class="split wide flip">
+    <div><h3 class="title">{{macTitle}}</h3><p>{{macText}}</p></div>
+    <a class="shot crop top reveal" href="{{root}}images/{{lang}}/desk-mac.jpg"><img src="{{root}}images/{{lang}}/desk-mac.jpg" width="2560" height="1440" loading="lazy" alt="{{altDeskMac}}"></a>
+  </div>
+</section>
+
+<section class="tray">
+  <div class="head"><h2>{{trayTitle}}</h2><p>{{trayText}}</p></div>
+  <ul class="states reveal">
+    <li><img src="{{root}}icons/tray-idle.svg" alt="" width="56" height="56">{{stateIdle}}</li>
+    <li><img src="{{root}}icons/tray-printing-35.svg" alt="" width="56" height="56">{{statePrinting35}}</li>
+    <li><img src="{{root}}icons/tray-printing-70.svg" alt="" width="56" height="56">{{statePrinting70}}</li>
+    <li><img src="{{root}}icons/tray-paused-50.svg" alt="" width="56" height="56">{{statePaused}}</li>
+    <li><img src="{{root}}icons/tray-finished.svg" alt="" width="56" height="56">{{stateFinished}}</li>
+    <li><img src="{{root}}icons/tray-attention.svg" alt="" width="56" height="56">{{stateAttention}}</li>
+    <li><img src="{{root}}icons/tray-error.svg" alt="" width="56" height="56">{{stateError}}</li>
+    <li><img src="{{root}}icons/tray-offline.svg" alt="" width="56" height="56">{{stateOffline}}</li>
+  </ul>
+  <div class="split wide">
+    <div><h3 class="title">{{toastTitle}}</h3><p>{{toastText}}</p></div>
+    <a class="shot crop reveal" href="{{root}}images/{{lang}}/desk-toast.jpg"><img src="{{root}}images/{{lang}}/desk-toast.jpg" width="2560" height="1440" loading="lazy" alt="{{altDeskToast}}"></a>
+  </div>
+</section>
+
+<section class="widgets alt">
+  <div class="head"><h2>{{widgetsTitle}}</h2><p>{{widgetsText}}</p></div>
+  <a class="shot reveal" href="{{root}}images/{{lang}}/camera-layout-mode.jpg"><img src="{{root}}images/{{lang}}/camera-layout-mode.jpg" width="1920" height="1080" loading="lazy" alt="{{altLayout}}"></a>
+  <figure class="reveal"><img src="{{root}}images/{{lang}}/widget-sizes.jpg" width="2008" height="488" loading="lazy" alt="{{altSizes}}"><figcaption>{{sizesCaption}}</figcaption></figure>
+</section>
+
+<section class="light">
+  <div class="split">
+    <div>
+      <h2 class="title">{{recordTitle}}</h2>
+      <p>{{recordText}}</p>
+      <dl>
+        <div><dt>{{recordA}}</dt><dd>{{recordAText}}</dd></div>
+        <div><dt>{{recordB}}</dt><dd>{{recordBText}}</dd></div>
+        <div><dt>{{recordC}} <span class="tag">{{experimental}}</span></dt><dd>{{recordCText}}</dd></div>
+      </dl>
+    </div>
+    <a class="shot reveal" href="{{root}}images/{{lang}}/settings-recording.png"><img src="{{root}}images/{{lang}}/settings-recording.png" width="1560" height="1064" loading="lazy" alt="{{altRecording}}"></a>
+  </div>
+  <div class="split flip">
+    <div>
+      <p class="label"><span class="tag">{{experimental}}</span></p>
+      <h2 class="title">{{detectTitle}}</h2>
+      <p>{{detectText}}</p>
+      <p class="limits">{{detectLimits}}</p>
+    </div>
+    <a class="shot reveal" href="{{root}}images/{{lang}}/settings-detection.jpg"><img src="{{root}}images/{{lang}}/settings-detection.jpg" width="1560" height="1064" loading="lazy" alt="{{altDetection}}"></a>
+  </div>
+  <div class="split">
+    <div>
+      <h2 class="title">{{diagTitle}}</h2>
+      <p>{{diagText}}</p>
+    </div>
+    <a class="shot reveal" href="{{root}}images/{{lang}}/diagnostics.png"><img src="{{root}}images/{{lang}}/diagnostics.png" width="1560" height="1064" loading="lazy" alt="{{altDiagnostics}}"></a>
+  </div>
+</section>
+
+<section class="printers" id="printers">
+  <div class="head"><h2>{{printersTitle}}</h2><p>{{printersText}}</p></div>
+  <ul>
+    <li><img src="{{root}}icons/printers/core-one.svg" alt="" width="64" height="64"><b>CORE One</b><span class="ok"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.500l3.200 3.200L13 4.800" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>{{tested}}</span></li>
+    <li><img src="{{root}}icons/printers/mk4.svg" alt="" width="64" height="64"><b>MK4/S, MK3.9/S, MK3.5/S</b><span>{{untested}}</span></li>
+    <li><img src="{{root}}icons/printers/xl.svg" alt="" width="64" height="64"><b>XL</b><span>{{untested}}</span></li>
+    <li><img src="{{root}}icons/printers/mini.svg" alt="" width="64" height="64"><b>MINI, MINI+</b><span>{{untested}}</span></li>
+  </ul>
+  <p class="fine">{{printersNote}} <a href="{{repo}}/issues/new?template=printer_compatibility.yml">{{printersReport}}</a></p>
+</section>
+
+<section class="setup alt" id="setup">
+  <h2>{{setupTitle}}</h2>
+  <ol>
+    <li><h3>{{step1}}</h3><p>{{step1Text}}</p></li>
+    <li><h3>{{step2}}</h3><p>{{step2Text}}</p></li>
+    <li><h3>{{step3}}</h3><p>{{step3Text}}</p></li>
+  </ol>
+  <p><a class="more" href="{{repo}}/blob/main/manuals/{{lang}}/manual.md">{{manual}}</a></p>
+</section>
+
+<section class="download" id="download">
+  <div class="head"><h2>{{downloadTitle}}</h2><p>{{downloadText}}</p></div>
+  <ul>
+    <li data-os="windows"><h3>Windows <span class="yours">{{yourSystem}}</span></h3><p>{{winReq}}</p><p class="file"><span>…-win-x64-Setup.exe</span><span>…-win-arm64-Setup.exe</span></p><a class="button" href="{{repo}}/releases/latest">{{getWindows}}</a></li>
+    <li data-os="mac"><h3>macOS <span class="yours">{{yourSystem}}</span></h3><p>{{macReq}}</p><p class="file"><span>…-osx-arm64.dmg</span></p><a class="button" href="{{repo}}/releases/latest">{{getMac}}</a></li>
+    <li data-os="linux" class="later"><h3>Linux <span class="yours">{{yourSystem}}</span></h3><p>{{linuxReq}}</p><p class="file"><span>…-linux-x64.AppImage</span></p><span class="soon">{{linuxSoon}}</span></li>
+  </ul>
+  <p class="notice"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.200" fill="none" stroke="currentColor" stroke-width="1.600"/><path d="M10 9v5M10 6.200v.1" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg><span>{{unsigned}}</span></p>
+</section>
+
+<section class="faq alt" id="faq">
+  <h2>{{faqTitle}}</h2>
+  <div>
+    <details open><summary>{{q1}}</summary><p>{{a1}}</p></details>
+    <details><summary>{{q2}}</summary><p>{{a2}}</p></details>
+    <details><summary>{{q3}}</summary><p>{{a3}}</p></details>
+    <details><summary>{{q4}}</summary><p>{{a4}}</p></details>
+    <details><summary>{{q5}}</summary><p>{{a5}}</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div>
+    <p class="brand"><img src="{{root}}icons/app-icon.svg" alt="" width="34" height="34">LayerPeek</p>
+    <p class="links"><a href="{{repo}}">{{source}}</a><a href="{{repo}}/issues">{{issues}}</a><a href="{{repo}}/blob/main/CHANGELOG.md">{{changelog}}</a><a href="{{repo}}/blob/main/LICENSE">GPL-3.0</a></p>
+  </div>
+  <p class="legal">{{disclaimer}}</p>
+</footer>
+<script src="{{root}}assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!-- Sample macOS desktop for the product website, rendered by scripts/render-website-scenes.ps1.
+     mac.html?lang=en|cs, 1024 x 576 at scale 2.5. The apps and their texts are invented and no real product logo is
+     drawn; the mini preview is the picture rendered by LayerPeek (docs/images) and the menu bar icon is the app's own
+     template glyph, drawn white like macOS does. The page crops the picture towards the top right corner on small
+     screens, so keep LayerPeek there. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>macOS scene</title>
+<style>
+@font-face{font-family:Archivo;src:url(../assets/fonts/archivo-latin-ext.woff2);font-weight:400 800;unicode-range:U+0100-02BA}
+@font-face{font-family:Archivo;src:url(../assets/fonts/archivo-latin.woff2);font-weight:400 800;unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box;margin:0}
+body{width:1024px;height:576px;overflow:hidden;position:relative;font:12.5px/1.45 Archivo,sans-serif;color:#26242b;background:#4a2c47}
+body>svg{position:absolute;inset:0}
+svg{display:block}
+.menubar{position:absolute;inset:0 0 auto;height:25px;padding:0 14px;display:flex;align-items:center;gap:17px;background:#2a182a8c;color:#fff;font-size:12px}
+.menubar b{font-weight:700}
+.menubar div{margin-left:auto;display:flex;align-items:center;gap:13px}
+.menubar .icon{display:grid;place-items:center;width:28px;height:21px;border-radius:5px;background:#ffffff40}
+.menubar .icon img{filter:invert(1)}
+.win{position:absolute;border-radius:11px;overflow:hidden;background:#fff;box-shadow:0 26px 60px #0000008c,0 3px 10px #0004,0 0 0 1px #0000004d}
+.lights{display:flex;gap:7px}
+.lights i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 .5px #0003}
+
+.files{left:22px;top:176px;width:400px;height:300px;display:grid;grid-template-rows:38px 1fr;filter:brightness(.93)}
+.files header{display:flex;align-items:center;gap:14px;padding:0 13px;background:#ebe8eb;border-bottom:1px solid #d9d4d9;font-weight:600}
+.files .lights i{background:#c9c4c9}
+.files p{display:flex;align-items:center;gap:9px;padding:6px 14px;border-bottom:1px solid #f0edf0}
+.files p span{margin-left:auto;color:#8a8590}
+.files p i{width:13px;height:15px;border-radius:2.5px;background:#c7a8cf}
+
+.notes{left:172px;top:56px;width:642px;height:424px;display:grid;grid-template-columns:184px 1fr}
+.list{background:#f1eef1;border-right:1px solid #ddd8dd;padding:13px 10px}
+.list .lights{padding:0 4px 14px}
+.find{display:flex;align-items:center;gap:6px;margin-bottom:10px;padding:4px 8px;border-radius:6px;background:#e3dee3;color:#8a8590}
+.list p{padding:7px 9px;border-radius:7px;line-height:1.35}
+.list p b{display:block;font-weight:600}
+.list p span{display:block;font-size:11px;color:#7d7884;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .on{background:#dccfe0}
+.page{padding:0 34px;font-size:13.5px;line-height:1.55}
+.bar{display:flex;align-items:center;gap:15px;height:40px;margin:0 -18px 16px;color:#7d7884}
+.bar span{margin-left:8px;font-size:11px}
+.page h1{font-size:25px;line-height:1.2;font-weight:750;font-stretch:112%;letter-spacing:-.01em;margin-bottom:9px}
+.page h2{font-size:14.5px;margin:15px 0 5px}
+.page p{max-width:296px}
+.page li{display:flex;align-items:center;gap:9px;list-style:none;padding:2px 0}
+.page li i{display:grid;place-items:center;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.3px #a9a3ad}
+.page li.done{color:#8a8590;text-decoration:line-through}
+.page li.done i{background:#b0669a;box-shadow:none}
+.page ul{padding:0}
+
+.mini{position:absolute;right:14px;top:35px;width:296px;border-radius:10px;box-shadow:0 20px 48px #000a,0 2px 6px #0006,0 0 0 1px #ffffff2e}
+.dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:8px;padding:6px 8px;border-radius:17px;background:#ffffff38;box-shadow:inset 0 0 0 1px #ffffff40,0 8px 24px #0003}
+.dock i{width:38px;height:38px;border-radius:9.5px;display:grid;place-items:center;position:relative;box-shadow:inset 0 1px 0 #fff5,0 1px 3px #0004}
+.dock .on::after{content:"";position:absolute;bottom:-5px;width:3.5px;height:3.5px;border-radius:50%;background:#fff}
+.dock hr{width:1px;border:0;background:#fff5;margin:4px 2px}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1024 576">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#3f2745"/><stop offset=".5" stop-color="#8f4763"/><stop offset="1" stop-color="#e58a6c"/></linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="softer" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="50"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1024v576H0z"/>
+  <circle cx="230" cy="330" r="130" fill="#ffc38a" opacity=".5" filter="url(#softer)"/>
+  <g filter="url(#soft)">
+    <path fill="#c5647a" d="M-20 350c160-70 310-50 450 5s340 50 620-70v311H-20z"/>
+    <path fill="#96486c" d="M-20 440c210-60 340 5 520 15s340-60 550-90v231H-20z"/>
+    <path fill="#693459" d="M-20 505c240-35 450 35 660 15s270-55 410-65v141H-20z"/>
+    <path fill="#472544" d="M-20 560c260-30 480 20 700 0s260-30 370-35v91H-20z"/>
+  </g>
+</svg>
+<div id="scene"></div>
+<script>
+{
+  const lang = new URLSearchParams(location.search).get('lang') ?? 'en';
+  const t = {
+    en: {
+      app: 'Notes', menu: ['File', 'Edit', 'Format', 'View', 'Window', 'Help'], time: 'Wed Nov 18&nbsp;&nbsp;&nbsp;2:00 PM', search: 'Search',
+      list: [['Weekend trip', 'Monday', 'Train at 8:10, back on Sunday'], ['Workshop shelf', '1:42 PM', 'One shelf above the workbench'],
+        ['Bread recipe', 'Nov 12', '500 g flour, 350 g water'], ['Books to read', 'Nov 3', 'Ask at the library first']],
+      date: 'November 18, 2026 at 1:42 PM', title: 'Workshop shelf',
+      text: 'One shelf above the workbench for spools and small boxes. It has to hold about 15 kg.',
+      parts: 'What I need', items: ['Two boards, 90 × 25 cm', 'Four wall brackets', 'Screws and wall plugs'],
+      next: 'Next step', nextText: 'Measure the wall, mark the holes and check that the shelf clears the lamp.',
+      folder: 'Shelf', files: [['shelf-plan.pdf', 'Nov 16'], ['wall-bracket.3mf', 'Nov 17'], ['wall-bracket.bgcode', 'Today'], ['measurements.txt', 'Nov 15'], ['cable-clip.3mf', 'Nov 9'], ['spool-holder.3mf', 'Oct 30'], ['drawer-label.3mf', 'Oct 21']],
+    },
+    cs: {
+      app: 'Poznámky', menu: ['Soubor', 'Úpravy', 'Formát', 'Zobrazení', 'Okno', 'Nápověda'], time: 'st 18. 11.&nbsp;&nbsp;&nbsp;14:00', search: 'Hledat',
+      list: [['Víkendový výlet', 'pondělí', 'Vlak v 8:10, zpátky v neděli'], ['Police do dílny', '13:42', 'Jedna police nad pracovní stůl'],
+        ['Recept na chleba', '12. 11.', '500 g mouky, 350 g vody'], ['Knihy k přečtení', '3. 11.', 'Nejdřív se zeptat v knihovně']],
+      date: '18. listopadu 2026 13:42', title: 'Police do dílny',
+      text: 'Jedna police nad pracovní stůl na cívky a malé krabičky. Musí unést asi 15 kg.',
+      parts: 'Co potřebuju', items: ['Dvě prkna, 90 × 25 cm', 'Čtyři držáky na zeď', 'Vruty a hmoždinky'],
+      next: 'Další krok', nextText: 'Změřit zeď, označit díry a ověřit, že police nebude vadit lampě.',
+      folder: 'Police', files: [['plan-police.pdf', '16. 11.'], ['drzak-na-zed.3mf', '17. 11.'], ['drzak-na-zed.bgcode', 'dnes'], ['rozmery.txt', '15. 11.'], ['prichytka-kabelu.3mf', '9. 11.'], ['drzak-civky.3mf', '30. 10.'], ['stitek-supliku.3mf', '21. 10.']],
+    },
+  }[lang];
+  const line = (d, size = 20, color = '#fff', width = 1.5) => `<svg width="${size}" height="${size}" viewBox="0 0 18 18" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
+  const lights = '<div class="lights"><i style="background:#ee6a5f"></i><i style="background:#f5bd4f"></i><i style="background:#61c454"></i></div>';
+  const dock = [
+    ['linear-gradient(#6a9bdc,#3f6fb8)', 'M2 5h5l2 2h7v8H2z'], ['linear-gradient(#4fb3a6,#2c857b)', 'M9 2a7 7 0 1 0 .1 0M2 9h14M9 2c-5 4-5 10 0 14M9 2c5 4 5 10 0 14'],
+    ['linear-gradient(#74a9e8,#4a7fc8)', 'M2 4h14v10H2zM2 5l7 5 7-5'], ['linear-gradient(#e6b450,#c08a22)', 'M4 2h10v14H4zM7 6h4M7 9h4M7 12h2'],
+    ['linear-gradient(#cf6f92,#a3456a)', 'M6 14V4l8-2v10M6 14a2 2 0 1 1-2-2h2M14 12a2 2 0 1 1-2-2h2'], ['linear-gradient(#8f8a96,#66616d)', 'M3 5h12M3 9h12M3 13h12M6 3.500v3M12 7.500v3M8 11.500v3'],
+  ];
+  document.getElementById('scene').innerHTML = `
+    <div class="win files"><header><div class="lights"><i></i><i></i><i></i></div>${t.folder}</header>
+      <div>${t.files.map(([name, date]) => `<p><i></i>${name}<span>${date}</span></p>`).join('')}</div></div>
+    <div class="win notes">
+      <div class="list">${lights}<div class="find">${line('M8 2.500a5 5 0 1 0 .1 0M11.500 11.500L15.500 15.500', 12, '#8a8590')}${t.search}</div>
+        ${t.list.map(([title, date, preview], i) => `<p${i === 1 ? ' class="on"' : ''}><b>${title}</b><span>${date}&nbsp;&nbsp;${preview}</span></p>`).join('')}</div>
+      <div class="page"><div class="bar">${line('M3 15l1-4 8-8 3 3-8 8zM10.500 4.500l3 3', 15, '#7d7884')}${line('M3 5h1M7 5h8M3 9h1M7 9h8M3 13h1M7 13h8', 15, '#7d7884')}${line('M2 4h14v10H2zM2 11l4-4 4 4 2-2 4 4', 15, '#7d7884')}<span>${t.date}</span></div>
+        <h1>${t.title}</h1><p>${t.text}</p><h2>${t.parts}</h2>
+        <ul>${t.items.map((x, i) => `<li${i === 0 ? ' class="done"' : ''}><i>${i === 0 ? line('M5 9.500l3 3 5-6', 12, '#fff', 2) : ''}</i>${x}</li>`).join('')}</ul>
+        <h2>${t.next}</h2><p>${t.nextText}</p></div>
+    </div>
+    <div class="menubar"><b>${t.app}</b>${t.menu.map(x => `<span>${x}</span>`).join('')}
+      <div><span class="icon"><img src="../../src/LayerPeek.App/Assets/AppIcon/tray/macos/menubar-printing-70.svg" width="16" height="16"></span>
+      ${line('M1 7a11.500 11.500 0 0 1 16 0M4 10.500a7 7 0 0 1 10 0M8.500 14h1', 15)}
+      <svg width="23" height="11" viewBox="0 0 23 11" fill="none"><rect x=".6" y=".6" width="19" height="9.800" rx="2.800" stroke="#fff" stroke-opacity=".7"/><rect x="2.200" y="2.200" width="13" height="6.600" rx="1.500" fill="#fff"/><path d="M21.300 3.800v3.400" stroke="#fff" stroke-opacity=".7" stroke-width="1.400" stroke-linecap="round"/></svg>
+      ${line('M8 2.500a5 5 0 1 0 .1 0M11.500 11.500L15.500 15.500', 14)}<span>${t.time}</span></div></div>
+    <img class="mini" src="../../docs/images/${lang}/camera-mini.jpg">
+    <div class="dock">${dock.map(([color, d], i) => `${i === 5 ? '<hr>' : ''}<i style="background:${color}"${i === 3 || i === 0 ? ' class="on"' : ''}>${line(d)}</i>`).join('')}</div>`;
+}
+</script>
+</body>
+</html>
