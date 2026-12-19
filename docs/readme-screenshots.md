@@ -16,8 +16,8 @@ Generátor je volitelný test `tests/LayerPeek.App.UiTests/Readme/ReadmeScreensh
 - Obraz kamery: snímek ze skutečného záznamu kamery Buddy3D (`tests/LayerPeek.Camera.FFmpeg.Tests/Fixtures/buddy3d.h264`,
   1280 × 720), dekódovaný vlastním FFmpeg feedem aplikace z lokálního souboru (bez sítě). Okno ho dostane přes
   testovací `ICameraFeedFactory` (`StillCameraFeedFactory`), tedy stejnou cestou jako živý stream.
-- Data: scénář `ReadmeScenario` – tiskárna „CORE One“ tiskne na 60 % kryt baterie Makita
-  (`makita-battery-cover_0.4n_0.2mm_PLA_COREONE_2h41m.bgcode`, tedy díl, který je na záznamu kamery opravdu vidět),
+- Data: scénář `ReadmeScenario` – tiskárna „CORE One“ tiskne na 60 % kryt baterie
+  (`battery-cover_0.4n_0.2mm_PLA_COREONE_2h41m.bgcode`, tedy díl, který je na záznamu kamery opravdu vidět),
   realistické teploty s historií od začátku tisku. Náhled z G-code je PNG, který generuje simulátor
   (`tools/PrusaSimulator`, `PreviewImages`, náhled jeho prvního souboru: plochý oranžový disk); vlastní asset nemá. Žádné IP adresy, sériová čísla ani osobní údaje (adresy jsou host names
   `*.local`).
