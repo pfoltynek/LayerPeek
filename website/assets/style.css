@@ -157,6 +157,14 @@ summary:focus-visible{outline-offset:-3px}
 [open]>summary::after{transform:rotate(45deg)}
 details p{padding:0 4px 24px;margin-top:-4px;color:var(--soft)}
 
+/* GitHub star */
+.star{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 64px;padding-block:clamp(48px,6vw,88px);background:var(--orange);color:var(--onorange)}
+.star .title{margin-bottom:12px}
+.star p{font-weight:500;font-size:18px}
+.button.dark{gap:10px;background:var(--onorange);color:#fff}
+.button.dark:hover{background:#33261f}
+.button.dark svg{flex:none;color:var(--link)}
+
 footer{background:var(--deep);padding-block:56px 64px;display:grid;gap:28px;color:var(--soft);font-size:15px;line-height:1.55}
 footer div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px;padding-bottom:26px;border-bottom:1px solid var(--line)}
 .links{display:flex;flex-wrap:wrap;gap:4px 28px}
