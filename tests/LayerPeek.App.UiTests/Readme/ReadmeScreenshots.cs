@@ -154,6 +154,8 @@ public sealed class ReadmeScreenshots(HeadlessSession session)
                 HeroLayout,
                 FakeScreenCatalog.ThreeMonitors());
             CameraWindow window = await OpenAsync(harness, static w => ViewModel(w).IsMini);
+            // Without the frame rate badge: with a still picture it has no measured value to show.
+            harness.SaveMiniFrameRate(harness.Printers.Current.MiniPreviewFrameRate, badge: false);
             window.Click(window.Find<ToggleButton>("CameraMiniToggleName"));
             window.Click(window.Find<ToggleButton>("CameraMiniToggleChart"));
             CameraHarness.ResizeMiniWithGrip(window, MiniWidth, 600);

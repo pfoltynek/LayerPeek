@@ -67,10 +67,10 @@ internal static class ReadmeScenario
     public static TimeZoneInfo TimeZone => LayerPeek.App.Tests.Diagnostics.FixedClock.Zone;
 
     /// <summary>
-    /// The print file: the cover of the Makita battery slot, the flat part the recorded camera shows under the nozzle
+    /// The print file: the cover of a tool battery slot, the flat part the recorded camera shows under the nozzle
     /// (PLA, 0.2 mm). The same file name in every language.
     /// </summary>
-    public const string FileName = "makita-battery-cover_0.4n_0.2mm_PLA_COREONE_2h41m.bgcode";
+    public const string FileName = "battery-cover_0.4n_0.2mm_PLA_COREONE_2h41m.bgcode";
 
     /// <summary>
     /// The G-code preview of the print: the one the simulator generates for its first file (a flat disc in Prusa
@@ -78,7 +78,7 @@ internal static class ReadmeScenario
     /// </summary>
     public static SimulatedFile PreviewFile { get; } = PrinterSimulation.AllFiles[0];
 
-    private const string PreviewPath = "usb/MAKITA~1.BGC";
+    private const string PreviewPath = "usb/BATTER~1.BGC";
 
     /// <summary>The snapshot of the print for the printer <paramref name="printerId"/> at <see cref="TestPrinters.Now"/>.</summary>
     public static PrinterSnapshot Printing(string printerId, DateTimeOffset? timestamp = null) => new()
