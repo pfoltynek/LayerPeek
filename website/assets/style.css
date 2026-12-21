@@ -140,6 +140,7 @@ dd{color:#3d3f47}
 .mine .yours{display:block}
 .download li>:last-child{margin-top:auto}
 .file{display:grid;gap:4px;margin-bottom:14px;font:14px/1.5 ui-monospace,Consolas,Menlo,monospace;color:var(--soft);overflow-wrap:anywhere}
+.file a{width:fit-content;color:var(--link)}
 .soon{min-height:52px;display:flex;align-items:center;font-weight:700;color:var(--soft)}
 .notice{display:flex;gap:12px;width:fit-content;margin-top:20px;padding:18px 22px;border-radius:14px;background:var(--alt);color:var(--soft);font-size:15px;line-height:1.55;max-width:none}
 .notice svg{flex:none;margin-top:1px;color:var(--link)}

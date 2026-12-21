@@ -153,8 +153,8 @@
 <section class="download" id="download">
   <div class="head"><h2>{{downloadTitle}}</h2><p>{{downloadText}}</p></div>
   <ul>
-    <li data-os="windows"><h3>Windows <span class="yours">{{yourSystem}}</span></h3><p>{{winReq}}</p><p class="file"><span>…-win-x64-Setup.exe</span><span>…-win-arm64-Setup.exe</span></p><a class="button" href="{{repo}}/releases/latest">{{getWindows}}</a></li>
-    <li data-os="mac"><h3>macOS <span class="yours">{{yourSystem}}</span></h3><p>{{macReq}}</p><p class="file"><span>…-osx-arm64.dmg</span></p><a class="button" href="{{repo}}/releases/latest">{{getMac}}</a></li>
+    <li data-os="windows"><h3>Windows <span class="yours">{{yourSystem}}</span></h3><p>{{winReq}}</p><p class="file"><a href="{{downloadBase}}win-x64-Setup.exe" data-asset="win-x64-Setup.exe">{{getWinX64}}</a><a href="{{downloadBase}}win-arm64-Setup.exe" data-asset="win-arm64-Setup.exe">{{getWinArm64}}</a></p><a class="button" href="{{downloadBase}}win-x64-Setup.exe" data-asset="win-x64-Setup.exe">{{getWindows}}</a></li>
+    <li data-os="mac"><h3>macOS <span class="yours">{{yourSystem}}</span></h3><p>{{macReq}}</p><p class="file"><a href="{{downloadBase}}osx-arm64.dmg" data-asset="osx-arm64.dmg">{{getMacArm64}}</a></p><a class="button" href="{{downloadBase}}osx-arm64.dmg" data-asset="osx-arm64.dmg">{{getMac}}</a></li>
     <li data-os="linux" class="later"><h3>Linux <span class="yours">{{yourSystem}}</span></h3><p>{{linuxReq}}</p><p class="file"><span>…-linux-x64.AppImage</span></p><span class="soon">{{linuxSoon}}</span></li>
   </ul>
   <p class="notice"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.200" fill="none" stroke="currentColor" stroke-width="1.600"/><path d="M10 9v5M10 6.200v.1" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg><span>{{unsigned}}</span></p>
