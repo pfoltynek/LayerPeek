@@ -23,6 +23,16 @@ Copy-Item (Join-Path $appAssets 'AppIcon/tray/tray-*.svg') (Join-Path $output 'i
 Copy-Item (Join-Path $appAssets 'Printers/*.svg') (Join-Path $output 'icons/printers') -Exclude '*px.svg'
 
 $template = Get-Content (Join-Path $source 'template.html') -Raw
+
+# Direct download links to the latest release; assets/site.js moves them to a newer one released after this build.
+$headers = @{}
+if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
+$release = Invoke-RestMethod 'https://api.github.com/repos/pfoltynek/LayerPeek/releases/latest' -Headers $headers
+$downloadBase = "https://github.com/pfoltynek/LayerPeek/releases/download/$($release.tag_name)/LayerPeek-$($release.tag_name.TrimStart('v'))-"
+foreach ($match in [regex]::Matches($template, 'data-asset="([^"]+)"')) {
+    $url = $downloadBase + $match.Groups[1].Value
+    if ($url -notin $release.assets.browser_download_url) { throw "Release $($release.tag_name) has no file $url" }
+}
 $strings = @{}
 Get-ChildItem (Join-Path $source 'strings') -Filter *.json | ForEach-Object {
     $strings[$_.BaseName] = Get-Content $_ -Raw | ConvertFrom-Json -AsHashtable
@@ -49,6 +59,7 @@ foreach ($language in $languages) {
     $values['siteUrl'] = $SiteUrl
     $values['pageUrl'] = $SiteUrl + $pagePaths[$language]
     $values['repo'] = 'https://github.com/pfoltynek/LayerPeek'
+    $values['downloadBase'] = $downloadBase
     $values['alternates'] = $alternates -join "`n"
     $values['languages'] = @(foreach ($other in $languages) {
         $current = if ($other -eq $language) { ' aria-current="page"' } else { '' }
